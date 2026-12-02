@@ -27,10 +27,13 @@ import { Button, Menu, Skeleton, initials } from './components/ui';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shadcn/dropdown-menu';
+import { Badge } from '@/components/shadcn/badge';
 import {
   Sidebar,
   SidebarContent,
@@ -325,17 +328,23 @@ function AppSidebar({ current, businesses, me, onShortcuts }) {
           <ChannelRow channel="whatsapp" label="WhatsApp" on={channels?.whatsapp?.enabled && channels?.whatsapp?.hasToken} />
           <ChannelRow channel="instagram" label="Instagram" on={channels?.instagram?.enabled && channels?.instagram?.hasToken} />
         </NavGroup>
+
+        {/* Settings is navigation, so it lives with the nav — pushed to the bottom, no divider. */}
+        <SidebarGroup className="mt-auto">
+          <SidebarMenu>
+            <NavItem to="/settings" icon={SettingsIcon} label="Settings" active={isActive('/settings')} />
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border">
+      {/* The footer holds only the signed-in person. Spacing separates it; no border. */}
+      <SidebarFooter>
         <SidebarMenu>
-          <NavItem to="/settings" icon={SettingsIcon} label="Settings" active={isActive('/settings')} />
           {CLERK_ENABLED ? (
             <ClerkAccount me={me} current={current} plan={business.data?.plan} onShortcuts={onShortcuts} />
           ) : (
             <AccountMenu name={me?.user?.name || 'You'} email={me?.user?.email} role={roleOf(me, current)} plan={business.data?.plan} onShortcuts={onShortcuts} />
           )}
-          <CollapseButton />
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
@@ -386,7 +395,8 @@ function BusinessSwitcher({ current, businesses }) {
 
   return (
     <SidebarMenu>
-      <SidebarMenuItem>
+      <SidebarMenuItem className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
         {multi ? (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -418,7 +428,11 @@ function BusinessSwitcher({ current, businesses }) {
             <div>{content}</div>
           </SidebarMenuButton>
         )}
+        </div>
+        <CollapseToggle />
       </SidebarMenuItem>
+      {/* Collapsed rail: the toggle can't sit beside the logo, so it gets its own icon row. */}
+      <ExpandItem />
     </SidebarMenu>
   );
 }
@@ -470,13 +484,31 @@ function ChannelRow({ channel, label, on }) {
   );
 }
 
-function CollapseButton() {
-  const { open, toggleSidebar } = useSidebar();
+/** Small icon button beside the business name (expanded sidebar only). */
+function CollapseToggle() {
+  const { toggleSidebar } = useSidebar();
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton onClick={toggleSidebar} aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={open} tooltip="Expand sidebar  ·  Ctrl B" className="text-sidebar-muted">
+    <button
+      type="button"
+      onClick={toggleSidebar}
+      aria-label="Collapse sidebar"
+      aria-expanded={true}
+      title="Collapse sidebar (Ctrl+B)"
+      className="tap focus-ring grid size-7 shrink-0 place-items-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-strong group-data-[collapsible=icon]:hidden"
+    >
+      <PanelLeft size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** In the collapsed rail: an icon row under the logo that expands the sidebar again. */
+function ExpandItem() {
+  const { toggleSidebar } = useSidebar();
+  return (
+    <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
+      <SidebarMenuButton onClick={toggleSidebar} aria-label="Expand sidebar" aria-expanded={false} tooltip="Expand sidebar · Ctrl+B" className="text-sidebar-muted">
         <PanelLeft aria-hidden="true" />
-        <span>Collapse</span>
+        <span>Expand</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -509,38 +541,82 @@ function ClerkAccount({ me, current, plan, onShortcuts }) {
   );
 }
 
+/** People are round (businesses are square — see Logo). Same 32px box as the logo so the column lines up. */
+function PersonAvatar({ name }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-active text-caption font-semibold text-sidebar-strong" aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+const MENU_ITEM = 'tap h-8 text-body focus:bg-surface-active';
+
 function AccountMenu({ name, email, role, plan, onShortcuts, onSignOut }) {
   const navigate = useNavigate();
+  const { isMobile } = useSidebar();
   const badge = planLabel(plan);
-  const sub = [ROLE_LABELS[role], badge].filter(Boolean).join(' · ');
+  // The role only says something once there's a team: owners see their email instead.
+  const sub = role && role !== 'owner' ? ROLE_LABELS[role] : email;
 
   return (
     <SidebarMenuItem>
-      <Menu
-        side="top"
-        align="left"
-        trigger={(props) => (
-          <SidebarMenuButton {...props} size="lg" aria-label={`Account: ${name}${sub ? `, ${sub}` : ''}`} className="data-[state=open]:bg-sidebar-accent">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-active text-caption font-semibold text-sidebar-strong" aria-hidden="true">
-              {initials(name)}
-            </span>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton size="lg" aria-label={`Account: ${name}${role ? `, ${ROLE_LABELS[role]}` : ''}`} className="data-[state=open]:bg-sidebar-accent">
+            <PersonAvatar name={name} />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-meta font-medium text-sidebar-strong">{name}</span>
               {sub && <span className="truncate text-caption text-sidebar-muted">{sub}</span>}
             </span>
             <ChevronsUpDown className="ml-auto text-sidebar-muted" aria-hidden="true" />
           </SidebarMenuButton>
-        )}
-        items={[
-          ...(email ? [{ heading: email }] : []),
-          { label: 'Settings', icon: SettingsIcon, onClick: () => navigate('/settings/general') },
-          { label: 'Team', icon: Users, onClick: () => navigate('/settings/team') },
-          { label: 'Billing', icon: CreditCard, onClick: () => navigate('/settings/billing') },
-          { label: 'Keyboard shortcuts', icon: Keyboard, onClick: onShortcuts },
-          ...(DEMO ? [{ label: 'Exit demo', icon: FlaskConical, onClick: () => window.location.assign('/?demo=off') }] : []),
-          ...(onSignOut ? [{ label: 'Sign out', icon: LogOut, onClick: onSignOut }] : []),
-        ]}
-      />
+        </DropdownMenuTrigger>
+
+        {/* Opens beside the sidebar (shadcn's NavUser pattern), starting with who is signed in. */}
+        <DropdownMenuContent side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={8} className="w-64 rounded-lg border-border">
+          <DropdownMenuLabel className="p-0 font-normal">
+            <div className="flex items-center gap-2 px-1 py-1.5">
+              <PersonAvatar name={name} />
+              <div className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate text-meta font-semibold text-primary">{name}</span>
+                {email && <span className="truncate text-caption text-tertiary">{email}</span>}
+              </div>
+              {badge && (
+                <Badge variant="secondary" className="shrink-0">
+                  {badge}
+                </Badge>
+              )}
+            </div>
+            {role && role !== 'owner' && <p className="px-1 pb-1 text-caption text-tertiary">{ROLE_LABELS[role]}</p>}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator className="bg-border" />
+          <DropdownMenuGroup>
+            <DropdownMenuItem className={MENU_ITEM} onSelect={() => navigate('/settings/team')}>
+              <Users aria-hidden="true" /> Team
+            </DropdownMenuItem>
+            <DropdownMenuItem className={MENU_ITEM} onSelect={() => navigate('/settings/billing')}>
+              <CreditCard aria-hidden="true" /> Billing
+            </DropdownMenuItem>
+            <DropdownMenuItem className={MENU_ITEM} onSelect={onShortcuts}>
+              <Keyboard aria-hidden="true" /> Keyboard shortcuts
+            </DropdownMenuItem>
+            {DEMO && (
+              <DropdownMenuItem className={MENU_ITEM} onSelect={() => window.location.assign('/?demo=off')}>
+                <FlaskConical aria-hidden="true" /> Exit demo
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+          {onSignOut && (
+            <>
+              <DropdownMenuSeparator className="bg-border" />
+              <DropdownMenuItem className={MENU_ITEM} onSelect={onSignOut}>
+                <LogOut aria-hidden="true" /> Sign out
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </SidebarMenuItem>
   );
 }
