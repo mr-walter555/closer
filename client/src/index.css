@@ -1,9 +1,13 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./styles/tokens.css";
+
+/* shadcn's `dark:` utilities follow our [data-theme="dark"] switch. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* Motion tokens: one curve (--ease-out), three durations. Transform + opacity only. */
 @theme {
-  --font-feature-settings: "cv11", "tnum";
+  --font-feature-settings: "tnum";
 
   --animate-fade-in: fade-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-pop-in: pop-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -190,7 +194,7 @@
   &:active:not(:disabled) { background-color: var(--surface-active); }
 }
 @utility btn-danger {
-  @apply btn bg-danger text-on-accent shadow-xs;
+  @apply btn bg-danger text-on-danger shadow-xs;
   &:hover:not(:disabled) { background-color: var(--danger-text); }
 }
 

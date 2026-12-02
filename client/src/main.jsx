@@ -5,6 +5,7 @@ import { ClerkProvider } from '@clerk/clerk-react';
 import App from './App';
 import { Toaster } from './components/Toast';
 import { CLERK_ENABLED } from './lib/api';
+import '@fontsource-variable/geist';
 import './index.css';
 
 const root = (

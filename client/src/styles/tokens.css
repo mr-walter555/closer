@@ -86,13 +86,14 @@
   --icon: var(--n-500);
   --icon-muted: var(--n-400);
 
-  /* Accent. */
-  --accent: var(--blue-600);
-  --accent-hover: var(--blue-700);
-  --accent-pressed: var(--blue-800);
-  --accent-subtle: var(--blue-50);
-  --accent-subtle-border: var(--blue-100);
-  --accent-text: var(--blue-700); /* accent-coloured text on light surfaces */
+  /* Accent — neutral near-black (no brand hue). */
+  --accent: var(--n-900);
+  --accent-hover: var(--n-800);
+  --accent-pressed: var(--n-950);
+  --accent-subtle: var(--n-100);
+  --accent-subtle-border: var(--n-200);
+  --accent-text: var(--n-900);
+  --text-on-danger: var(--n-0);
 
   /* Status: solid (dots/badges), text (on surface), subtle (tint bg), border. */
   --success: var(--green-600);
@@ -156,7 +157,8 @@
   --text-secondary: #b0b6c1; /* 9:1  */
   --text-tertiary: #8b93a1; /* 5.6:1 */
   --text-disabled: #5d6470;
-  --text-on-accent: var(--n-0);
+  --text-on-accent: var(--n-900);
+  --text-on-danger: var(--n-0);
 
   --border: #262b33;
   --border-strong: #323843;
@@ -165,12 +167,12 @@
   --icon: #8b93a1;
   --icon-muted: #5d6470;
 
-  --accent: #3b7cf0; /* slightly desaturated blue-500 */
-  --accent-hover: #5a92f4;
-  --accent-pressed: #2f6ad8;
-  --accent-subtle: #16213a;
-  --accent-subtle-border: #213258;
-  --accent-text: #8ab4ff;
+  --accent: #eceef2; /* neutral near-white */
+  --accent-hover: #ffffff;
+  --accent-pressed: #d6dae1;
+  --accent-subtle: #22272e;
+  --accent-subtle-border: #323843;
+  --accent-text: #eceef2;
 
   --success: #2fb35f;
   --success-text: #6fd492;
@@ -222,7 +224,7 @@
 }
 @theme inline {
   /* Typeface */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Colours */
   --color-bg: var(--bg);
@@ -238,6 +240,36 @@
   --color-tertiary: var(--text-tertiary);
   --color-disabled: var(--text-disabled);
   --color-on-accent: var(--text-on-accent);
+  --color-on-danger: var(--text-on-danger);
+  --color-black: #000;
+  --color-white: #fff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* shadcn/ui names, mapped onto the tokens above. `primary`, `secondary` and
+     `accent` keep their Closer meaning; shadcn components we add are patched to
+     use surface-* instead of bg-secondary / bg-accent. */
+  --color-background: var(--bg);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary-foreground: var(--text-on-accent);
+  --color-secondary-foreground: var(--text-primary);
+  --color-accent-foreground: var(--text-primary);
+  --color-muted: var(--surface-active);
+  --color-muted-foreground: var(--text-tertiary);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--text-on-danger);
+  --color-input: var(--border-strong);
+  --color-ring: var(--text-tertiary);
+  --color-sidebar-foreground: var(--sidebar-text);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--text-on-accent);
+  --color-sidebar-accent: var(--sidebar-hover);
+  --color-sidebar-accent-foreground: var(--sidebar-text-strong);
+  --color-sidebar-ring: var(--text-tertiary);
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -302,9 +334,19 @@
   --text-display: 2rem;
   --text-display--line-height: 2.5rem;
   --text-display--letter-spacing: -0.02em;
+  /* shadcn's scale names (xs 12 · sm 14 · base 16 · lg 18). */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
 
   /* Weights — 400 / 500 / 600 (700 for rare display use). */
   --font-weight-regular: 400;
+  --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
@@ -314,6 +356,12 @@
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-sheet: 20px;
+  /* shadcn's radius names, on the same scale. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 
   /* Elevation */
   --shadow-xs: var(--elev-xs);
