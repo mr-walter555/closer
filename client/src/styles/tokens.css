@@ -22,16 +22,8 @@
   --n-900: #17191f;
   --n-950: #0d0f13;
 
-  /* Accent — the only brand colour in the UI. */
-  --blue-50: #eff6ff;
-  --blue-100: #dbeafe;
-  --blue-200: #bfdbfe;
-  --blue-300: #93c5fd;
-  --blue-400: #60a5fa;
-  --blue-500: #3b82f6;
-  --blue-600: #2563eb; /* 5.2:1 with white */
-  --blue-700: #1d4ed8;
-  --blue-800: #1e40af;
+  /* No brand hue: the accent is the neutral ramp itself (near-black / near-white).
+     Colour in the UI only ever means status. */
 
   /* Status hues. */
   --amber-50: #fffbeb;

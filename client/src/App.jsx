@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SignedIn, SignedOut, SignIn, useClerk, useUser } from '@clerk/clerk-react';
 import {
@@ -48,14 +48,21 @@ import {
 } from '@/components/shadcn/sidebar';
 import { cn } from '@/lib/utils';
 import PagePlaceholder from './components/PagePlaceholder';
-import Settings from './pages/settings/index.jsx';
 import ShortcutsModal from './pages/inbox/ShortcutsModal';
 import { planLabel } from './lib/plans';
 import { CLERK_ENABLED, DEMO, businessStore, useApi } from './lib/api';
 import { useFetch } from './lib/hooks';
 import { toast } from './components/Toast';
-import Inbox from './pages/inbox/index.jsx';
 import Onboarding from './pages/Onboarding';
+
+// Loaded on demand so the first download stays small. Settings only loads when opened.
+const Inbox = lazy(() => import('./pages/inbox/index.jsx'));
+const Settings = lazy(() => import('./pages/settings/index.jsx'));
+
+/** Shown for the moment a lazily-loaded page takes to arrive. */
+function PageFallback() {
+  return <div className="flex-1 bg-surface" role="status" aria-label="Loading" />;
+}
 
 // Pages still being redesigned show a calm placeholder instead of a blank screen.
 const PLACEHOLDERS = [
@@ -213,22 +220,26 @@ function Layout({ current, businesses, me }) {
     <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0">
       <AppSidebar current={current} businesses={businesses} me={me} onShortcuts={() => setShortcutsOpen(true)} />
       <main className={cn('flex min-w-0 flex-1 flex-col', !inThread && 'pb-tabbar md:pb-0')}>
-        <Routes location={page}>
-          <Route path="/" element={<Navigate to="/inbox" replace />} />
-          <Route path="/inbox" element={<Inbox />} />
-          <Route path="/inbox/:id" element={<Inbox />} />
-          {PLACEHOLDERS.map((p) => (
-            <Route key={p.path} path={p.path} element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />} />
-          ))}
-          <Route path="*" element={<Navigate to="/inbox" replace />} />
-        </Routes>
+        <Suspense fallback={<PageFallback />}>
+          <Routes location={page}>
+            <Route path="/" element={<Navigate to="/inbox" replace />} />
+            <Route path="/inbox" element={<Inbox />} />
+            <Route path="/inbox/:id" element={<Inbox />} />
+            {PLACEHOLDERS.map((p) => (
+              <Route key={p.path} path={p.path} element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />} />
+            ))}
+            <Route path="*" element={<Navigate to="/inbox" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       {!inThread && <MobileTabBar />}
       {inSettings && (
-        <Routes>
-          <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
-          <Route path="/settings/:section" element={<Settings onClose={closeSettings} />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/:section" element={<Settings onClose={closeSettings} />} />
+          </Routes>
+        </Suspense>
       )}
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
     </SidebarProvider>
