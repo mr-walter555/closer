@@ -9,4 +9,21 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: { port: 5173 },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries get their own long-cached files, so a deploy that only changes app
+        // code doesn't make returning visitors re-download React, Clerk or Radix.
+        // Higher priority wins when a module matches more than one group.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 4 },
+            { name: 'clerk', test: /node_modules[\\/]@clerk[\\/]/, priority: 3 },
+            { name: 'ui', test: /node_modules[\\/](radix-ui|@radix-ui|lucide-react|sonner|class-variance-authority|clsx|tailwind-merge)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 });
