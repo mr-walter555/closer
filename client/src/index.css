@@ -140,11 +140,11 @@
   }
 }
 
-/* Shared focus treatment: accent ring with a 2px offset. Never removed. */
+/* Shared focus treatment: soft 3px ring, matching shadcn. Never removed. */
 @utility focus-ring {
   &:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent);
   }
 }
 
@@ -164,97 +164,94 @@
   }
 }
 
-/* ── Buttons ── base = md (36px). Sizes: btn-sm 32px, btn-lg 44px. */
+/* ── Buttons ── shadcn new-york look. base = md (36px). btn-sm 32px, btn-lg 40px.
+   The `tap` utility keeps a 44px hit area on touch screens. */
 @utility btn {
-  @apply tap focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control px-4 text-body font-medium whitespace-nowrap select-none;
+  @apply tap focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap select-none;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-  &:active:not(:disabled) { transform: scale(0.98); }
-  &:disabled, &[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+    box-shadow var(--dur-fast) var(--ease-out);
+  &:disabled, &[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
 }
 @utility btn-sm {
-  @apply h-8 gap-2 px-3 text-meta;
+  @apply h-8 gap-1.5 px-3;
 }
 @utility btn-lg {
-  @apply h-11 px-5 text-body-lg;
+  @apply h-10 px-6;
 }
 @utility btn-primary {
   @apply btn bg-accent text-on-accent shadow-xs;
-  &:hover:not(:disabled) { background-color: var(--accent-hover); }
-  &:active:not(:disabled) { background-color: var(--accent-pressed); }
+  &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--accent) 90%, transparent); }
 }
 @utility btn-secondary {
-  @apply btn border border-border-strong bg-surface text-primary shadow-xs;
+  @apply btn border border-border bg-surface text-primary shadow-xs;
   &:hover:not(:disabled) { background-color: var(--surface-hover); }
-  &:active:not(:disabled) { background-color: var(--surface-active); }
+  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); border-color: var(--border-strong); }
+  [data-theme="dark"] &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--border-strong) 50%, transparent); }
 }
 @utility btn-tertiary {
   @apply btn bg-transparent text-secondary;
-  &:hover:not(:disabled) { background-color: var(--surface-hover); color: var(--text-primary); }
-  &:active:not(:disabled) { background-color: var(--surface-active); }
+  &:hover:not(:disabled) { background-color: var(--surface-active); color: var(--text-primary); }
 }
 @utility btn-danger {
   @apply btn bg-danger text-on-danger shadow-xs;
-  &:hover:not(:disabled) { background-color: var(--danger-text); }
+  &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--danger) 90%, transparent); }
 }
 
 /* Square icon-only button (32px; 28px with icon-btn-sm). Always give it an aria-label. */
 @utility icon-btn {
-  @apply tap focus-ring inline-grid h-8 w-8 shrink-0 place-items-center rounded-control text-icon;
+  @apply tap focus-ring inline-grid size-8 shrink-0 place-items-center rounded-md text-icon;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-  &:hover:not(:disabled) { background-color: var(--surface-hover); color: var(--text-primary); }
-  &:active:not(:disabled) { background-color: var(--surface-active); transform: scale(0.96); }
-  &:disabled { cursor: not-allowed; opacity: 0.4; }
+    color var(--dur-fast) var(--ease-out);
+  &:hover:not(:disabled) { background-color: var(--surface-active); color: var(--text-primary); }
+  &:disabled { pointer-events: none; opacity: 0.4; }
 }
 @utility icon-btn-sm {
-  @apply icon-btn h-7 w-7 rounded-chip;
+  @apply icon-btn size-7;
 }
 
-/* ── Form fields ── 36px tall single-line; textareas grow from the same padding. */
+/* ── Form fields ── shadcn Input look: 36px tall single-line; textareas grow from the same padding. */
 @utility input {
-  @apply block w-full rounded-control border border-border-strong bg-surface px-3 text-body text-primary placeholder:text-tertiary;
+  @apply block w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-primary shadow-xs placeholder:text-tertiary;
   min-height: 2.25rem;
   padding-block: calc(0.5rem - 1px);
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-  &:hover:not(:disabled):not(:focus) { border-color: var(--text-disabled); }
-  &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle-border); }
+  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); }
+  &:focus { outline: none; border-color: var(--text-tertiary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent); }
   &[aria-invalid="true"] { border-color: var(--danger); }
-  &[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--danger-border); }
-  &:disabled { cursor: not-allowed; background-color: var(--surface-sunken); color: var(--text-disabled); }
+  &[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 20%, transparent); }
+  &:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 /* Wrapper that looks like an input and holds other controls (reply box, search). */
 @utility field-shell {
-  @apply rounded-control border border-border-strong bg-surface;
+  @apply rounded-md border border-border-strong bg-surface shadow-xs;
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-  &:hover:not(:focus-within) { border-color: var(--text-disabled); }
-  &:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle-border); }
+  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); }
+  &:focus-within { border-color: var(--text-tertiary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent); }
 }
 @utility label {
-  @apply mb-2 block text-meta font-medium text-secondary;
+  @apply mb-2 block text-sm font-medium text-primary;
 }
 
-/* ── Badges ── 20px, chip radius. Colour comes from a tone class. */
+/* ── Badges ── 20px, shadcn badge radius. Colour comes from a tone class. */
 @utility badge {
-  @apply inline-flex h-5 items-center gap-1 rounded-chip px-2 text-caption font-medium whitespace-nowrap;
+  @apply inline-flex h-5 items-center gap-1 rounded-sm px-2 text-xs font-medium whitespace-nowrap;
 }
 
 /* ── Surfaces ── */
 @utility card {
-  @apply rounded-card border border-border bg-surface shadow-xs;
+  @apply rounded-xl border border-border bg-surface shadow-sm;
 }
 @utility skeleton {
-  @apply animate-shimmer rounded-chip bg-surface-active;
+  @apply animate-pulse rounded-md bg-surface-active;
 }
 @utility kbd {
-  @apply inline-grid h-5 min-w-5 place-items-center rounded-chip border border-border bg-surface-sunken px-1 font-sans text-caption font-medium text-secondary shadow-xs;
+  @apply inline-grid h-5 min-w-5 place-items-center rounded-sm bg-surface-active px-1 font-sans text-xs font-medium text-tertiary;
 }
