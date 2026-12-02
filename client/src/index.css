@@ -126,6 +126,12 @@
   }
 }
 
+/* Faint dot grid for canvases (the chat background). Follows the theme. */
+@utility bg-dots {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-primary) 10%, transparent) 1px, transparent 1.25px);
+  background-size: 16px 16px;
+}
+
 /* Phone layout: keep content clear of the iPhone home bar and the bottom tab bar (56px + 1px border). */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);

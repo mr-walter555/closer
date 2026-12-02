@@ -103,7 +103,8 @@ const storage = {
     }
   },
 };
-const sidebarCollapsed = () => storage.get('closer.sidebar') === 'collapsed';
+// The icon rail is the default; the sidebar only starts expanded if you chose that before.
+const sidebarCollapsed = () => storage.get('closer.sidebar') !== 'expanded';
 
 /** Brand mark. */
 function Logo({ className = 'size-8 text-meta' }) {
@@ -121,9 +122,9 @@ function FullScreen({ children }) {
 /** Mirrors the real layout so nothing jumps when the app finishes loading. */
 function AppSkeleton() {
   return (
-    <div className="flex h-full" role="status" aria-label="Loading Closer">
-      <div className={cn('hidden shrink-0 border-r border-sidebar-border bg-sidebar md:block', sidebarCollapsed() ? 'w-12' : 'w-64')} />
-      <div className="w-full shrink-0 space-y-1 border-r border-border bg-surface px-2 py-16 md:w-80">
+    <div className="flex h-full bg-sidebar" role="status" aria-label="Loading Closer">
+      <div className={cn('hidden shrink-0 md:block', sidebarCollapsed() ? 'w-14' : 'w-64')} />
+      <div className="w-full shrink-0 space-y-1 border-r border-border bg-surface px-2 py-16 md:mt-2 md:w-80 md:rounded-tl-2xl md:border-t md:border-l">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="flex gap-3 px-3 py-3">
             <Skeleton className="size-8 rounded-full" />
@@ -134,7 +135,7 @@ function AppSkeleton() {
           </div>
         ))}
       </div>
-      <div className="hidden flex-1 bg-surface md:block" />
+      <div className="hidden flex-1 bg-surface md:mt-2 md:block md:border-t" />
     </div>
   );
 }
@@ -220,9 +221,17 @@ function Layout({ current, businesses, me }) {
   };
 
   return (
-    <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0">
+    <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0 bg-sidebar">
       <AppSidebar current={current} businesses={businesses} me={me} onShortcuts={() => setShortcutsOpen(true)} />
-      <main className={cn('flex min-w-0 flex-1 flex-col', !inThread && 'pb-tabbar md:pb-0')}>
+      {/* The "bend": on wider screens the content is a panel resting on the warm frame,
+          with a large rounded top-left corner, a hairline edge and a soft shadow. */}
+      <main
+        className={cn(
+          'flex min-w-0 flex-1 flex-col bg-surface',
+          'md:mt-2 md:overflow-hidden md:rounded-tl-2xl md:border-t md:border-l md:border-border md:shadow-sm',
+          !inThread && 'pb-tabbar md:pb-0'
+        )}
+      >
         <Suspense fallback={<PageFallback />}>
           <Routes location={page}>
             <Route path="/" element={<Navigate to="/inbox" replace />} />
@@ -291,7 +300,8 @@ function AppSidebar({ current, businesses, me, onShortcuts }) {
   const isActive = (to) => location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   return (
-    <Sidebar collapsible="icon" aria-label="Main navigation" className="border-sidebar-border">
+    // No border: the sidebar and the frame around the content panel are one warm surface.
+    <Sidebar collapsible="icon" aria-label="Main navigation" className="group-data-[side=left]:border-r-0">
       <SidebarHeader>
         <BusinessSwitcher current={current} businesses={businesses} />
         <SidebarMenu>
@@ -300,7 +310,7 @@ function AppSidebar({ current, businesses, me, onShortcuts }) {
       </SidebarHeader>
 
       <SidebarContent>
-        <NavGroup label="Inbox">
+        <NavGroup label="Inbox" first>
           {INBOX_VIEWS.map((v) => (
             <NavItem
               key={v.label}
@@ -352,33 +362,46 @@ function AppSidebar({ current, businesses, me, onShortcuts }) {
   );
 }
 
-function NavGroup({ label, children }) {
+function NavGroup({ label, children, first = false }) {
   return (
     <SidebarGroup>
+      {/* Rail mode: labels fade away, so a short divider separates the groups instead. */}
+      {!first && <div aria-hidden="true" className="mx-auto mb-2 hidden h-px w-6 bg-border-strong group-data-[collapsible=icon]:block" />}
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>{children}</SidebarMenu>
     </SidebarGroup>
   );
 }
 
+// Active item = a white tile with a soft shadow, in both rail and expanded mode.
+const ACTIVE_TILE = 'data-[active=true]:bg-surface data-[active=true]:text-sidebar-strong data-[active=true]:shadow-sm data-[active=true]:hover:bg-surface';
+const COUNT_BADGE = 'grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-caption leading-none font-semibold text-on-accent tabular-nums';
+
 function NavItem({ to, icon: Icon, label, count, urgent, countLabel, active }) {
   const showUrgent = urgent && count > 0;
   const tipText = count > 0 ? `${label} · ${count}${countLabel ? ` ${countLabel}` : ''}` : label;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={tipText}>
+      <SidebarMenuButton asChild isActive={active} tooltip={tipText} className={ACTIVE_TILE}>
         <Link to={to} aria-label={tipText} aria-current={active ? 'page' : undefined}>
           <Icon strokeWidth={active ? 2.25 : 2} aria-hidden="true" />
           <span>{label}</span>
         </Link>
       </SidebarMenuButton>
-      {count > 0 && (
-        <SidebarMenuBadge className={showUrgent ? 'bg-warning-badge font-semibold text-warning-on peer-hover/menu-button:text-warning-on peer-data-[active=true]/menu-button:text-warning-on' : 'text-sidebar-muted'}>
-          {count}
-        </SidebarMenuBadge>
+      {count > 0 &&
+        (showUrgent ? (
+          <SidebarMenuBadge className="top-2! bg-transparent px-0">
+            <span className={COUNT_BADGE}>{count}</span>
+          </SidebarMenuBadge>
+        ) : (
+          <SidebarMenuBadge className="text-sidebar-muted">{count}</SidebarMenuBadge>
+        ))}
+      {/* Rail mode hides the count column, so urgent counts sit on the icon's corner instead. */}
+      {showUrgent && (
+        <span aria-hidden="true" className={cn(COUNT_BADGE, 'pointer-events-none absolute -top-1 -right-1 hidden ring-2 ring-sidebar group-data-[collapsible=icon]:grid')}>
+          {count > 9 ? '9+' : count}
+        </span>
       )}
-      {/* In the collapsed rail the count is hidden, so an urgent dot stands in for it. */}
-      {showUrgent && <span aria-hidden="true" className="pointer-events-none absolute top-1 left-5 hidden size-2 rounded-full bg-warning-badge ring-2 ring-sidebar group-data-[collapsible=icon]:block" />}
     </SidebarMenuItem>
   );
 }
@@ -642,7 +665,7 @@ function MobileTabBar() {
               <span className="relative">
                 <Icon size={22} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
                 {to === '/inbox' && waiting > 0 && (
-                  <span className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-warning-badge px-1 text-caption leading-none font-semibold text-warning-on">{waiting}</span>
+                  <span className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-caption leading-none font-semibold text-on-accent">{waiting}</span>
                 )}
               </span>
               {label}

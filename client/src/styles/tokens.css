@@ -6,24 +6,32 @@
 
 /* ── 1. Raw palettes (do not use directly in components) ─────────────── */
 :root {
-  /* Cool neutral ramp — 12 steps, slight blue temperature, never pure grey/black. */
+  /* Warm stone neutral ramp — 12 steps, slight beige temperature, never pure grey/black. */
   --n-0: #ffffff;
-  --n-25: #fbfcfd;
-  --n-50: #f6f7f9;
-  --n-100: #eef0f3;
-  --n-150: #e4e7ec;
-  --n-200: #d6dae1;
-  --n-300: #b9bfc9;
-  --n-400: #8d95a3; /* 3.1:1 on white — icons/disabled only, never text */
-  --n-500: #646c7a; /* 5.3:1 on white — lowest step allowed for text */
-  --n-600: #4b5260;
-  --n-700: #363c47;
-  --n-800: #23272f;
-  --n-900: #17191f;
-  --n-950: #0d0f13;
+  --n-25: #fcfbf9;
+  --n-50: #f7f6f3;
+  --n-100: #f0eeea;
+  --n-150: #e8e5e0;
+  --n-200: #dcd8d1;
+  --n-300: #c3bdb4;
+  --n-400: #979087; /* ~3:1 on white — icons/disabled only, never text */
+  --n-500: #6c665e; /* ~5.5:1 on white — lowest step allowed for text */
+  --n-600: #514c45;
+  --n-700: #3b3732;
+  --n-800: #282521;
+  --n-900: #1c1a17;
+  --n-950: #13120f;
 
-  /* No brand hue: the accent is the neutral ramp itself (near-black / near-white).
-     Colour in the UI only ever means status. */
+  /* Accent — orange. White text on orange-600 is ~3.6:1: use it only for
+     bold button/badge labels, never small body text. orange-700 is the text step. */
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd5;
+  --orange-200: #fed7aa;
+  --orange-400: #fb923c;
+  --orange-500: #f97316;
+  --orange-600: #ea580c;
+  --orange-700: #c2410c; /* 5.2:1 on white */
+  --orange-800: #9a3412;
 
   /* Status hues. */
   --amber-50: #fffbeb;
@@ -60,7 +68,7 @@
   --surface-raised: var(--n-0);
   --surface-hover: var(--n-50);
   --surface-active: var(--n-100);
-  --overlay: rgb(13 15 19 / 0.32);
+  --overlay: rgb(19 18 15 / 0.32);
 
   /* Text — all pairs meet WCAG AA on --surface and --bg. */
   --text-primary: var(--n-900); /* 17:1 */
@@ -78,13 +86,13 @@
   --icon: var(--n-500);
   --icon-muted: var(--n-400);
 
-  /* Accent — neutral near-black (no brand hue). */
-  --accent: var(--n-900);
-  --accent-hover: var(--n-800);
-  --accent-pressed: var(--n-950);
-  --accent-subtle: var(--n-100);
-  --accent-subtle-border: var(--n-200);
-  --accent-text: var(--n-900);
+  /* Accent — orange: primary buttons, counts, the logo, your team's messages. */
+  --accent: var(--orange-600);
+  --accent-hover: var(--orange-700);
+  --accent-pressed: var(--orange-800);
+  --accent-subtle: var(--orange-50);
+  --accent-subtle-border: var(--orange-200);
+  --accent-text: var(--orange-700);
   --text-on-danger: var(--n-0);
 
   /* Status: solid (dots/badges), text (on surface), subtle (tint bg), border. */
@@ -103,14 +111,14 @@
   --danger-subtle: var(--red-50);
   --danger-border: var(--red-200);
 
-  /* Sidebar — quiet: same family as the canvas, separated by a hairline. */
-  --sidebar-bg: var(--n-50);
+  /* Sidebar — the warm frame the content panel sits in. Active item = white tile. */
+  --sidebar-bg: var(--n-100);
   --sidebar-border: var(--n-150);
-  --sidebar-text: var(--n-600); /* 7.4:1 on n-50 */
-  --sidebar-text-muted: var(--n-500); /* 5:1 */
+  --sidebar-text: var(--n-600); /* ~7:1 on n-100 */
+  --sidebar-text-muted: var(--n-500); /* ~4.9:1 */
   --sidebar-text-strong: var(--n-900);
-  --sidebar-hover: var(--n-100);
-  --sidebar-active: var(--n-150);
+  --sidebar-hover: rgb(28 26 23 / 0.05);
+  --sidebar-active: var(--n-200);
   --sidebar-track: var(--n-300);
   --sidebar-focus-ring: inset 0 0 0 2px var(--accent);
 
@@ -120,10 +128,10 @@
   --inverse-text-muted: rgb(255 255 255 / 0.6);
 
   /* Elevation: tight contact shadow + soft diffuse shadow. */
-  --elev-xs: 0 1px 1px rgb(13 15 19 / 0.04);
-  --elev-sm: 0 1px 2px rgb(13 15 19 / 0.05), 0 2px 6px -2px rgb(13 15 19 / 0.06);
-  --elev-md: 0 2px 4px rgb(13 15 19 / 0.05), 0 12px 28px -8px rgb(13 15 19 / 0.14);
-  --elev-lg: 0 4px 8px rgb(13 15 19 / 0.05), 0 28px 56px -12px rgb(13 15 19 / 0.24);
+  --elev-xs: 0 1px 1px rgb(28 26 23 / 0.05);
+  --elev-sm: 0 1px 2px rgb(28 26 23 / 0.06), 0 2px 6px -2px rgb(28 26 23 / 0.07);
+  --elev-md: 0 2px 4px rgb(28 26 23 / 0.05), 0 12px 28px -8px rgb(28 26 23 / 0.14);
+  --elev-lg: 0 4px 8px rgb(28 26 23 / 0.05), 0 28px 56px -12px rgb(28 26 23 / 0.24);
 
   /* Focus ring with offset — never removed. */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
@@ -138,33 +146,33 @@
   color-scheme: dark;
 
   --bg: var(--n-950);
-  --surface: #14171c;
-  --surface-sunken: #101216;
-  --surface-raised: #1b1f25;
-  --surface-hover: #1b1f25;
-  --surface-active: #22272e;
+  --surface: #1c1a17;
+  --surface-sunken: #181714;
+  --surface-raised: #23211d;
+  --surface-hover: #23211d;
+  --surface-active: #2b2824;
   --overlay: rgb(0 0 0 / 0.55);
 
-  --text-primary: #eceef2; /* 15:1 on surface */
-  --text-secondary: #b0b6c1; /* 9:1  */
-  --text-tertiary: #8b93a1; /* 5.6:1 */
-  --text-disabled: #5d6470;
-  --text-on-accent: var(--n-900);
+  --text-primary: #efece7; /* ~15:1 on surface */
+  --text-secondary: #bcb5ab; /* ~9:1  */
+  --text-tertiary: #968f85; /* ~5.5:1 */
+  --text-disabled: #645e56;
+  --text-on-accent: var(--n-0);
   --text-on-danger: var(--n-0);
 
-  --border: #262b33;
-  --border-strong: #323843;
-  --border-subtle: #1e2228;
+  --border: #2e2b26;
+  --border-strong: #3a3630;
+  --border-subtle: #25231f;
 
-  --icon: #8b93a1;
-  --icon-muted: #5d6470;
+  --icon: #968f85;
+  --icon-muted: #645e56;
 
-  --accent: #eceef2; /* neutral near-white */
-  --accent-hover: #ffffff;
-  --accent-pressed: #d6dae1;
-  --accent-subtle: #22272e;
-  --accent-subtle-border: #323843;
-  --accent-text: #eceef2;
+  --accent: var(--orange-600);
+  --accent-hover: var(--orange-500);
+  --accent-pressed: var(--orange-700);
+  --accent-subtle: #2b1a0f;
+  --accent-subtle-border: #4a2a14;
+  --accent-text: var(--orange-400);
 
   --success: #2fb35f;
   --success-text: #6fd492;
@@ -181,18 +189,18 @@
   --danger-subtle: #2c1416;
   --danger-border: #4a1f22;
 
-  --sidebar-bg: #101216;
-  --sidebar-border: #1e2228;
-  --sidebar-text: #b0b6c1;
-  --sidebar-text-muted: #8b93a1;
-  --sidebar-text-strong: #eceef2;
-  --sidebar-hover: #181b20;
-  --sidebar-active: #1f2329;
-  --sidebar-track: #3a404b;
+  --sidebar-bg: #161513;
+  --sidebar-border: #25231f;
+  --sidebar-text: #bcb5ab;
+  --sidebar-text-muted: #968f85;
+  --sidebar-text-strong: #efece7;
+  --sidebar-hover: rgb(255 255 255 / 0.05);
+  --sidebar-active: #2b2824;
+  --sidebar-track: #3a3630;
 
-  --inverse: #eceef2;
+  --inverse: #efece7;
   --inverse-text: var(--n-900);
-  --inverse-text-muted: rgb(23 25 31 / 0.65);
+  --inverse-text-muted: rgb(28 26 23 / 0.65);
 
   --elev-xs: 0 1px 1px rgb(0 0 0 / 0.3);
   --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px -2px rgb(0 0 0 / 0.35);

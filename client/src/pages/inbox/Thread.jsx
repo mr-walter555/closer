@@ -416,7 +416,7 @@ function Messages({ messages, orders, agentName, customerName, channel, typing, 
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto bg-surface-sunken px-4 pt-2 pb-6 sm:px-8" role="log" aria-live="polite" aria-label="Messages">
+      <div ref={scroller} onScroll={onScroll} className="bg-dots flex-1 overflow-y-auto bg-surface-sunken px-4 pt-2 pb-6 sm:px-8" role="log" aria-live="polite" aria-label="Messages">
         <div className="mx-auto max-w-3xl">
           {timeline.map((m, i) => {
             const prev = timeline[i - 1];
