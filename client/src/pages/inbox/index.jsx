@@ -63,7 +63,15 @@ export default function Inbox() {
     return map;
   }, [unpaid.data]);
 
-  const items = useMemo(() => (list.data ? sortConversations(list.data, sort) : null), [list.data, sort]);
+  // In the "All" view the list is shown in sections (Needs you, AI handling, Closed), so order the
+  // items the same way: J/K then move through conversations in the order you see them.
+  const items = useMemo(() => {
+    if (!list.data) return null;
+    const sorted = sortConversations(list.data, sort);
+    if (mode) return sorted;
+    const rank = { human: 0, ai: 1, closed: 2 };
+    return sorted.map((c, i) => [c, i]).sort((a, b) => (rank[a[0].mode] ?? 1) - (rank[b[0].mode] ?? 1) || a[1] - b[1]).map(([c]) => c);
+  }, [list.data, sort, mode]);
 
   // Tab title: the current view, prefixed with how many chats are waiting for a person.
   const waiting = useFetch('/conversations?mode=human', { interval: 15000 }).data?.length || 0;
