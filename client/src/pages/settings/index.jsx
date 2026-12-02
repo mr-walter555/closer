@@ -101,7 +101,7 @@ export default function Settings() {
   const props = { form, set, secrets, setSecrets };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-bg">
       {/* Anchored to the left edge next to the sidebar, not floating in the middle of the screen. */}
       <div className="w-full max-w-5xl px-4 pt-8 sm:px-8 lg:px-12">
         <PageHeader title="Settings" description="Manage your business, AI agent, channels and payments." headingRef={headingRef} />
@@ -116,8 +116,8 @@ export default function Settings() {
                 <NavLink
                   to={`/settings/${s.key}`}
                   className={({ isActive }) =>
-                    `focus-ring flex h-8 items-center whitespace-nowrap rounded-control px-3 text-body transition-colors duration-(--dur-fast) ${
-                      isActive ? 'bg-surface-active font-medium text-primary' : 'text-secondary hover:bg-surface-hover hover:text-primary'
+                    `focus-ring flex h-8 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-(--dur-fast) ${
+                      isActive ? 'bg-surface-active font-medium text-primary' : 'text-secondary hover:bg-surface-active/60 hover:text-primary'
                     }`
                   }
                 >
@@ -128,7 +128,7 @@ export default function Settings() {
           </ul>
         </nav>
 
-        <div className="min-w-0 max-w-2xl flex-1">
+        <div className="min-w-0 max-w-2xl flex-1 space-y-6">
           {current.editable && !form ? (
             <SettingsSkeleton />
           ) : section === 'general' ? (
@@ -152,9 +152,9 @@ export default function Settings() {
       {/* Save bar — sticks to the bottom of the page while something has changed. */}
       {dirty && (
         <div className="pointer-events-none sticky bottom-0 z-20 flex justify-center px-4 pb-4 sm:pb-6">
-          <div role="region" aria-label="Unsaved changes" className="pointer-events-auto flex w-full max-w-xl animate-pop-in items-center gap-3 rounded-card border border-border bg-surface-raised py-2 pl-4 pr-2 shadow-lg">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-            <span className="flex-1 text-body font-medium">You have unsaved changes</span>
+          <div role="region" aria-label="Unsaved changes" className="pointer-events-auto flex w-full max-w-xl animate-pop-in items-center gap-3 rounded-xl border border-border bg-surface-raised py-2 pr-2 pl-4 shadow-lg">
+            <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+            <span className="flex-1 text-sm font-medium">You have unsaved changes</span>
             <Button variant="tertiary" size="sm" onClick={discard} disabled={saving}>
               Discard
             </Button>
@@ -170,11 +170,11 @@ export default function Settings() {
 
 function SettingsSkeleton() {
   return (
-    <div className="max-w-lg space-y-6" role="status" aria-label="Loading settings">
+    <div className="space-y-6 rounded-xl border border-border bg-surface p-6 shadow-sm" role="status" aria-label="Loading settings">
       <Skeleton className="h-4 w-1/3" />
-      <Skeleton className="h-9" />
-      <Skeleton className="h-9" />
-      <Skeleton className="h-24" />
+      <Skeleton className="h-9 max-w-lg" />
+      <Skeleton className="h-9 max-w-lg" />
+      <Skeleton className="h-24 max-w-lg" />
     </div>
   );
 }

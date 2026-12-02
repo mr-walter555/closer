@@ -127,19 +127,16 @@ export function Segmented({ value, onChange, options, label }) {
       spacing={1}
       className="rounded-lg bg-surface-active p-1"
     >
-      {options.map((o) => {
-        const on = value === o.value;
-        return (
-          <ToggleGroupItem
-            key={o.value}
-            value={o.value}
-            className="h-7 rounded-md px-3 text-meta text-secondary hover:bg-transparent hover:text-primary data-[state=on]:bg-surface data-[state=on]:text-primary data-[state=on]:shadow-xs"
-          >
-            {o.icon && <o.icon size={14} weight={on ? 'fill' : 'regular'} aria-hidden="true" />}
-            {o.label}
-          </ToggleGroupItem>
-        );
-      })}
+      {options.map((o) => (
+        <ToggleGroupItem
+          key={o.value}
+          value={o.value}
+          className="h-7 rounded-md px-3 text-meta text-secondary hover:bg-transparent hover:text-primary data-[state=on]:bg-surface data-[state=on]:text-primary data-[state=on]:shadow-xs"
+        >
+          {o.icon && <o.icon size={14} aria-hidden="true" />}
+          {o.label}
+        </ToggleGroupItem>
+      ))}
     </ToggleGroup>
   );
 }

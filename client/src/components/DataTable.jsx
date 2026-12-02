@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowClockwise, CaretDown, CaretLeft, CaretRight, CaretUp, DownloadSimple, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Download, RotateCw, Search, X } from 'lucide-react';
 import { Button, EmptyState, Menu, Skeleton } from './ui';
 
 /*
@@ -157,7 +157,7 @@ export default function DataTable({
           <>
             {searchText && (
               <div className="field-shell flex h-9 w-full items-center gap-2 px-3 sm:w-64">
-                <MagnifyingGlass size={16} className="shrink-0 text-icon" aria-hidden="true" />
+                <Search size={15} className="shrink-0 text-icon" aria-hidden="true" />
                 <input
                   type="search"
                   aria-label={searchPlaceholder}
@@ -182,10 +182,10 @@ export default function DataTable({
                   key={f.key}
                   align="left"
                   trigger={(props) => (
-                    <button {...props} type="button" className="btn-secondary btn-sm">
-                      <span className="text-secondary">{f.label}:</span>
-                      <span className={active ? 'text-accent-text' : ''}>{label}</span>
-                      <CaretDown size={12} weight="bold" aria-hidden="true" />
+                    <button {...props} type="button" className={`btn-secondary btn-sm ${active ? 'border-dashed' : ''}`}>
+                      <span className="text-tertiary">{f.label}:</span>
+                      <span className={active ? 'font-semibold' : ''}>{label}</span>
+                      <ChevronDown size={14} className="text-icon" aria-hidden="true" />
                     </button>
                   )}
                   items={[
@@ -206,7 +206,7 @@ export default function DataTable({
                 <Button
                   variant="tertiary"
                   size="sm"
-                  icon={DownloadSimple}
+                  icon={Download}
                   disabled={!visible?.length}
                   onClick={() => download(`${exportFilename}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(columns, visible))}
                 >
@@ -220,11 +220,11 @@ export default function DataTable({
 
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-body">
-          <thead className="bg-surface-sunken">
+          <thead>
             <tr className="border-b border-border">
               {selectable && (
                 <th scope="col" className="w-10 pl-4">
-                  <input type="checkbox" className="h-4 w-4 accent-accent" checked={allOnPage} onChange={togglePage} aria-label="Select all on this page" disabled={!pageRows.length} />
+                  <input type="checkbox" className="size-4 rounded-sm accent-accent" checked={allOnPage} onChange={togglePage} aria-label="Select all on this page" disabled={!pageRows.length} />
                 </th>
               )}
               {columns.map((col) => {
@@ -234,16 +234,22 @@ export default function DataTable({
                     key={col.key}
                     scope="col"
                     aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
-                    className={`h-10 px-4 text-caption font-medium text-secondary ${col.align === 'right' ? 'text-right' : 'text-left'} ${col.width || ''} ${HIDE[col.hideBelow] || ''}`}
+                    className={`h-10 px-4 text-meta font-medium whitespace-nowrap text-tertiary ${col.align === 'right' ? 'text-right' : 'text-left'} ${col.width || ''} ${HIDE[col.hideBelow] || ''}`}
                   >
                     {col.sortValue ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(col)}
-                        className={`focus-ring -mx-1 inline-flex items-center gap-1 rounded-chip px-1 transition-colors duration-(--dur-fast) hover:text-primary ${sorted ? 'text-primary' : ''}`}
+                        className={`focus-ring group -mx-2 inline-flex h-7 items-center gap-1 rounded-md px-2 transition-colors duration-(--dur-fast) hover:bg-surface-active hover:text-primary ${sorted ? 'text-primary' : ''}`}
                       >
                         {col.header}
-                        {sorted === 'asc' ? <CaretUp size={12} weight="bold" aria-hidden="true" /> : sorted === 'desc' ? <CaretDown size={12} weight="bold" aria-hidden="true" /> : null}
+                        {sorted === 'asc' ? (
+                          <ArrowUp size={13} aria-hidden="true" />
+                        ) : sorted === 'desc' ? (
+                          <ArrowDown size={13} aria-hidden="true" />
+                        ) : (
+                          <ChevronsUpDown size={13} aria-hidden="true" className="text-icon-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                        )}
                       </button>
                     ) : (
                       col.header
@@ -257,7 +263,7 @@ export default function DataTable({
             {!rows &&
               !error &&
               Array.from({ length: 8 }).map((_, i) => (
-                <tr key={i} className="border-b border-border-subtle last:border-0" aria-hidden="true">
+                <tr key={i} className="border-b border-border last:border-0" aria-hidden="true">
                   {Array.from({ length: colCount }).map((__, j) => (
                     <td key={j} className="h-12 px-4">
                       <Skeleton className="h-3 w-3/4" />
@@ -271,12 +277,12 @@ export default function DataTable({
                 <td colSpan={colCount}>
                   <EmptyState
                     size="sm"
-                    icon={ArrowClockwise}
+                    icon={RotateCw}
                     title={`Couldn't load ${noun}s`}
                     hint="Check your connection and try again."
                     action={
                       onRetry && (
-                        <Button size="sm" icon={ArrowClockwise} onClick={onRetry}>
+                        <Button size="sm" icon={RotateCw} onClick={onRetry}>
                           Try again
                         </Button>
                       )
@@ -298,7 +304,7 @@ export default function DataTable({
               <tr>
                 <td colSpan={colCount}>
                   <EmptyState
-                    icon={MagnifyingGlass}
+                    icon={Search}
                     title={`No matching ${noun}s`}
                     hint="Try a different search or clear the filters."
                     action={<Button onClick={clearFilters}>Clear filters</Button>}
@@ -317,13 +323,13 @@ export default function DataTable({
                   aria-label={onRowClick && rowLabel ? rowLabel(row) : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   onKeyDown={onRowClick ? (e) => e.key === 'Enter' && e.target === e.currentTarget && onRowClick(row) : undefined}
-                  className={`border-b border-border-subtle transition-colors duration-(--dur-fast) last:border-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
-                    isSelected ? 'bg-accent-subtle' : onRowClick ? 'cursor-pointer hover:bg-surface-hover' : ''
+                  className={`border-b border-border transition-colors duration-(--dur-fast) last:border-0 focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--text-tertiary)] ${
+                    isSelected ? 'bg-surface-active' : onRowClick ? 'cursor-pointer hover:bg-surface-hover' : 'hover:bg-surface-hover/60'
                   }`}
                 >
                   {selectable && (
                     <td className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" className="h-4 w-4 accent-accent" checked={isSelected} onChange={() => toggleRow(id)} aria-label={`Select ${rowLabel ? rowLabel(row) : noun}`} />
+                      <input type="checkbox" className="size-4 rounded-sm accent-accent" checked={isSelected} onChange={() => toggleRow(id)} aria-label={`Select ${rowLabel ? rowLabel(row) : noun}`} />
                     </td>
                   )}
                   {columns.map((col) => (
@@ -339,7 +345,7 @@ export default function DataTable({
       </div>
 
       {rows && total > 0 && (
-        <div className="flex h-12 items-center justify-between border-t border-border px-4 text-meta text-secondary">
+        <div className="flex h-12 items-center justify-between border-t border-border px-4 text-meta text-tertiary">
           <span aria-live="polite">
             {total > pageSize ? `${current * pageSize + 1}–${Math.min(total, (current + 1) * pageSize)} of ${total}` : plural(total)}
             {filtering && rows.length !== total && <span className="text-tertiary"> · filtered from {rows.length}</span>}
@@ -347,13 +353,13 @@ export default function DataTable({
           {pages > 1 && (
             <div className="flex items-center gap-1">
               <button type="button" className="icon-btn" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
-                <CaretLeft size={16} />
+                <ChevronLeft size={16} />
               </button>
               <span className="px-1 tabular-nums">
                 {current + 1} / {pages}
               </span>
               <button type="button" className="icon-btn" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
-                <CaretRight size={16} />
+                <ChevronRight size={16} />
               </button>
             </div>
           )}

@@ -1,35 +1,40 @@
 import { useId, useState } from 'react';
-import { Copy, Desktop, Moon, Sun } from '@phosphor-icons/react';
+import { Copy, Monitor, Moon, Sun } from 'lucide-react';
 import { API_URL } from '../../lib/api';
 import { getThemeChoice, setThemeChoice } from '../../lib/theme';
 import { Field, Segmented, Switch } from '../../components/ui';
 import { ChannelLogo } from '../../components/ChannelBadge';
 import { toast } from '../../components/Toast';
+import { Badge } from '@/components/shadcn/badge';
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card';
+import { cn } from '@/lib/utils';
 
 /* ── Building blocks ──────────────────────────────────────────────── */
 
-/** A settings group: title and description, then fields. Separated by space and a hairline, not boxed. */
+/** A settings group: a shadcn Card with title and description, then fields. */
 export function SettingsCard({ title, description, aside, children }) {
   return (
-    <section className="border-b border-border-subtle py-8 first:pt-0 last:border-0">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-body-lg font-semibold">{title}</h2>
-          {description && <p className="mt-1 text-body text-secondary">{description}</p>}
-        </div>
-        {aside}
-      </header>
-      <div className="max-w-lg space-y-6">{children}</div>
-    </section>
+    <Card className="gap-6 border-border">
+      <CardHeader className="px-5 sm:px-6">
+        <CardTitle className="text-body-lg">
+          <h2>{title}</h2>
+        </CardTitle>
+        {description && <CardDescription className="text-body text-tertiary">{description}</CardDescription>}
+        {aside && <CardAction>{aside}</CardAction>}
+      </CardHeader>
+      <CardContent className="px-5 sm:px-6">
+        <div className="max-w-lg space-y-6">{children}</div>
+      </CardContent>
+    </Card>
   );
 }
 
 function ConnectionBadge({ on }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-meta font-medium text-secondary">
-      <span className={`h-2 w-2 rounded-full ${on ? 'bg-accent' : 'bg-icon-muted'}`} aria-hidden="true" />
+    <Badge variant="outline" className={cn('gap-1.5', on ? 'border-success-border bg-success-subtle text-success-text' : 'text-tertiary')}>
+      <span className={cn('size-1.5 rounded-full', on ? 'bg-success' : 'bg-icon-muted')} aria-hidden="true" />
       {on ? 'Connected' : 'Not connected'}
-    </span>
+    </Badge>
   );
 }
 
@@ -57,7 +62,7 @@ function CopyField({ label, value, hint }) {
       <div className="field-shell flex h-9 items-center gap-2 pl-3 pr-1">
         <input id={id} readOnly value={value} aria-describedby={hint ? `${id}-hint` : undefined} className="min-w-0 flex-1 bg-transparent font-mono text-meta text-primary outline-none" onFocus={(e) => e.target.select()} />
         <button type="button" onClick={copy} className="icon-btn-sm" aria-label={`Copy ${label}`}>
-          <Copy size={15} />
+          <Copy size={14} />
         </button>
       </div>
       {hint && (
@@ -74,7 +79,7 @@ function CopyField({ label, value, hint }) {
 const THEMES = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Desktop },
+  { value: 'system', label: 'System', icon: Monitor },
 ];
 
 export function GeneralSection({ form, set }) {
