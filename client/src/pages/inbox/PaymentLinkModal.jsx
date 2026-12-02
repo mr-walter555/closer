@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Minus, Package, Plus } from '@phosphor-icons/react';
+import { Minus, Package, Plus } from 'lucide-react';
 import { useApi } from '../../lib/api';
 import { money, useFetch } from '../../lib/hooks';
 import { Button, EmptyState, Modal, Skeleton } from '../../components/ui';
@@ -96,11 +96,11 @@ export default function PaymentLinkModal({ conversationId, onClose, onDone }) {
                     {p.stock !== null && p.stock !== undefined && ` · ${out ? 'Out of stock' : `${p.stock} in stock`}`}
                   </div>
                 </div>
-                <div className="flex items-center rounded-control border border-border-strong" role="group" aria-label={`Quantity of ${p.name}`}>
+                <div className="flex items-center rounded-md border border-border-strong shadow-xs" role="group" aria-label={`Quantity of ${p.name}`}>
                   <button type="button" disabled={!n} onClick={() => change(p, -1)} className="icon-btn rounded-r-none" aria-label={`Remove one ${p.name}`}>
                     <Minus size={14} />
                   </button>
-                  <span className="w-8 text-center text-body font-medium tabular-nums" aria-live="polite">
+                  <span className="w-8 border-x border-border text-center text-body leading-8 font-medium tabular-nums" aria-live="polite">
                     {n}
                   </span>
                   <button type="button" disabled={out} onClick={() => change(p, 1)} className="icon-btn rounded-l-none" aria-label={`Add one ${p.name}`}>

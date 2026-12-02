@@ -1,4 +1,4 @@
-import { ArrowUpRight, Copy, Sparkle, User } from '@phosphor-icons/react';
+import { ArrowUpRight, Copy, Sparkles, User } from 'lucide-react';
 import { money } from '../../lib/hooks';
 import { Button, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
@@ -53,10 +53,10 @@ export default function OrderModal({ order, agentName, onClose }) {
         <OrderStatus status={order.status} />
       </div>
 
-      <ul className="divide-y divide-border-subtle rounded-control border border-border">
+      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
         {order.items.map((i, idx) => (
           <li key={idx} className="flex items-center gap-3 px-3 py-3 text-meta">
-            <span className="grid h-6 min-w-6 place-items-center rounded-chip bg-surface-active px-1 text-caption font-medium tabular-nums text-secondary">{i.quantity}×</span>
+            <span className="grid h-6 min-w-6 place-items-center rounded-md bg-surface-active px-1 text-caption font-medium tabular-nums text-secondary">{i.quantity}×</span>
             <span className="min-w-0 flex-1 truncate text-primary">{i.name}</span>
             {i.unitPrice != null && (
               <span className="text-right tabular-nums text-primary">
@@ -81,7 +81,7 @@ export default function OrderModal({ order, agentName, onClose }) {
       <dl className="mt-2">
         <Row label="Created by">
           <span className="inline-flex items-center gap-1">
-            {byAi ? <Sparkle size={14} weight="fill" className="text-accent" aria-hidden="true" /> : <User size={14} className="text-icon" aria-hidden="true" />}
+            {byAi ? <Sparkles size={14} className="text-icon" aria-hidden="true" /> : <User size={14} className="text-icon" aria-hidden="true" />}
             {byAi ? agentName : 'Your team'}
           </span>
         </Row>

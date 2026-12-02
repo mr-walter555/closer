@@ -298,10 +298,12 @@ export function Menu({ trigger, items, align = 'right', side = 'bottom', classNa
 
 /* Callers mount these only while open and unmount on onClose. We keep a local
    `open` flag so the close animation can play, then call onClose once Radix has
-   finished (onCloseAutoFocus fires after the exit animation). */
+   finished (onCloseAutoFocus fires after the exit animation). If the caller
+   unmounts us itself (e.g. a Cancel button), Radix still fires onCloseAutoFocus;
+   `open` is still true then, so we skip the duplicate onClose. */
 function useClosable(onClose) {
   const [open, setOpen] = useState(true);
-  return { open, onOpenChange: setOpen, onAfterClose: () => onClose() };
+  return { open, onOpenChange: setOpen, onAfterClose: () => !open && onClose() };
 }
 
 function CloseButton({ as: Close }) {

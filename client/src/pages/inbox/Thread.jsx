@@ -1,28 +1,30 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowClockwise,
   ArrowDown,
   ArrowLeft,
+  ArrowUp,
   ArrowUpRight,
   Check,
-  CheckCircle,
-  Checks,
+  CheckCheck,
+  CircleAlert,
+  CircleCheck,
+  CircleUser,
   Clock,
   Copy,
-  DotsThree,
+  Ellipsis,
   Hand,
   Info,
-  LinkSimple,
+  Link2,
   Lock,
-  PaperPlaneRight,
-  Sparkle,
-  UserCircle,
-  WarningCircle,
-} from '@phosphor-icons/react';
+  RotateCw,
+  Sparkles,
+} from 'lucide-react';
 import { useApi } from '../../lib/api';
 import { money, useFetch } from '../../lib/hooks';
 import { Avatar, Button, Drawer, EmptyState, Menu, Skeleton } from '../../components/ui';
+import { Badge } from '@/components/shadcn/badge';
+import { cn } from '@/lib/utils';
 import { toast } from '../../components/Toast';
 import CustomerPanel, { CustomerDetails, OrderStatus } from './CustomerPanel';
 import PaymentLinkModal from './PaymentLinkModal';
@@ -30,9 +32,10 @@ import OrderModal from './OrderModal';
 import { aiTypingFromThread, isTypingTarget } from './helpers';
 import { formatPhone } from '../../lib/format';
 
+// [label, dot colour, badge classes]
 const MODE_TEXT = {
-  ai: ['AI replying', 'bg-icon-muted', 'text-secondary'],
-  human: ['Needs you', 'bg-warning', 'text-warning-text'],
+  ai: ['AI replying', 'bg-success', 'text-secondary'],
+  human: ['Needs you', 'bg-warning', 'border-warning-border bg-warning-subtle text-warning-text'],
   closed: ['Closed', 'bg-icon-muted', 'text-tertiary'],
 };
 
@@ -77,11 +80,11 @@ export default function Thread({ id, onChange, backTo, agentName, agentOn, short
     return (
       <div className="grid flex-1 place-items-center bg-surface">
         <EmptyState
-          icon={WarningCircle}
+          icon={CircleAlert}
           title="Couldn't load this conversation"
           hint={`Check your connection and try again. (${error.message})`}
           action={
-            <Button icon={ArrowClockwise} onClick={reload}>
+            <Button icon={RotateCw} onClick={reload}>
               Try again
             </Button>
           }
@@ -136,7 +139,7 @@ export default function Thread({ id, onChange, backTo, agentName, agentOn, short
   keys.current = { ready: true, paused: shortcutsPaused || showPay || busy, mode: c.mode, toggle: c.mode === 'ai' ? takeOver : handBack, close };
 
   const phone = c.channel === 'whatsapp' ? formatPhone(c.customer?.phone) : '';
-  const [modeLabel, modeDot, modeColor] = MODE_TEXT[c.mode] || MODE_TEXT.closed;
+  const [modeLabel, modeDot, modeBadge] = MODE_TEXT[c.mode] || MODE_TEXT.closed;
   const all = [...messages, ...pending];
   const typing = aiTypingFromThread(c.mode, all, agentOn);
 
@@ -149,39 +152,36 @@ export default function Thread({ id, onChange, backTo, agentName, agentOn, short
           </Link>
           <Avatar name={name} seed={c.customer?._id} channel={c.channel} />
           <div className="min-w-0">
-            <h1 className="truncate text-body font-semibold">{name}</h1>
-            <div className="flex items-center gap-2 truncate text-caption text-secondary">
-              <span className="truncate">{c.channel === 'whatsapp' ? `WhatsApp${phone ? ` · ${phone}` : ''}` : 'Instagram DM'}</span>
-              <span aria-hidden="true" className="text-tertiary">
-                ·
-              </span>
-              <span className={`inline-flex shrink-0 items-center gap-1 ${modeColor}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${modeDot}`} aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-body font-semibold">{name}</h1>
+              <Badge variant="outline" className={cn('h-5 shrink-0 gap-1.5', modeBadge)}>
+                <span className={cn('size-1.5 rounded-full', modeDot)} aria-hidden="true" />
                 {modeLabel}
-              </span>
+              </Badge>
             </div>
+            <p className="mt-0.5 truncate text-caption text-tertiary">{c.channel === 'whatsapp' ? `WhatsApp${phone ? ` · ${phone}` : ''}` : 'Instagram DM'}</p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button type="button" onClick={() => setShowCustomer(true)} className="icon-btn lg:hidden" aria-label="Customer details">
-              <UserCircle size={20} />
+              <CircleUser size={18} />
             </button>
             {c.mode === 'ai' ? (
               <Button size="sm" icon={Hand} loading={busy} onClick={takeOver} title="Take over (T)">
                 Take over
               </Button>
             ) : (
-              <Button size="sm" icon={Sparkle} loading={busy} onClick={handBack} title="Hand back to AI (T)">
+              <Button size="sm" icon={Sparkles} loading={busy} onClick={handBack} title="Hand back to AI (T)">
                 Let {agentName} reply
               </Button>
             )}
             <Menu
               trigger={(props) => (
                 <button {...props} type="button" className="icon-btn" aria-label="More actions">
-                  <DotsThree size={20} weight="bold" />
+                  <Ellipsis size={18} />
                 </button>
               )}
               items={[
-                { label: 'Send payment link', icon: LinkSimple, onClick: () => setShowPay(true), hidden: !data.canReply },
+                { label: 'Send payment link', icon: Link2, onClick: () => setShowPay(true), hidden: !data.canReply },
                 {
                   label: 'Copy phone number',
                   icon: Copy,
@@ -192,7 +192,7 @@ export default function Thread({ id, onChange, backTo, agentName, agentOn, short
                       () => toast.error("Couldn't copy the phone number. Your browser blocked clipboard access.")
                     ),
                 },
-                { label: 'Close conversation', icon: CheckCircle, onClick: close, hidden: c.mode === 'closed' },
+                { label: 'Close conversation', icon: CircleCheck, onClick: close, hidden: c.mode === 'closed' },
               ]}
             />
           </div>
@@ -359,7 +359,7 @@ function AgentLabel({ agentName }) {
 function TypingBubble({ agentName }) {
   return (
     <div className="mt-4 flex justify-end" role="status" aria-label={`${agentName} is typing`}>
-      <div className="flex h-9 items-center gap-1 rounded-card rounded-br-chip bg-surface-active px-4">
+      <div className="flex h-9 items-center gap-1 rounded-2xl rounded-br-md bg-surface-active px-4">
         <span className="typing-dot h-1.5 w-1.5 rounded-full bg-icon" />
         <span className="typing-dot h-1.5 w-1.5 rounded-full bg-icon" />
         <span className="typing-dot h-1.5 w-1.5 rounded-full bg-icon" />
@@ -371,18 +371,18 @@ function TypingBubble({ agentName }) {
 const STATUS_WORD = { queued: 'Queued', sent: 'Sent', delivered: 'Delivered', read: 'Read' };
 
 function Tick({ status, className = '' }) {
-  if (status === 'read') return <Checks size={13} weight="bold" className={className} aria-label="Read" />;
-  if (status === 'delivered') return <Checks size={13} weight="bold" className={className} aria-label="Delivered" />;
+  if (status === 'read') return <CheckCheck size={14} className={className} aria-label="Read" />;
+  if (status === 'delivered') return <CheckCheck size={14} className={className} aria-label="Delivered" />;
   if (status === 'queued') return <Clock size={12} className={className} aria-label="Queued" />;
-  if (status === 'sent') return <Check size={13} weight="bold" className={className} aria-label="Sent" />;
+  if (status === 'sent') return <Check size={14} className={className} aria-label="Sent" />;
   return null;
 }
 
-// Customer: outlined. AI: soft grey. Your team: the accent — the only coloured bubble.
+// Customer: outlined. AI: soft grey. Your team: solid accent (near-black / near-white in dark).
 const BUBBLE = {
-  customer: 'border border-border bg-surface text-primary rounded-bl-chip',
-  ai: 'bg-surface-active text-primary rounded-br-chip',
-  team: 'bg-accent text-on-accent rounded-br-chip',
+  customer: 'border border-border bg-surface text-primary rounded-bl-md shadow-xs',
+  ai: 'bg-surface-active text-primary rounded-br-md',
+  team: 'bg-accent text-on-accent rounded-br-md',
 };
 
 function Bubble({ m, grouped, showAgent, orders, agentName, ticks, receipt, onOpenOrder }) {
@@ -422,7 +422,7 @@ function Bubble({ m, grouped, showAgent, orders, agentName, ticks, receipt, onOp
       {text && (
         <div className={`group flex items-end gap-2 ${side}`}>
           {mine && stamp}
-          <div className={`max-w-[78%] rounded-card px-4 py-2 text-body transition-opacity duration-(--dur-fast) sm:max-w-[65%] ${BUBBLE[!mine ? 'customer' : ai ? 'ai' : 'team']} ${sending ? 'opacity-60' : ''}`}>
+          <div className={cn('max-w-[78%] rounded-2xl px-4 py-2 text-body transition-opacity duration-(--dur-fast) sm:max-w-[65%]', BUBBLE[!mine ? 'customer' : ai ? 'ai' : 'team'], sending && 'opacity-60')}>
             <p className="whitespace-pre-wrap break-words">{linkify(text, mine && !ai)}</p>
           </div>
           {!mine && stamp}
@@ -449,15 +449,17 @@ function Bubble({ m, grouped, showAgent, orders, agentName, ticks, receipt, onOp
 function PaymentCard({ order, onOpen }) {
   const items = order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ');
   return (
-    <div className="w-72 max-w-full rounded-card border border-border bg-surface text-primary">
+    <div className="w-72 max-w-full overflow-hidden rounded-xl border border-border bg-surface text-primary shadow-sm">
       <button
         type="button"
         onClick={onOpen}
-        className="focus-ring block w-full rounded-t-card px-4 pb-3 pt-4 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover"
+        className="focus-ring block w-full px-4 pt-4 pb-3 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover"
         aria-label={`View order ${order.paymentReference}, ${money(order.total, order.currency)}`}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className="text-caption text-secondary">Payment link</span>
+          <span className="flex items-center gap-1.5 text-caption text-tertiary">
+            <Link2 size={13} aria-hidden="true" /> Payment link
+          </span>
           <OrderStatus status={order.status} />
         </div>
         <div className="mt-1 text-title font-semibold tabular-nums">{money(order.total, order.currency)}</div>
@@ -469,7 +471,7 @@ function PaymentCard({ order, onOpen }) {
         href={order.paymentUrl}
         target="_blank"
         rel="noreferrer"
-        className="focus-ring flex h-10 items-center justify-between rounded-b-card border-t border-border-subtle px-4 text-meta text-secondary transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-primary"
+        className="focus-ring flex h-10 items-center justify-between border-t border-border bg-surface-sunken px-4 text-meta font-medium text-secondary transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-primary"
       >
         Open checkout
         <ArrowUpRight size={14} aria-hidden="true" />
@@ -509,7 +511,7 @@ function Composer({ data, mode, agentName, onSend, onPaymentLink, inputRef }) {
     return (
       <footer className="border-t border-border bg-surface pb-safe">
         <div className="p-3">
-          <div className="mx-auto flex max-w-3xl items-start gap-2 rounded-control border border-border bg-surface-sunken p-3 text-meta text-secondary">
+          <div className="mx-auto flex max-w-3xl items-start gap-2 rounded-xl border border-border bg-surface-sunken p-3 text-meta text-secondary">
             <span className="flex h-5 items-center">
               <Lock size={16} className="text-icon" aria-hidden="true" />
             </span>
@@ -531,9 +533,9 @@ function Composer({ data, mode, agentName, onSend, onPaymentLink, inputRef }) {
   return (
     <footer className="border-t border-border bg-surface pb-safe">
       <div className="mx-auto max-w-3xl p-3">
-        <form onSubmit={submit} className="field-shell flex items-end gap-2 p-1">
-          <button type="button" onClick={onPaymentLink} className="icon-btn" aria-label="Send a payment link" title="Send a payment link">
-            <LinkSimple size={18} />
+        <form onSubmit={submit} className="field-shell flex items-end gap-2 rounded-2xl p-1.5">
+          <button type="button" onClick={onPaymentLink} className="icon-btn rounded-full" aria-label="Send a payment link" title="Send a payment link">
+            <Link2 size={17} />
           </button>
           <label htmlFor="reply" className="sr-only">
             Reply to customer
@@ -551,8 +553,8 @@ function Composer({ data, mode, agentName, onSend, onPaymentLink, inputRef }) {
             placeholder={mode === 'ai' ? `Reply as yourself. ${agentName} steps back when you send.` : 'Write a reply…'}
             className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-1 py-1 text-body leading-6 text-primary outline-none placeholder:text-tertiary"
           />
-          <button type="submit" disabled={!text.trim()} className="btn-primary h-8 w-8 px-0" aria-label="Send">
-            <PaperPlaneRight size={16} weight="fill" />
+          <button type="submit" disabled={!text.trim()} className="btn-primary size-8 rounded-full px-0" aria-label="Send">
+            <ArrowUp size={16} strokeWidth={2.5} />
           </button>
         </form>
         {data.humanAgentTag && <p className="mt-2 px-1 text-caption text-secondary">It's been over 24 hours, so your reply will go out with Instagram's Human Agent tag (allowed up to 7 days).</p>}
@@ -565,7 +567,7 @@ function ThreadSkeleton() {
   return (
     <div className="flex min-w-0 flex-1 flex-col" role="status" aria-label="Loading conversation">
       <div className="flex h-16 items-center gap-3 border-b border-border bg-surface px-4">
-        <Skeleton className="h-10 w-10 rounded-full" />
+        <Skeleton className="size-10 rounded-full" />
         <div className="space-y-2">
           <Skeleton className="h-3 w-32" />
           <Skeleton className="h-3 w-24" />

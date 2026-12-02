@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
-import { CaretRight, Plus, X } from '@phosphor-icons/react';
+import { ChevronRight, Plus, X } from 'lucide-react';
 import { useApi } from '../../lib/api';
 import { money } from '../../lib/hooks';
 import { Avatar, Button, Field, Modal } from '../../components/ui';
+import { Badge } from '@/components/shadcn/badge';
+import { Textarea } from '@/components/shadcn/textarea';
+import { Toggle } from '@/components/shadcn/toggle';
 import { toast } from '../../components/Toast';
 import { formatPhone } from '../../lib/format';
+import { cn } from '@/lib/utils';
 
-// Status is a small dot plus plain text — calmer than filled pills, and the dot carries the colour.
+// Status: outline badge with a coloured dot — calm, and the dot carries the colour.
 const STATUS = {
-  paid: ['Paid', 'bg-accent'],
+  paid: ['Paid', 'bg-success'],
   fulfilled: ['Fulfilled', 'bg-icon'],
   pending_payment: ['Awaiting payment', 'bg-warning'],
   failed: ['Failed', 'bg-danger'],
@@ -18,15 +22,15 @@ const STATUS = {
 export function OrderStatus({ status }) {
   const [label, dot] = STATUS[status] || [status, 'bg-icon-muted'];
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-caption font-medium text-secondary">
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
+    <Badge variant="outline" className="gap-1.5 text-secondary">
+      <span className={cn('size-1.5 rounded-full', dot)} aria-hidden="true" />
       {label}
-    </span>
+    </Badge>
   );
 }
 
 function Heading({ children }) {
-  return <h3 className="text-meta font-medium text-secondary">{children}</h3>;
+  return <h3 className="text-caption font-medium tracking-wide text-tertiary uppercase">{children}</h3>;
 }
 
 /** Docked panel on wide screens. On smaller screens Thread shows <CustomerDetails> in a Drawer instead. */
@@ -77,27 +81,27 @@ export function CustomerDetails({ conversation, orders, agentName, onSaved, onOp
 
   return (
     <>
-      <div className="border-b border-border-subtle p-5">
+      <div className="border-b border-border p-5">
         <div className="flex items-center gap-3">
           <Avatar name={name} seed={cust._id} channel={conversation.channel} />
           <div className="min-w-0">
             <h2 className="truncate text-body font-semibold">{name}</h2>
-            {contact && <p className="truncate text-meta text-secondary">{contact}</p>}
+            {contact && <p className="truncate text-meta text-tertiary">{contact}</p>}
           </div>
         </div>
-        <dl className="mt-5 grid w-full grid-cols-2 gap-4">
-          <div>
-            <dt className="text-caption text-secondary">Spent</dt>
-            <dd className="mt-1 text-body-lg font-semibold tabular-nums">{money(cust.totalSpent)}</dd>
+        <dl className="mt-5 grid grid-cols-2 gap-2">
+          <div className="rounded-lg border border-border bg-surface-sunken px-3 py-2">
+            <dt className="text-caption text-tertiary">Spent</dt>
+            <dd className="mt-0.5 text-body-lg font-semibold tabular-nums">{money(cust.totalSpent)}</dd>
           </div>
-          <div>
-            <dt className="text-caption text-secondary">Orders</dt>
-            <dd className="mt-1 text-body-lg font-semibold tabular-nums">{cust.ordersCount || 0}</dd>
+          <div className="rounded-lg border border-border bg-surface-sunken px-3 py-2">
+            <dt className="text-caption text-tertiary">Orders</dt>
+            <dd className="mt-0.5 text-body-lg font-semibold tabular-nums">{cust.ordersCount || 0}</dd>
           </div>
         </dl>
       </div>
 
-      <div className="space-y-8 p-5">
+      <div className="space-y-7 p-5">
         <section>
           <div className="mb-2 flex h-7 items-center justify-between">
             <Heading>What we know</Heading>
@@ -106,10 +110,10 @@ export function CustomerDetails({ conversation, orders, agentName, onSaved, onOp
             </button>
           </div>
           {cust.facts?.length ? (
-            <dl className="space-y-1">
+            <dl className="space-y-0.5">
               {cust.facts.map((f) => (
                 <div key={f.key} className="group flex min-h-7 items-center justify-between gap-3 text-meta">
-                  <dt className="text-secondary first-letter:uppercase">{f.key.replace(/_/g, ' ')}</dt>
+                  <dt className="text-tertiary first-letter:uppercase">{f.key.replace(/_/g, ' ')}</dt>
                   <dd className="flex items-center gap-1 text-right font-medium text-primary">
                     {f.value}
                     <button
@@ -138,9 +142,9 @@ export function CustomerDetails({ conversation, orders, agentName, onSaved, onOp
               {noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? 'Saved' : ''}
             </span>
           </div>
-          <textarea
+          <Textarea
             id="customer-notes"
-            className="input resize-none text-meta"
+            className="min-h-20 resize-none border-border-strong bg-surface text-meta"
             rows={3}
             placeholder="Only your team sees this"
             value={notes}
@@ -157,17 +161,17 @@ export function CustomerDetails({ conversation, orders, agentName, onSaved, onOp
             <Heading>Orders</Heading>
           </div>
           {orders.length ? (
-            <ul className="-mx-2">
+            <ul className="-mx-2 space-y-0.5">
               {orders.map((o) => (
                 <li key={o._id}>
-                  <button type="button" onClick={() => onOpenOrder?.(o)} className="focus-ring group w-full rounded-control px-2 py-2 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover">
+                  <button type="button" onClick={() => onOpenOrder?.(o)} className="focus-ring group w-full rounded-lg px-2 py-2 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-meta font-semibold tabular-nums">{money(o.total, o.currency)}</span>
                       <OrderStatus status={o.status} />
                     </div>
-                    <div className="mt-1 flex items-center gap-1 text-caption text-secondary">
+                    <div className="mt-1 flex items-center gap-1 text-caption text-tertiary">
                       <span className="truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span>
-                      <CaretRight size={12} aria-hidden="true" className="ml-auto shrink-0 text-icon-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover:opacity-100" />
+                      <ChevronRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-icon-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover:opacity-100" />
                     </div>
                   </button>
                 </li>
@@ -209,19 +213,18 @@ function AddDetailModal({ existing, onClose, onSave }) {
         <Field label="Detail">
           <input autoFocus className="input" placeholder="e.g. Dress size" value={key} onChange={(e) => setKey(e.target.value)} />
         </Field>
-        <div className="-mt-2 flex flex-wrap gap-2" role="group" aria-label="Suggestions">
+        <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggestions">
           {SUGGESTIONS.filter((s) => !taken.has(s.toLowerCase())).map((s) => (
-            <button
+            <Toggle
               key={s}
-              type="button"
-              onClick={() => setKey(s)}
-              aria-pressed={key === s}
-              className={`tap focus-ring h-7 rounded-full border px-3 text-caption font-medium transition-colors duration-(--dur-fast) ${
-                key === s ? 'border-accent bg-accent-subtle text-accent-text' : 'border-border text-secondary hover:border-border-strong hover:bg-surface-hover hover:text-primary'
-              }`}
+              variant="outline"
+              size="sm"
+              pressed={key === s}
+              onPressedChange={() => setKey(s)}
+              className="tap h-7 min-w-0 rounded-full px-3 text-caption text-secondary data-[state=on]:border-accent data-[state=on]:bg-accent data-[state=on]:text-on-accent"
             >
               {s}
-            </button>
+            </Toggle>
           ))}
         </div>
         <Field label="Value" hint={replaces ? `This replaces the saved value for “${key.trim()}”.` : 'The AI uses these details when chatting with this customer.'}>

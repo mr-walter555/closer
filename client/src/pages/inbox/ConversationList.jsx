@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowClockwise, CaretDown, ChatsCircle, CheckCircle, Flask, FunnelSimple, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { ChevronDown, CircleCheck, FlaskConical, ListFilter, MessagesSquare, RotateCw, Search, X } from 'lucide-react';
 import { money, timeAgo } from '../../lib/hooks';
-import { Button, EmptyState, Menu, Skeleton } from '../../components/ui';
+import { Avatar, Button, EmptyState, Menu, Skeleton } from '../../components/ui';
+import { Badge } from '@/components/shadcn/badge';
 import { ChannelLogo } from '../../components/ChannelBadge';
+import { cn } from '@/lib/utils';
 import { aiTypingFromList } from './helpers';
 import { DEMO } from '../../lib/api';
 import { usePageFocus } from '../../lib/usePageFocus';
@@ -53,19 +55,19 @@ export default function ConversationList({
   };
 
   return (
-    <section aria-label="Conversations" className={`${className} w-full shrink-0 flex-col border-r border-border bg-surface md:w-80`}>
+    <section aria-label="Conversations" className={cn(className, 'w-full shrink-0 flex-col border-r border-border bg-surface md:w-80')}>
       {/* Header */}
-      <div className="border-b border-border px-3 pb-2 pt-3">
+      <div className="border-b border-border px-3 pt-3 pb-2">
         <div className="flex h-9 items-center gap-2 pl-1">
           {searchOpen ? (
             <div className="field-shell flex h-9 flex-1 items-center gap-2 px-3">
-              <MagnifyingGlass size={16} className="shrink-0 text-icon" aria-hidden="true" />
+              <Search size={15} className="shrink-0 text-icon" aria-hidden="true" />
               <input
                 ref={searchRef}
                 autoFocus
                 type="search"
                 aria-label="Search conversations"
-                className="min-w-0 flex-1 bg-transparent text-body text-primary outline-none placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
+                className="min-w-0 flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
                 placeholder="Search name or message"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -82,12 +84,16 @@ export default function ConversationList({
             </div>
           ) : (
             <>
-              <h1 ref={headingRef} tabIndex={-1} className="truncate text-body-lg font-semibold outline-none">
+              <h1 ref={headingRef} tabIndex={-1} className="truncate text-body-lg font-semibold tracking-tight outline-none">
                 {VIEW_TITLES[mode] || VIEW_TITLES['']}
               </h1>
-              {items && <span className="text-meta tabular-nums text-tertiary">{items.length}</span>}
+              {items && (
+                <Badge variant="secondary" className="tabular-nums text-tertiary">
+                  {items.length}
+                </Badge>
+              )}
               <button type="button" onClick={() => setSearchOpen(true)} className="icon-btn ml-auto" title="Search (/)" aria-label="Search conversations">
-                <MagnifyingGlass size={18} />
+                <Search size={17} />
               </button>
             </>
           )}
@@ -99,23 +105,22 @@ export default function ConversationList({
             trigger={(props) => (
               <button {...props} type="button" className="btn-tertiary btn-sm -ml-1 gap-1 px-2" aria-label={`Sort: ${SORTS.find((s) => s.key === sort)?.label}`}>
                 {SORTS.find((s) => s.key === sort)?.label}
-                <CaretDown size={12} weight="bold" aria-hidden="true" />
+                <ChevronDown size={14} aria-hidden="true" className="text-icon" />
               </button>
             )}
             items={[{ heading: 'Sort by' }, ...SORTS.map((s) => ({ label: s.label, checked: sort === s.key, onClick: () => setSort(s.key) }))]}
           />
           <Menu
             trigger={(props) => (
-              <button {...props} type="button" className="icon-btn" aria-label={channel ? `Filter: ${channel}` : 'Filter by channel'}>
-                <FunnelSimple size={17} weight={channel ? 'fill' : 'regular'} className={channel ? 'text-accent' : ''} />
-                {channel && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-surface" aria-hidden="true" />}
+              <button {...props} type="button" className={cn('icon-btn', channel && 'bg-surface-active text-primary')} aria-label={channel ? `Filter: ${channel}` : 'Filter by channel'}>
+                <ListFilter size={16} />
               </button>
             )}
             items={[
               { heading: 'Channel' },
               ...CHANNELS.map((c) => ({
                 label: c.label,
-                leading: c.key ? <ChannelLogo channel={c.key} size={15} /> : <ChatsCircle size={16} className="text-icon" aria-hidden="true" />,
+                leading: c.key ? <ChannelLogo channel={c.key} size={15} /> : <MessagesSquare size={16} aria-hidden="true" />,
                 checked: channel === c.key,
                 onClick: () => setChannel(c.key),
               })),
@@ -132,11 +137,11 @@ export default function ConversationList({
         {list.error && !items && (
           <EmptyState
             size="sm"
-            icon={ArrowClockwise}
+            icon={RotateCw}
             title="Couldn't load conversations"
             hint="Check your connection and try again."
             action={
-              <Button size="sm" icon={ArrowClockwise} onClick={list.reload}>
+              <Button size="sm" icon={RotateCw} onClick={list.reload}>
                 Try again
               </Button>
             }
@@ -146,7 +151,7 @@ export default function ConversationList({
         {items?.length === 0 &&
           (filtered ? (
             <EmptyState
-              icon={MagnifyingGlass}
+              icon={Search}
               title="No matches"
               hint="Try a different name or message, or another channel."
               action={
@@ -161,14 +166,14 @@ export default function ConversationList({
               }
             />
           ) : mode === 'human' ? (
-            <EmptyState icon={CheckCircle} tone="good" title="All caught up" hint={`Nobody is waiting for you. ${agentName} is handling every chat.`} />
+            <EmptyState icon={CircleCheck} tone="good" title="All caught up" hint={`Nobody is waiting for you. ${agentName} is handling every chat.`} />
           ) : mode === 'ai' ? (
-            <EmptyState icon={ChatsCircle} title={`${agentName} isn't handling any chats`} hint="New customer messages will show up here." />
+            <EmptyState icon={MessagesSquare} title={`${agentName} isn't handling any chats`} hint="New customer messages will show up here." />
           ) : mode === 'closed' ? (
-            <EmptyState icon={CheckCircle} title="No closed conversations" hint="Chats you close are kept here." />
+            <EmptyState icon={CircleCheck} title="No closed conversations" hint="Chats you close are kept here." />
           ) : (
             <EmptyState
-              icon={ChatsCircle}
+              icon={MessagesSquare}
               title="No conversations yet"
               hint={SHOW_TEST_TOOL ? 'Connect WhatsApp or Instagram, or send a test message to see how it works.' : 'Connect WhatsApp or Instagram and customer messages will appear here.'}
               action={
@@ -193,7 +198,7 @@ export default function ConversationList({
           ))}
 
         {items?.length > 0 && (
-          <ul className="space-y-px p-2">
+          <ul className="space-y-0.5 p-2">
             {items.map((c) => (
               <li key={c._id}>
                 <Row c={c} mode={mode} selected={c._id === selectedId} viewSearch={viewSearch} typing={aiTypingFromList(c, agentOn)} unpaid={unpaidByConv[c._id]} agentName={agentName} />
@@ -204,10 +209,10 @@ export default function ConversationList({
       </div>
 
       {/* The test tool is for demos and development only; real businesses never see it. Shortcuts are a desktop affordance. */}
-      <div className={`h-11 items-center border-t border-border px-2 ${SHOW_TEST_TOOL ? 'flex' : 'hidden md:flex'}`}>
+      <div className={cn('h-11 items-center border-t border-border px-2', SHOW_TEST_TOOL ? 'flex' : 'hidden md:flex')}>
         {SHOW_TEST_TOOL && (
           <button type="button" onClick={onTest} className="btn-tertiary btn-sm px-2">
-            <Flask size={14} aria-hidden="true" /> Test as a customer
+            <FlaskConical size={14} aria-hidden="true" /> Test as a customer
           </button>
         )}
         <button type="button" onClick={onShortcuts} className="btn-tertiary btn-sm ml-auto hidden px-2 md:inline-flex">
@@ -219,17 +224,21 @@ export default function ConversationList({
 }
 
 /**
- * The middle line of a row, shown only when it says something worth knowing
+ * The status line of a row, shown only when it says something worth knowing
  * (typing, needs you, unpaid link, closed). Ordinary AI chats get no label.
  */
 function hasLabel(c, typing, unpaid, mode) {
   return typing || c.mode === 'human' || unpaid || (c.mode === 'closed' && mode !== 'closed');
 }
 
-/** Plain coloured text, no icons: the colour and wording carry the meaning. */
 function Label({ c, typing, unpaid, agentName }) {
-  if (typing) return <span className="block truncate text-caption italic text-secondary">{agentName} is typing…</span>;
-  if (c.mode === 'human') return <span className="block truncate text-caption font-medium text-warning-text">Needs you</span>;
+  if (typing) return <span className="block truncate text-caption text-tertiary italic">{agentName} is typing…</span>;
+  if (c.mode === 'human')
+    return (
+      <Badge variant="outline" className="h-5 border-warning-border bg-warning-subtle text-warning-text">
+        Needs you
+      </Badge>
+    );
   if (unpaid)
     return (
       <span className="block truncate text-caption text-secondary">
@@ -247,21 +256,27 @@ function Row({ c, selected, viewSearch, typing, unpaid, agentName, mode }) {
       to={`/inbox/${c._id}${viewSearch}`}
       aria-current={selected ? 'page' : undefined}
       aria-label={`${name}${unread ? `, ${c.unread} unread` : ''}${c.mode === 'human' ? ', needs you' : ''}`}
-      className={`focus-ring block rounded-control px-3 py-3 transition-colors duration-(--dur-fast) ${selected ? 'bg-surface-active' : 'hover:bg-surface-hover'}`}
+      className={cn('focus-ring flex gap-3 rounded-lg px-3 py-3 transition-colors duration-(--dur-fast)', selected ? 'bg-surface-active' : 'hover:bg-surface-hover')}
     >
-      <div className="flex items-center gap-2">
-        <ChannelLogo channel={c.channel} size={14} />
-        <span className={`truncate text-body text-primary ${unread ? 'font-semibold' : 'font-medium'}`}>{name}</span>
-        <span className={`ml-auto shrink-0 text-caption tabular-nums ${unread ? 'text-primary' : 'text-tertiary'}`}>{timeAgo(c.lastMessageAt)}</span>
-      </div>
-      {hasLabel(c, typing, unpaid, mode) && (
-        <div className="mt-1">
-          <Label c={c} typing={typing} unpaid={unpaid} agentName={agentName} />
+      <Avatar name={name} seed={c.customer?._id} channel={c.channel} size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className={cn('truncate text-sm text-primary', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
+          <span className={cn('ml-auto shrink-0 text-caption tabular-nums', unread ? 'font-medium text-primary' : 'text-tertiary')}>{timeAgo(c.lastMessageAt)}</span>
         </div>
-      )}
-      <div className="mt-1 flex items-center gap-3">
-        <p className={`min-w-0 flex-1 truncate text-meta ${unread ? 'text-primary' : 'text-secondary'}`}>{c.lastMessagePreview || '—'}</p>
-        {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
+        <div className="mt-0.5 flex items-center gap-2">
+          <p className={cn('min-w-0 flex-1 truncate text-meta', unread ? 'text-primary' : 'text-tertiary')}>{c.lastMessagePreview || '—'}</p>
+          {unread && (
+            <span className="grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-accent px-1 text-caption leading-none font-semibold text-on-accent tabular-nums" aria-hidden="true">
+              {c.unread > 9 ? '9+' : c.unread}
+            </span>
+          )}
+        </div>
+        {hasLabel(c, typing, unpaid, mode) && (
+          <div className="mt-1.5">
+            <Label c={c} typing={typing} unpaid={unpaid} agentName={agentName} />
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -269,11 +284,14 @@ function Row({ c, selected, viewSearch, typing, unpaid, agentName, mode }) {
 
 function ListSkeleton() {
   return (
-    <div className="space-y-1 p-2" role="status" aria-label="Loading conversations">
+    <div className="space-y-0.5 p-2" role="status" aria-label="Loading conversations">
       {Array.from({ length: 7 }).map((_, i) => (
-        <div key={i} className="space-y-2 px-3 py-3">
-          <Skeleton className="h-3 w-2/5" />
-          <Skeleton className="h-3 w-4/5" />
+        <div key={i} className="flex gap-3 px-3 py-3">
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2 pt-1">
+            <Skeleton className="h-3 w-2/5" />
+            <Skeleton className="h-3 w-4/5" />
+          </div>
         </div>
       ))}
     </div>

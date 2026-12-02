@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CaretDown, CheckCircle, Circle, X } from '@phosphor-icons/react';
+import { ArrowRight, ChevronDown, Circle, CircleCheck, X } from 'lucide-react';
 import { useFetch } from '../lib/hooks';
 import { businessStore } from '../lib/api';
 
@@ -47,14 +47,14 @@ export default function SetupChecklist({ hasConversations }) {
   };
 
   return (
-    <section aria-label="Setup progress" className="m-2 rounded-control border border-border bg-surface-raised p-3 shadow-xs">
+    <section aria-label="Setup progress" className="m-2 rounded-xl border border-border bg-surface-raised p-3 shadow-sm">
       <div className="flex items-center gap-2">
         <h2 className="text-body font-semibold">Get set up</h2>
         <span className="text-meta tabular-nums text-secondary">
           {doneCount} of {steps.length}
         </span>
         <button type="button" onClick={() => setOpen((o) => !o)} className="icon-btn-sm ml-auto" aria-expanded={open} aria-label={open ? 'Hide steps' : 'Show all steps'}>
-          <CaretDown size={14} className={`transition-transform duration-(--dur-fast) ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown size={14} className={`transition-transform duration-(--dur-fast) ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={dismiss} className="icon-btn-sm -mr-1" aria-label="Dismiss setup checklist">
           <X size={14} />
@@ -62,7 +62,7 @@ export default function SetupChecklist({ hasConversations }) {
       </div>
 
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-active" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount} aria-label="Setup progress">
-        <div className="h-full rounded-full bg-accent transition-[width] duration-(--dur-slow) ease-out" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+        <div className="h-full rounded-full bg-success transition-[width] duration-(--dur-slow) ease-out" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
       </div>
 
       {open ? (
@@ -71,9 +71,9 @@ export default function SetupChecklist({ hasConversations }) {
             <li key={s.label}>
               <Link
                 to={s.to}
-                className={`focus-ring flex h-8 items-center gap-2 rounded-chip px-1 text-meta transition-colors duration-(--dur-fast) hover:bg-surface-hover ${s.done ? 'text-tertiary line-through decoration-border-strong' : 'text-primary'}`}
+                className={`focus-ring flex h-8 items-center gap-2 rounded-md px-1 text-meta transition-colors duration-(--dur-fast) hover:bg-surface-hover ${s.done ? 'text-tertiary line-through decoration-border-strong' : 'text-primary'}`}
               >
-                {s.done ? <CheckCircle size={16} weight="fill" className="shrink-0 text-accent" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-icon-muted" aria-hidden="true" />}
+                {s.done ? <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-icon-muted" aria-hidden="true" />}
                 {s.label}
                 <span className="sr-only">{s.done ? '(done)' : '(to do)'}</span>
               </Link>
@@ -81,9 +81,9 @@ export default function SetupChecklist({ hasConversations }) {
           ))}
         </ul>
       ) : (
-        <Link to={next.to} className="focus-ring mt-3 flex items-center justify-between rounded-chip text-meta font-medium text-accent-text hover:underline">
+        <Link to={next.to} className="focus-ring group mt-3 flex items-center justify-between rounded-md text-meta font-medium text-primary hover:underline">
           Next: {next.label}
-          <span aria-hidden="true">→</span>
+          <ArrowRight size={14} aria-hidden="true" className="text-icon transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
         </Link>
       )}
     </section>

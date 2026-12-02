@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChatsCircle } from '@phosphor-icons/react';
+import { MessagesSquare } from 'lucide-react';
 import { useFetch } from '../../lib/hooks';
 import { EmptyState } from '../../components/ui';
 import ConversationList from './ConversationList';
@@ -128,7 +128,7 @@ export default function Inbox() {
       ) : (
         <div className="hidden flex-1 place-items-center bg-surface md:grid">
           <EmptyState
-            icon={ChatsCircle}
+            icon={MessagesSquare}
             title="Pick a conversation"
             hint={
               <>
