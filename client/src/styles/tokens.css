@@ -1,0 +1,338 @@
+/* ════════════════════════════════════════════════════════════════════
+   Closer design tokens — the single source of truth.
+   Components use the semantic tokens (bg-surface, text-secondary, …),
+   never raw palette values. Raw palettes exist only to feed this file.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Raw palettes (do not use directly in components) ─────────────── */
+:root {
+  /* Cool neutral ramp — 12 steps, slight blue temperature, never pure grey/black. */
+  --n-0: #ffffff;
+  --n-25: #fbfcfd;
+  --n-50: #f6f7f9;
+  --n-100: #eef0f3;
+  --n-150: #e4e7ec;
+  --n-200: #d6dae1;
+  --n-300: #b9bfc9;
+  --n-400: #8d95a3; /* 3.1:1 on white — icons/disabled only, never text */
+  --n-500: #646c7a; /* 5.3:1 on white — lowest step allowed for text */
+  --n-600: #4b5260;
+  --n-700: #363c47;
+  --n-800: #23272f;
+  --n-900: #17191f;
+  --n-950: #0d0f13;
+
+  /* Accent — the only brand colour in the UI. */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb; /* 5.2:1 with white */
+  --blue-700: #1d4ed8;
+  --blue-800: #1e40af;
+
+  /* Status hues. */
+  --amber-50: #fffbeb;
+  --amber-200: #fde68a;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --amber-700: #b45309; /* 5.0:1 on white */
+  --amber-950: #451a03;
+  --red-50: #fef2f2;
+  --red-200: #fecaca;
+  --red-600: #dc2626;
+  --red-700: #b91c1c; /* 6.5:1 on white */
+  --green-50: #f0fdf4;
+  --green-200: #bbf7d0;
+  --green-600: #16a34a;
+  --green-700: #15803d; /* 5.0:1 on white */
+
+  /* Brand marks (third-party logos only). */
+  --brand-whatsapp: #25d366;
+  --brand-ig-1: #fdf497;
+  --brand-ig-2: #fd5949;
+  --brand-ig-3: #d6249f;
+  --brand-ig-4: #285aeb;
+}
+
+/* ── 2. Semantic tokens — light (default) ─────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* Surfaces: bg is the canvas; surface sits on it; raised floats above. */
+  --bg: var(--n-50);
+  --surface: var(--n-0);
+  --surface-sunken: var(--n-50);
+  --surface-raised: var(--n-0);
+  --surface-hover: var(--n-50);
+  --surface-active: var(--n-100);
+  --overlay: rgb(13 15 19 / 0.32);
+
+  /* Text — all pairs meet WCAG AA on --surface and --bg. */
+  --text-primary: var(--n-900); /* 17:1 */
+  --text-secondary: var(--n-600); /* 8:1  */
+  --text-tertiary: var(--n-500); /* 5.3:1 */
+  --text-disabled: var(--n-400); /* decorative/disabled only */
+  --text-on-accent: var(--n-0);
+
+  /* Lines. */
+  --border: var(--n-150);
+  --border-strong: var(--n-200);
+  --border-subtle: var(--n-100);
+
+  /* Icons on neutral surfaces (3:1 minimum for UI graphics). */
+  --icon: var(--n-500);
+  --icon-muted: var(--n-400);
+
+  /* Accent. */
+  --accent: var(--blue-600);
+  --accent-hover: var(--blue-700);
+  --accent-pressed: var(--blue-800);
+  --accent-subtle: var(--blue-50);
+  --accent-subtle-border: var(--blue-100);
+  --accent-text: var(--blue-700); /* accent-coloured text on light surfaces */
+
+  /* Status: solid (dots/badges), text (on surface), subtle (tint bg), border. */
+  --success: var(--green-600);
+  --success-text: var(--green-700);
+  --success-subtle: var(--green-50);
+  --success-border: var(--green-200);
+  --warning: var(--amber-500);
+  --warning-text: var(--amber-700);
+  --warning-subtle: var(--amber-50);
+  --warning-border: var(--amber-200);
+  --warning-on: var(--amber-950); /* text on solid --warning-badge */
+  --warning-badge: var(--amber-400);
+  --danger: var(--red-600);
+  --danger-text: var(--red-700);
+  --danger-subtle: var(--red-50);
+  --danger-border: var(--red-200);
+
+  /* Sidebar — quiet: same family as the canvas, separated by a hairline. */
+  --sidebar-bg: var(--n-50);
+  --sidebar-border: var(--n-150);
+  --sidebar-text: var(--n-600); /* 7.4:1 on n-50 */
+  --sidebar-text-muted: var(--n-500); /* 5:1 */
+  --sidebar-text-strong: var(--n-900);
+  --sidebar-hover: var(--n-100);
+  --sidebar-active: var(--n-150);
+  --sidebar-track: var(--n-300);
+  --sidebar-focus-ring: inset 0 0 0 2px var(--accent);
+
+  /* Inverse surfaces (toasts, tooltips). */
+  --inverse: var(--n-900);
+  --inverse-text: var(--n-0);
+  --inverse-text-muted: rgb(255 255 255 / 0.6);
+
+  /* Elevation: tight contact shadow + soft diffuse shadow. */
+  --elev-xs: 0 1px 1px rgb(13 15 19 / 0.04);
+  --elev-sm: 0 1px 2px rgb(13 15 19 / 0.05), 0 2px 6px -2px rgb(13 15 19 / 0.06);
+  --elev-md: 0 2px 4px rgb(13 15 19 / 0.05), 0 12px 28px -8px rgb(13 15 19 / 0.14);
+  --elev-lg: 0 4px 8px rgb(13 15 19 / 0.05), 0 28px 56px -12px rgb(13 15 19 / 0.24);
+
+  /* Focus ring with offset — never removed. */
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ── 3. Semantic tokens — dark (designed, not inverted) ───────────────────
+   Activated by [data-theme="dark"] on <html>. A tiny script in index.html sets
+   it before first paint from the saved choice ('closer.theme': light | dark |
+   system, default system) and follows the OS setting live.
+   Raised surfaces get lighter, borders softer, the accent slightly desaturated. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: var(--n-950);
+  --surface: #14171c;
+  --surface-sunken: #101216;
+  --surface-raised: #1b1f25;
+  --surface-hover: #1b1f25;
+  --surface-active: #22272e;
+  --overlay: rgb(0 0 0 / 0.55);
+
+  --text-primary: #eceef2; /* 15:1 on surface */
+  --text-secondary: #b0b6c1; /* 9:1  */
+  --text-tertiary: #8b93a1; /* 5.6:1 */
+  --text-disabled: #5d6470;
+  --text-on-accent: var(--n-0);
+
+  --border: #262b33;
+  --border-strong: #323843;
+  --border-subtle: #1e2228;
+
+  --icon: #8b93a1;
+  --icon-muted: #5d6470;
+
+  --accent: #3b7cf0; /* slightly desaturated blue-500 */
+  --accent-hover: #5a92f4;
+  --accent-pressed: #2f6ad8;
+  --accent-subtle: #16213a;
+  --accent-subtle-border: #213258;
+  --accent-text: #8ab4ff;
+
+  --success: #2fb35f;
+  --success-text: #6fd492;
+  --success-subtle: #12261a;
+  --success-border: #1d3d29;
+  --warning: #e8a530;
+  --warning-text: #f0bf62;
+  --warning-subtle: #2a2110;
+  --warning-border: #43341a;
+  --warning-on: var(--amber-950);
+  --warning-badge: var(--amber-400);
+  --danger: #e5484d;
+  --danger-text: #ff8a8a;
+  --danger-subtle: #2c1416;
+  --danger-border: #4a1f22;
+
+  --sidebar-bg: #101216;
+  --sidebar-border: #1e2228;
+  --sidebar-text: #b0b6c1;
+  --sidebar-text-muted: #8b93a1;
+  --sidebar-text-strong: #eceef2;
+  --sidebar-hover: #181b20;
+  --sidebar-active: #1f2329;
+  --sidebar-track: #3a404b;
+
+  --inverse: #eceef2;
+  --inverse-text: var(--n-900);
+  --inverse-text-muted: rgb(23 25 31 / 0.65);
+
+  --elev-xs: 0 1px 1px rgb(0 0 0 / 0.3);
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px -2px rgb(0 0 0 / 0.35);
+  --elev-md: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px -8px rgb(0 0 0 / 0.55);
+  --elev-lg: 0 4px 8px rgb(0 0 0 / 0.45), 0 28px 56px -12px rgb(0 0 0 / 0.7);
+}
+
+/* ── 4. Tailwind theme — exposes the tokens as utilities ──────────────────
+   Tailwind's default palettes and scales are removed first, so only the tokens
+   below exist as utilities (no `bg-slate-200`, `text-sm`, `rounded-xl` …).
+   `inline` makes utilities reference the variables, so themes switch at runtime. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --ease-*: initial;
+}
+@theme inline {
+  /* Typeface */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Colours */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-overlay: var(--overlay);
+
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-disabled: var(--text-disabled);
+  --color-on-accent: var(--text-on-accent);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-icon: var(--icon);
+  --color-icon-muted: var(--icon-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-subtle-border: var(--accent-subtle-border);
+  --color-accent-text: var(--accent-text);
+
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-border: var(--warning-border);
+  --color-warning-on: var(--warning-on);
+  --color-warning-badge: var(--warning-badge);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-border: var(--danger-border);
+
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-text-muted);
+  --color-sidebar-strong: var(--sidebar-text-strong);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-track: var(--sidebar-track);
+
+  --color-inverse: var(--inverse);
+  --color-inverse-text: var(--inverse-text);
+  --color-inverse-muted: var(--inverse-text-muted);
+
+  --color-whatsapp: var(--brand-whatsapp);
+
+  /* Type scale — size / line-height / tracking (option 1: 14px body).
+     caption 12 · meta 13 · body 14 · body-lg 16 · title 20 · heading 24 · display 32 */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.015em;
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--letter-spacing: -0.02em;
+
+  /* Weights — 400 / 500 / 600 (700 for rare display use). */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Radius — nested elements step down (sheet 20 › card 14 › control 10 › chip 6). */
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-sheet: 20px;
+
+  /* Elevation */
+  --shadow-xs: var(--elev-xs);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+  --shadow-focus: var(--focus-ring);
+
+  /* Motion — one curve, three durations. Transform + opacity only. */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Durations are plain custom properties (used as duration-(--dur-fast) etc). */
+:root {
+  --dur-fast: 120ms; /* hover, press, colour */
+  --dur-base: 200ms; /* menus, toasts, small panels */
+  --dur-slow: 320ms; /* drawers, page-level */
+}
+
+/* Spacing: Tailwind's 4px base (`--spacing: 0.25rem`) is the grid.
+   Allowed steps: 1 2 3 4 5 6 8 10 12 16 20 24 32 (= 4 … 128px). No half steps. */

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Closer is an AI sales agent that answers WhatsApp and Instagram customers and sends payment links." />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0f13" media="(prefers-color-scheme: dark)" />
+    <!-- Theme: set before first paint (no flash). 'closer.theme' = light | dark | system (default). -->
+    <script>
+      (function () {
+        var media = window.matchMedia('(prefers-color-scheme: dark)');
+        function apply() {
+          var choice = 'system';
+          try {
+            choice = localStorage.getItem('closer.theme') || 'system';
+          } catch (e) {}
+          var dark = choice === 'dark' || (choice === 'system' && media.matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        }
+        apply();
+        media.addEventListener('change', apply);
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Closer</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

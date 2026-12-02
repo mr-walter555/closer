@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+/* Motion tokens: one curve (--ease-out), three durations. Transform + opacity only. */
+@theme {
+  --font-feature-settings: "cv11", "tnum";
+
+  --animate-fade-in: fade-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-pop-in: pop-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-in: slide-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes slide-in {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  @keyframes settle {
+    from { transform: scale(0.92); }
+    to { transform: scale(1); }
+  }
+  @keyframes tip-in {
+    from { opacity: 0; transform: translateX(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────── */
+@layer base {
+  html, body { height: 100%; }
+  /* dvh tracks the visible viewport, so the reply box stays above the phone keyboard. */
+  #root { height: 100%; height: 100dvh; }
+  body {
+    @apply bg-bg text-primary text-body;
+    font-feature-settings: var(--font-feature-settings);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--accent-subtle); color: var(--text-primary); }
+  /* Scrollbars stay invisible until you hover the area that scrolls. */
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: var(--border-strong) transparent; }
+}
+
+/* ── Component-level motion (layered so reduced-motion can override it) ── */
+@layer components {
+  /* Sidebar: width is the one deliberate layout animation (Phase 1, decision C). */
+  .sidebar { transition: width var(--dur-base) var(--ease-out); }
+  /* Text fades in once the sidebar has mostly widened… */
+  .sidebar .sb-fade {
+    white-space: nowrap;
+    transition: opacity var(--dur-fast) var(--ease-out) 100ms;
+  }
+  /* …and fades out immediately when collapsing. */
+  .sidebar[data-collapsed="true"] .sb-fade {
+    opacity: 0;
+    pointer-events: none;
+    transition-delay: 0ms;
+  }
+  /* Group labels shrink away so items glide up instead of jumping. */
+  .sidebar .sb-group-label {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  }
+  .sidebar .sb-group-label > div { overflow: hidden; }
+  .sidebar[data-collapsed="true"] .sb-group-label { grid-template-rows: 0fr; opacity: 0; }
+  /* Small dot on icons that only shows in the collapsed rail. */
+  .sidebar .sb-rail-dot { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+  .sidebar[data-collapsed="true"] .sb-rail-dot { opacity: 1; transition-delay: var(--dur-fast); }
+  /* Icon states: colour fades, icon dips while pressed, settles when selected. */
+  .sidebar .sb-icon { transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+  .sidebar a:active .sb-icon,
+  .sidebar button:active .sb-icon { transform: scale(0.94); }
+  .sidebar .sb-icon-on { animation: settle var(--dur-base) var(--ease-out); }
+
+  .sb-tooltip { animation: tip-in var(--dur-fast) var(--ease-out); }
+
+  /* "Ada is typing…" dots */
+  .typing-dot { animation: typing-dot 1.2s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes typing-dot {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+
+/* Reduced motion. Unlayered, so it beats every layered rule above and all
+   Tailwind utilities without needing !important. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
+    transition-duration: 1ms;
+    transition-delay: 0ms;
+    scroll-behavior: auto;
+  }
+  .typing-dot { opacity: 0.6; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Component utilities. Token-only: no raw colours, sizes or shadows.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* Invisible 44×44 tap area on touch screens; desktop keeps compact visuals. */
+@utility tap {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* Shared focus treatment: accent ring with a 2px offset. Never removed. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Phone layout: keep content clear of the iPhone home bar and the bottom tab bar (56px + 1px border). */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pb-tabbar {
+  padding-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+}
+
+/* Focus treatment inside the navy sidebar: inset white ring (outer rings get clipped). */
+@utility sb-focus {
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--sidebar-focus-ring);
+  }
+}
+
+/* ── Buttons ── base = md (36px). Sizes: btn-sm 32px, btn-lg 44px. */
+@utility btn {
+  @apply tap focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control px-4 text-body font-medium whitespace-nowrap select-none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:disabled, &[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+}
+@utility btn-sm {
+  @apply h-8 gap-2 px-3 text-meta;
+}
+@utility btn-lg {
+  @apply h-11 px-5 text-body-lg;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-on-accent shadow-xs;
+  &:hover:not(:disabled) { background-color: var(--accent-hover); }
+  &:active:not(:disabled) { background-color: var(--accent-pressed); }
+}
+@utility btn-secondary {
+  @apply btn border border-border-strong bg-surface text-primary shadow-xs;
+  &:hover:not(:disabled) { background-color: var(--surface-hover); }
+  &:active:not(:disabled) { background-color: var(--surface-active); }
+}
+@utility btn-tertiary {
+  @apply btn bg-transparent text-secondary;
+  &:hover:not(:disabled) { background-color: var(--surface-hover); color: var(--text-primary); }
+  &:active:not(:disabled) { background-color: var(--surface-active); }
+}
+@utility btn-danger {
+  @apply btn bg-danger text-on-accent shadow-xs;
+  &:hover:not(:disabled) { background-color: var(--danger-text); }
+}
+
+/* Square icon-only button (32px; 28px with icon-btn-sm). Always give it an aria-label. */
+@utility icon-btn {
+  @apply tap focus-ring inline-grid h-8 w-8 shrink-0 place-items-center rounded-control text-icon;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  &:hover:not(:disabled) { background-color: var(--surface-hover); color: var(--text-primary); }
+  &:active:not(:disabled) { background-color: var(--surface-active); transform: scale(0.96); }
+  &:disabled { cursor: not-allowed; opacity: 0.4; }
+}
+@utility icon-btn-sm {
+  @apply icon-btn h-7 w-7 rounded-chip;
+}
+
+/* ── Form fields ── 36px tall single-line; textareas grow from the same padding. */
+@utility input {
+  @apply block w-full rounded-control border border-border-strong bg-surface px-3 text-body text-primary placeholder:text-tertiary;
+  min-height: 2.25rem;
+  padding-block: calc(0.5rem - 1px);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+  &:hover:not(:disabled):not(:focus) { border-color: var(--text-disabled); }
+  &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle-border); }
+  &[aria-invalid="true"] { border-color: var(--danger); }
+  &[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--danger-border); }
+  &:disabled { cursor: not-allowed; background-color: var(--surface-sunken); color: var(--text-disabled); }
+}
+/* Wrapper that looks like an input and holds other controls (reply box, search). */
+@utility field-shell {
+  @apply rounded-control border border-border-strong bg-surface;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+  &:hover:not(:focus-within) { border-color: var(--text-disabled); }
+  &:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle-border); }
+}
+@utility label {
+  @apply mb-2 block text-meta font-medium text-secondary;
+}
+
+/* ── Badges ── 20px, chip radius. Colour comes from a tone class. */
+@utility badge {
+  @apply inline-flex h-5 items-center gap-1 rounded-chip px-2 text-caption font-medium whitespace-nowrap;
+}
+
+/* ── Surfaces ── */
+@utility card {
+  @apply rounded-card border border-border bg-surface shadow-xs;
+}
+@utility skeleton {
+  @apply animate-shimmer rounded-chip bg-surface-active;
+}
+@utility kbd {
+  @apply inline-grid h-5 min-w-5 place-items-center rounded-chip border border-border bg-surface-sunken px-1 font-sans text-caption font-medium text-secondary shadow-xs;
+}
