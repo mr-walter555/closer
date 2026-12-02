@@ -13,6 +13,24 @@
   --animate-pop-in: pop-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-slide-in: slide-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  /* Chat: incoming messages rise in; your own sent message travels up from the composer;
+     a payment card pulses green once when it becomes paid. */
+  --animate-message-in: message-in 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-message-send: message-send 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-paid-flash: paid-flash 900ms ease-out;
+
+  @keyframes message-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes message-send {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes paid-flash {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent); }
+    100% { box-shadow: 0 0 0 12px transparent; }
+  }
 
   @keyframes slide-in {
     from { transform: translateX(100%); }

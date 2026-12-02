@@ -124,7 +124,7 @@ export default function Inbox() {
       />
 
       {id ? (
-        <Thread key={id} id={id} onChange={list.reload} backTo={`/inbox${viewSearch}`} agentName={agentName} agentOn={agentOn} shortcutsPaused={simOpen || helpOpen} />
+        <Thread key={id} id={id} initialUnread={items?.find((c) => c._id === id)?.unread || 0} onChange={list.reload} backTo={`/inbox${viewSearch}`} agentName={agentName} agentOn={agentOn} shortcutsPaused={simOpen || helpOpen} />
       ) : (
         <div className="hidden flex-1 place-items-center bg-surface md:grid">
           <EmptyState
