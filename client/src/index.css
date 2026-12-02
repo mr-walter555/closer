@@ -42,6 +42,9 @@
 
 /* ── Base ─────────────────────────────────────────────────────── */
 @layer base {
+  /* shadcn components use a bare `border`; make its default colour the soft token,
+     not Tailwind v4's currentColor. Explicit border-* classes still win. */
+  *, ::before, ::after { border-color: var(--border); }
   html, body { height: 100%; }
   /* dvh tracks the visible viewport, so the reply box stays above the phone keyboard. */
   #root { height: 100%; height: 100dvh; }

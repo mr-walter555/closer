@@ -1,78 +1,61 @@
-import { cloneElement, useEffect, useId, useRef, useState } from 'react';
+import { cloneElement, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, CircleNotch, X } from '@phosphor-icons/react';
+import { Check, Loader2, X } from 'lucide-react';
 import ChannelBadge from './ChannelBadge';
+import { cn } from '@/lib/utils';
+import { Button as ShadButton } from '@/components/shadcn/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/shadcn/dialog';
+import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/shadcn/sheet';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/shadcn/dropdown-menu';
+import { Switch as ShadSwitch } from '@/components/shadcn/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/shadcn/toggle-group';
+import { Label } from '@/components/shadcn/label';
+import { Avatar as ShadAvatar, AvatarFallback } from '@/components/shadcn/avatar';
+import { Skeleton as ShadSkeleton } from '@/components/shadcn/skeleton';
 
 /* ════════════════════════════════════════════════════════════════════
-   Shared UI primitives. Token-only styling (see styles/tokens.css).
+   Shared UI primitives — thin wrappers over shadcn/ui (components/shadcn).
+   The props here are the app's stable API; pages never import shadcn directly
+   for these, so the look can change in one place.
    ════════════════════════════════════════════════════════════════════ */
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/**
- * Keeps keyboard focus inside `ref` while mounted and restores it afterwards.
- * Respects an element that already took focus (e.g. an input with autoFocus).
- */
-function useFocusTrap(ref) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const previous = document.activeElement;
-    if (!el.contains(document.activeElement)) (el.querySelector(FOCUSABLE) || el).focus();
-
-    const onKey = (e) => {
-      if (e.key !== 'Tab') return;
-      const nodes = [...el.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
-      if (!nodes.length) return e.preventDefault();
-      const first = nodes[0];
-      const last = nodes.at(-1);
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    el.addEventListener('keydown', onKey);
-    return () => {
-      el.removeEventListener('keydown', onKey);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [ref]);
-}
-
-function useEscape(onClose) {
-  const latest = useRef(onClose);
-  latest.current = onClose;
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && latest.current();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-}
 
 /* ── Spinner & Button ─────────────────────────────────────────────── */
 
 /** Only for in-button loading. Content loading uses <Skeleton>. */
 export function Spinner({ size = 16, className = '' }) {
-  return <CircleNotch size={size} weight="bold" className={`animate-spin ${className}`} aria-hidden="true" />;
+  return <Loader2 size={size} className={cn('animate-spin', className)} aria-hidden="true" />;
 }
 
-const BTN_SIZE = { sm: 'btn-sm', md: '', lg: 'btn-lg' };
+const BTN_VARIANT = { primary: 'default', secondary: 'outline', tertiary: 'ghost', danger: 'destructive' };
+const BTN_SIZE = { sm: 'sm', md: 'default', lg: 'lg' };
 const BTN_ICON = { sm: 14, md: 16, lg: 18 };
 
 /**
  * variant: primary | secondary | tertiary | danger
- * size:    sm (32) | md (36) | lg (44)
+ * size:    sm (32) | md (36) | lg (40)
  * loading: shows a spinner, disables the button and sets aria-busy
  */
 export function Button({ variant = 'secondary', size = 'md', loading = false, icon: Icon, children, className = '', disabled, ...rest }) {
   return (
-    <button type="button" {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={`btn-${variant} ${BTN_SIZE[size]} ${className}`}>
+    <ShadButton
+      type="button"
+      {...rest}
+      variant={BTN_VARIANT[variant] || 'outline'}
+      size={BTN_SIZE[size] || 'default'}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn('tap', className)}
+    >
       {loading ? <Spinner size={BTN_ICON[size]} /> : Icon && <Icon size={BTN_ICON[size]} aria-hidden="true" />}
       {children}
-    </button>
+    </ShadButton>
   );
 }
 
@@ -85,21 +68,22 @@ export function Button({ variant = 'secondary', size = 'md', loading = false, ic
 export function Field({ label, hint, error, children, className = '' }) {
   const id = useId();
   const descId = `${id}-desc`;
+  const controlId = children.props.id || id;
   const control = cloneElement(children, {
-    id: children.props.id || id,
+    id: controlId,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': hint || error ? descId : undefined,
   });
   return (
     <div className={className}>
       {label && (
-        <label className="label" htmlFor={children.props.id || id}>
+        <Label htmlFor={controlId} className="mb-2">
           {label}
-        </label>
+        </Label>
       )}
       {control}
       {(error || hint) && (
-        <p id={descId} className={`mt-2 text-meta ${error ? 'text-danger-text' : 'text-tertiary'}`}>
+        <p id={descId} className={cn('mt-2 text-meta', error ? 'text-danger-text' : 'text-tertiary')}>
           {error || hint}
         </p>
       )}
@@ -117,24 +101,14 @@ export function Switch({ checked, onChange, label, description, disabled }) {
       {(label || description) && (
         <div className="min-w-0">
           {label && (
-            <label htmlFor={id} className="block text-body font-medium text-primary">
+            <Label htmlFor={id} className="text-body text-primary">
               {label}
-            </label>
+            </Label>
           )}
           {description && <p className="mt-1 text-meta text-secondary">{description}</p>}
         </div>
       )}
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`tap focus-ring inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-(--dur-fast) disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-accent' : 'bg-border-strong'}`}
-      >
-        <span className={`h-4 w-4 rounded-full bg-surface shadow-xs transition-transform duration-(--dur-base) ease-out ${checked ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
-      </button>
+      <ShadSwitch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} className="tap mt-0.5" />
     </div>
   );
 }
@@ -144,26 +118,29 @@ export function Switch({ checked, onChange, label, description, disabled }) {
 /** Compact single-choice control: options = [{ value, label, icon }]. */
 export function Segmented({ value, onChange, options, label }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-9 items-center gap-1 rounded-control bg-surface-active p-1">
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(v) => v && onChange(v)}
+      aria-label={label}
+      size="sm"
+      spacing={1}
+      className="rounded-lg bg-surface-active p-1"
+    >
       {options.map((o) => {
         const on = value === o.value;
         return (
-          <button
+          <ToggleGroupItem
             key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.value)}
-            className={`focus-ring inline-flex h-7 items-center gap-2 rounded-chip px-3 text-meta font-medium transition-colors duration-(--dur-fast) ${
-              on ? 'bg-surface text-primary shadow-xs' : 'text-secondary hover:text-primary'
-            }`}
+            value={o.value}
+            className="h-7 rounded-md px-3 text-meta text-secondary hover:bg-transparent hover:text-primary data-[state=on]:bg-surface data-[state=on]:text-primary data-[state=on]:shadow-xs"
           >
             {o.icon && <o.icon size={14} weight={on ? 'fill' : 'regular'} aria-hidden="true" />}
             {o.label}
-          </button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -183,7 +160,7 @@ export function PageHeader({ title, description, actions, breadcrumbs, headingRe
               <span key={b.label} className="flex items-center gap-2">
                 {i > 0 && <span aria-hidden="true">/</span>}
                 {b.to ? (
-                  <Link to={b.to} className="focus-ring rounded-chip hover:text-primary">
+                  <Link to={b.to} className="focus-ring rounded-chip transition-colors hover:text-primary">
                     {b.label}
                   </Link>
                 ) : (
@@ -193,10 +170,10 @@ export function PageHeader({ title, description, actions, breadcrumbs, headingRe
             ))}
           </nav>
         )}
-        <h1 ref={headingRef} tabIndex={-1} className="text-heading font-semibold outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="text-heading font-semibold tracking-tight outline-none">
           {title}
         </h1>
-        {description && <p className="mt-1 max-w-2xl text-body text-secondary">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-body text-tertiary">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -205,12 +182,10 @@ export function PageHeader({ title, description, actions, breadcrumbs, headingRe
 
 /* ── Avatar ───────────────────────────────────────────────────────── */
 
-// Neutral on purpose: avatars identify people, they shouldn't compete with real signals.
-const AVATAR_TONES = ['bg-surface-active text-secondary'];
 const AVATAR_SIZES = {
-  sm: ['h-8 w-8 text-caption', 'xs'],
-  md: ['h-10 w-10 text-meta', 'xs'],
-  lg: ['h-14 w-14 text-title', 'sm'],
+  sm: ['size-8 text-caption', 'xs'],
+  md: ['size-10 text-meta', 'xs'],
+  lg: ['size-14 text-title', 'sm'],
 };
 
 export function initials(name = '') {
@@ -220,20 +195,18 @@ export function initials(name = '') {
   return ((parts[0]?.[0] || '') + (parts.length > 1 ? parts.at(-1)[0] : parts[0]?.[1] || '')).toUpperCase();
 }
 
-function toneFor(seed = '') {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length];
-}
-
 /** Initials avatar with an optional channel badge in the corner. */
+// `seed` is accepted for API compatibility; avatars are deliberately one neutral tone.
+// eslint-disable-next-line no-unused-vars
 export function Avatar({ name, seed, channel, size = 'md' }) {
   const [cls, badge] = AVATAR_SIZES[size] || AVATAR_SIZES.md;
   return (
     <span className="relative inline-flex shrink-0" aria-hidden="true">
-      <span className={`grid ${cls} place-items-center rounded-full font-semibold ${toneFor(seed || name)}`}>{initials(name)}</span>
+      <ShadAvatar className={cls}>
+        <AvatarFallback className="bg-surface-active font-semibold text-secondary">{initials(name)}</AvatarFallback>
+      </ShadAvatar>
       {channel && (
-        <span className="absolute -bottom-1 -right-1">
+        <span className="absolute -right-1 -bottom-1">
           <ChannelBadge channel={channel} size={badge} ring />
         </span>
       )}
@@ -245,26 +218,26 @@ export function Avatar({ name, seed, channel, size = 'md' }) {
 
 /**
  * Empty / no-results / all-done states: icon, short headline, one helpful line, one action.
- *   tone  'neutral' | 'good' (accent tint, for "all caught up")
+ *   tone  'neutral' | 'good' (for "all caught up")
  *   size  'lg' (full area) | 'sm' (inline spots)
  */
 export function EmptyState({ icon: Icon, title, hint, action, secondary, tone = 'neutral', size = 'lg', className = '' }) {
   const lg = size === 'lg';
-  const toneCls = tone === 'good' ? 'bg-accent-subtle text-accent' : 'bg-surface-active text-icon';
+  const iconTone = tone === 'good' ? 'text-success' : 'text-icon';
   return (
-    <div className={`flex animate-fade-in flex-col items-center justify-center text-center ${lg ? 'px-6 py-16' : 'px-4 py-6'} ${className}`}>
+    <div className={cn('flex animate-fade-in flex-col items-center justify-center text-center', lg ? 'px-6 py-16' : 'px-4 py-6', className)}>
       {Icon &&
         (lg ? (
-          <div className={`mb-4 grid h-12 w-12 place-items-center rounded-control ${toneCls}`}>
-            <Icon size={24} weight="duotone" aria-hidden="true" />
+          <div className={cn('mb-4 grid size-12 place-items-center rounded-xl border border-border bg-surface shadow-xs', iconTone)}>
+            <Icon size={22} aria-hidden="true" />
           </div>
         ) : (
-          <Icon size={20} weight="duotone" aria-hidden="true" className={`mb-2 ${tone === 'good' ? 'text-accent' : 'text-icon'}`} />
+          <Icon size={20} aria-hidden="true" className={cn('mb-2', iconTone)} />
         ))}
-      <h2 className={`font-semibold text-primary ${lg ? 'text-body-lg' : 'text-body'}`}>{title}</h2>
-      {hint && <p className={`mt-1 max-w-xs ${lg ? 'text-body text-secondary' : 'text-meta text-tertiary'}`}>{hint}</p>}
+      <h2 className={cn('font-semibold text-primary', lg ? 'text-body-lg' : 'text-body')}>{title}</h2>
+      {hint && <p className={cn('mt-1 max-w-xs', lg ? 'text-body text-tertiary' : 'text-meta text-tertiary')}>{hint}</p>}
       {(action || secondary) && (
-        <div className={`flex flex-wrap items-center justify-center gap-2 ${lg ? 'mt-6' : 'mt-4'}`}>
+        <div className={cn('flex flex-wrap items-center justify-center gap-2', lg ? 'mt-6' : 'mt-4')}>
           {action}
           {secondary}
         </div>
@@ -274,162 +247,122 @@ export function EmptyState({ icon: Icon, title, hint, action, secondary, tone = 
 }
 
 export function Skeleton({ className = '' }) {
-  return <div className={`skeleton ${className}`} aria-hidden="true" />;
+  return <ShadSkeleton className={cn('bg-surface-active', className)} aria-hidden="true" />;
 }
 
 /* ── Menu ─────────────────────────────────────────────────────────── */
 
 /**
- * Dropdown menu with full keyboard support (↑ ↓ Home End to move, Enter to choose,
- * Esc / Tab to close; focus returns to the trigger).
+ * Dropdown menu (keyboard, focus return and outside-click handled by Radix).
  *   trigger  (props) => element — spread props onto a <button>
  *   items    [{ label, icon, leading, onClick, danger, hidden, checked } | { heading }]
  *            checked = true/false shows a ✓ column (undefined = no column)
  */
 export function Menu({ trigger, items, align = 'right', side = 'bottom', className = '' }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef(null);
-  const list = useRef(null);
-  const menuId = useId();
-
-  const close = (returnFocus = true) => {
-    setOpen(false);
-    if (returnFocus) wrap.current?.querySelector('[aria-haspopup]')?.focus();
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    list.current?.querySelector('[role^="menuitem"]')?.focus();
-    const onDown = (e) => !wrap.current?.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
-
-  const onKeyDown = (e) => {
-    const nodes = [...list.current.querySelectorAll('[role^="menuitem"]')];
-    const i = nodes.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') nodes[(i + 1) % nodes.length]?.focus();
-    else if (e.key === 'ArrowUp') nodes[(i - 1 + nodes.length) % nodes.length]?.focus();
-    else if (e.key === 'Home') nodes[0]?.focus();
-    else if (e.key === 'End') nodes.at(-1)?.focus();
-    else if (e.key === 'Escape') {
-      e.stopPropagation();
-      close();
-    } else if (e.key === 'Tab') return close(false);
-    else return;
-    e.preventDefault();
-  };
-
   const visible = items.filter((i) => !i.hidden);
   return (
-    <div ref={wrap} className={`relative ${className}`}>
-      {trigger({ onClick: () => setOpen((o) => !o), 'aria-expanded': open, 'aria-haspopup': 'menu', 'aria-controls': open ? menuId : undefined })}
-      {open && (
-        <div
-          ref={list}
-          id={menuId}
-          role="menu"
-          onKeyDown={onKeyDown}
-          className={`absolute z-40 min-w-48 animate-pop-in ${side === 'top' ? 'bottom-full mb-2' : 'top-full mt-1'} rounded-control border border-border bg-surface-raised p-1 shadow-md ${align === 'right' ? 'right-0' : 'left-0'}`}
-        >
+    <div className={className}>
+      {/* modal={false}: items often open a Modal; a modal dropdown can leave pointer-events locked. */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>{trigger({})}</DropdownMenuTrigger>
+        <DropdownMenuContent align={align === 'right' ? 'end' : 'start'} side={side} className="min-w-48 rounded-lg border-border">
           {visible.map((item, i) =>
             item.heading ? (
-              <div key={`h-${item.heading}`} role="presentation" className={`px-3 pb-1 text-caption font-medium text-tertiary ${i ? 'mt-1 border-t border-border-subtle pt-2' : 'pt-1'}`}>
-                {item.heading}
+              <div key={`h-${item.heading}`}>
+                {i > 0 && <DropdownMenuSeparator className="bg-border-subtle" />}
+                <DropdownMenuLabel className="text-caption font-medium text-tertiary">{item.heading}</DropdownMenuLabel>
               </div>
             ) : (
-              <button
+              <DropdownMenuItem
                 key={item.label}
-                type="button"
+                variant={item.danger ? 'destructive' : 'default'}
                 role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
                 aria-checked={item.checked}
-                tabIndex={-1}
-                onClick={() => {
-                  close();
-                  item.onClick();
-                }}
-                className={`tap flex h-8 w-full items-center gap-2 rounded-chip px-3 text-left text-body outline-none transition-colors duration-(--dur-fast) ${
-                  item.danger ? 'text-danger-text hover:bg-danger-subtle focus-visible:bg-danger-subtle' : 'text-primary hover:bg-surface-hover focus-visible:bg-surface-hover'
-                }`}
+                onSelect={() => item.onClick()}
+                className="tap h-8 text-body focus:bg-surface-active"
               >
                 {item.leading}
-                {item.icon && <item.icon size={16} aria-hidden="true" className={item.danger ? '' : 'text-icon'} />}
+                {item.icon && <item.icon size={16} aria-hidden="true" />}
                 <span className="flex-1">{item.label}</span>
-                {item.checked !== undefined && <Check size={14} weight="bold" aria-hidden="true" className={`text-accent ${item.checked ? '' : 'invisible'}`} />}
-              </button>
+                {item.checked !== undefined && <Check aria-hidden="true" className={cn('text-primary!', !item.checked && 'invisible')} />}
+              </DropdownMenuItem>
             )
           )}
-        </div>
-      )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
 
 /* ── Modal & Drawer ───────────────────────────────────────────────── */
 
-function CloseButton({ onClick }) {
+/* Callers mount these only while open and unmount on onClose. We keep a local
+   `open` flag so the close animation can play, then call onClose once Radix has
+   finished (onCloseAutoFocus fires after the exit animation). */
+function useClosable(onClose) {
+  const [open, setOpen] = useState(true);
+  return { open, onOpenChange: setOpen, onAfterClose: () => onClose() };
+}
+
+function CloseButton({ as: Close }) {
   return (
-    <button type="button" onClick={onClick} className="icon-btn -mr-2" aria-label="Close">
-      <X size={18} />
-    </button>
+    <Close asChild>
+      <ShadButton variant="ghost" size="icon-sm" className="tap -mr-2 text-icon hover:text-primary" aria-label="Close">
+        <X />
+      </ShadButton>
+    </Close>
   );
 }
 
+// Literal class names so Tailwind generates them (widths are passed as max-w-*).
+const MODAL_WIDTH = {
+  'max-w-sm': 'sm:max-w-sm',
+  'max-w-md': 'sm:max-w-md',
+  'max-w-lg': 'sm:max-w-lg',
+  'max-w-xl': 'sm:max-w-xl',
+  'max-w-2xl': 'sm:max-w-2xl',
+};
+
 /** Centered dialog. Traps focus, closes on Esc or backdrop click, restores focus on close. */
 export function Modal({ title, onClose, children, footer, width = 'max-w-md' }) {
-  const panel = useRef(null);
-  const titleId = useId();
-  useFocusTrap(panel);
-  useEscape(onClose);
+  const { open, onOpenChange, onAfterClose } = useClosable(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-overlay p-4 backdrop-blur-sm" onClick={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`w-full ${width} animate-pop-in overflow-hidden rounded-card border border-border bg-surface-raised shadow-lg outline-none`}
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onCloseAutoFocus={onAfterClose}
+        className={cn('gap-0 overflow-hidden rounded-xl border-border bg-surface-raised p-0', MODAL_WIDTH[width] || 'sm:max-w-md')}
       >
         <div className="flex h-14 items-center justify-between gap-4 border-b border-border px-5">
-          <h2 id={titleId} className="truncate text-body-lg font-semibold">
-            {title}
-          </h2>
-          <CloseButton onClick={onClose} />
+          <DialogTitle className="truncate text-body-lg font-semibold">{title}</DialogTitle>
+          <CloseButton as={DialogClose} />
         </div>
         <div className="p-5">{children}</div>
         {footer && <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-sunken px-5 py-4">{footer}</div>}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 /** Slide-over panel from the right edge. Same behaviour as Modal. */
 export function Drawer({ title, onClose, children, width = 'w-[min(360px,100vw)]' }) {
-  const panel = useRef(null);
-  const titleId = useId();
-  useFocusTrap(panel);
-  useEscape(onClose);
+  const { open, onOpenChange, onAfterClose } = useClosable(onClose);
   return (
-    <div className="fixed inset-0 z-50 animate-fade-in bg-overlay backdrop-blur-sm" onClick={onClose}>
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex ${width} animate-slide-in flex-col border-l border-border bg-surface-raised shadow-lg outline-none`}
-        onClick={(e) => e.stopPropagation()}
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onCloseAutoFocus={onAfterClose}
+        className={cn('gap-0 border-border bg-surface-raised p-0 sm:max-w-none', width)}
       >
         <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border px-4">
-          <h2 id={titleId} className="truncate text-body font-semibold">
-            {title}
-          </h2>
-          <CloseButton onClick={onClose} />
+          <SheetTitle className="truncate text-body font-semibold">{title}</SheetTitle>
+          <CloseButton as={SheetClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
