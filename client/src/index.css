@@ -30,14 +30,6 @@
     0%, 100% { opacity: 0.55; }
     50% { opacity: 1; }
   }
-  @keyframes settle {
-    from { transform: scale(0.92); }
-    to { transform: scale(1); }
-  }
-  @keyframes tip-in {
-    from { opacity: 0; transform: translateX(-4px); }
-    to { opacity: 1; transform: none; }
-  }
 }
 
 /* ── Base ─────────────────────────────────────────────────────── */
@@ -65,38 +57,6 @@
 
 /* ── Component-level motion (layered so reduced-motion can override it) ── */
 @layer components {
-  /* Sidebar: width is the one deliberate layout animation (Phase 1, decision C). */
-  .sidebar { transition: width var(--dur-base) var(--ease-out); }
-  /* Text fades in once the sidebar has mostly widened… */
-  .sidebar .sb-fade {
-    white-space: nowrap;
-    transition: opacity var(--dur-fast) var(--ease-out) 100ms;
-  }
-  /* …and fades out immediately when collapsing. */
-  .sidebar[data-collapsed="true"] .sb-fade {
-    opacity: 0;
-    pointer-events: none;
-    transition-delay: 0ms;
-  }
-  /* Group labels shrink away so items glide up instead of jumping. */
-  .sidebar .sb-group-label {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
-  }
-  .sidebar .sb-group-label > div { overflow: hidden; }
-  .sidebar[data-collapsed="true"] .sb-group-label { grid-template-rows: 0fr; opacity: 0; }
-  /* Small dot on icons that only shows in the collapsed rail. */
-  .sidebar .sb-rail-dot { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
-  .sidebar[data-collapsed="true"] .sb-rail-dot { opacity: 1; transition-delay: var(--dur-fast); }
-  /* Icon states: colour fades, icon dips while pressed, settles when selected. */
-  .sidebar .sb-icon { transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
-  .sidebar a:active .sb-icon,
-  .sidebar button:active .sb-icon { transform: scale(0.94); }
-  .sidebar .sb-icon-on { animation: settle var(--dur-base) var(--ease-out); }
-
-  .sb-tooltip { animation: tip-in var(--dur-fast) var(--ease-out); }
-
   /* "Ada is typing…" dots */
   .typing-dot { animation: typing-dot 1.2s ease-in-out infinite; }
   .typing-dot:nth-child(2) { animation-delay: 0.15s; }
@@ -154,14 +114,6 @@
 }
 @utility pb-tabbar {
   padding-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
-}
-
-/* Focus treatment inside the navy sidebar: inset white ring (outer rings get clipped). */
-@utility sb-focus {
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--sidebar-focus-ring);
-  }
 }
 
 /* ── Buttons ── shadcn new-york look. base = md (36px). btn-sm 32px, btn-lg 40px.
