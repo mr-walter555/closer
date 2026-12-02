@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SignedIn, SignedOut, SignIn, useClerk, useUser } from '@clerk/clerk-react';
 import {
@@ -177,12 +177,32 @@ function Shell() {
   return <Layout current={current} businesses={state.businesses} me={state.me} />;
 }
 
+// Shown behind Settings when it's opened straight from a link or bookmark.
+const DEFAULT_PAGE = { pathname: '/inbox', search: '', hash: '', state: null, key: 'default' };
+
 function Layout({ current, businesses, me }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [open, setOpen] = useState(() => !sidebarCollapsed());
+
+  // Settings is a modal: while the URL is /settings/…, keep rendering the page you came
+  // from underneath it. <Routes location> also makes useLocation/useSearchParams inside
+  // that page see its own URL, so e.g. the Inbox keeps its ?mode= view.
+  const inSettings = location.pathname.startsWith('/settings');
+  const lastPage = useRef(DEFAULT_PAGE);
+  if (!inSettings) lastPage.current = location;
+  const page = inSettings ? lastPage.current : location;
+
+  const closeSettings = () => {
+    // Opened from inside the app: go Back, so the history has no extra entry.
+    // Opened from a link/bookmark: there's nothing to go back to, so replace with the Inbox.
+    if (lastPage.current.key !== 'default') navigate(-1);
+    else navigate(`${DEFAULT_PAGE.pathname}`, { replace: true });
+  };
+
   // Inside a chat on a phone, the chat gets the whole screen (no tab bar).
-  const inThread = /^\/inbox\/[^/]+/.test(location.pathname);
+  const inThread = /^\/inbox\/[^/]+/.test(page.pathname);
 
   const onOpenChange = (next) => {
     setOpen(next);
@@ -193,12 +213,10 @@ function Layout({ current, businesses, me }) {
     <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0">
       <AppSidebar current={current} businesses={businesses} me={me} onShortcuts={() => setShortcutsOpen(true)} />
       <main className={cn('flex min-w-0 flex-1 flex-col', !inThread && 'pb-tabbar md:pb-0')}>
-        <Routes>
+        <Routes location={page}>
           <Route path="/" element={<Navigate to="/inbox" replace />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/inbox/:id" element={<Inbox />} />
-          <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
-          <Route path="/settings/:section" element={<Settings />} />
           {PLACEHOLDERS.map((p) => (
             <Route key={p.path} path={p.path} element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />} />
           ))}
@@ -206,6 +224,12 @@ function Layout({ current, businesses, me }) {
         </Routes>
       </main>
       {!inThread && <MobileTabBar />}
+      {inSettings && (
+        <Routes>
+          <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+          <Route path="/settings/:section" element={<Settings onClose={closeSettings} />} />
+        </Routes>
+      )}
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
     </SidebarProvider>
   );
