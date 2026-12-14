@@ -69,7 +69,6 @@ const businessSchema = new Schema(
         status: { type: String, enum: ['disconnected', 'connected', 'needs_attention'], default: 'disconnected' },
         lastError: { step: String, message: String, at: Date },
         connectedAt: Date,
-        provider: { type: String, enum: ['live', 'sandbox'], default: 'live' }, // sandbox = prototype without Meta
       },
       // Connected through Facebook Login for Business: the Page token serves Instagram too.
       instagram: {
@@ -82,7 +81,6 @@ const businessSchema = new Schema(
         // messages_blocked = linked, but "Allow access to messages" is off in the Instagram app
         status: { type: String, enum: ['connected', 'messages_blocked'], default: 'connected' },
         connectedAt: Date,
-        provider: { type: String, enum: ['live', 'sandbox'], default: 'live' },
       },
       messenger: {
         enabled: { type: Boolean, default: false },
@@ -90,7 +88,6 @@ const businessSchema = new Schema(
         pageName: String,
         accessToken: secretField(), // Page token
         connectedAt: Date,
-        provider: { type: String, enum: ['live', 'sandbox'], default: 'live' },
       },
       // Connected through TikTok's login (services/channels/tiktok.js). Access tokens last ~1 day
       // and are refreshed automatically; when the refresh token also lapses, the owner reconnects.
@@ -105,7 +102,6 @@ const businessSchema = new Schema(
         refreshExpiresAt: Date,
         status: { type: String, enum: ['connected', 'needs_reauth'], default: 'connected' },
         connectedAt: Date,
-        provider: { type: String, enum: ['live', 'sandbox'], default: 'live' },
       },
     },
 

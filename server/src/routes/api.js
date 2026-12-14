@@ -87,11 +87,7 @@ api.patch('/business', async (req, res) => {
   // plus hand-entered IDs and tokens, which are a development-only fallback.
   for (const key of ['whatsapp', 'instagram', 'messenger', 'tiktok']) {
     const input = body.channels?.[key];
-    if (input?.provider === 'live' || input?.provider === 'sandbox') b.channels[key].provider = input.provider;
-    if (input?.enabled !== undefined) {
-      const sandbox = b.channels[key].provider === 'sandbox';
-      b.channels[key].enabled = Boolean(input.enabled) && (sandbox || Boolean(b.channels[key].accessToken || input.accessToken));
-    }
+    if (input?.enabled !== undefined) b.channels[key].enabled = Boolean(input.enabled) && Boolean(b.channels[key].accessToken || input.accessToken);
   }
   if (!config.isProd && body.channels?.whatsapp) {
     const input = body.channels.whatsapp;

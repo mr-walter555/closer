@@ -43,11 +43,11 @@ const db = {
     briefTemplateName: 'money_brief',
     channels: {
       // dailyLimit is demo-only (Meta's messaging tier); everything else matches the real server's shape.
-      whatsapp: { enabled: true, status: 'connected', phoneNumberId: '109876543210', businessAccountId: '204060801234', displayPhone: '+234 801 234 5678', verifiedName: "Ada's Closet", hasToken: true, quality: 'high', dailyLimit: 1000, provider: 'live' },
+      whatsapp: { enabled: true, status: 'connected', phoneNumberId: '109876543210', businessAccountId: '204060801234', displayPhone: '+234 801 234 5678', verifiedName: "Ada's Closet", hasToken: true, quality: 'high', dailyLimit: 1000 },
       // An older Instagram-login connection, so the demo shows the "reconnect before it expires" strip.
-      instagram: { enabled: true, igUserId: '17841400000000', username: 'adascloset.ng', hasToken: true, connectedVia: 'instagram_login', status: 'connected', tokenExpiresAt: new Date(now + 39 * 86400000).toISOString(), provider: 'live' },
-      messenger: { enabled: false, hasToken: false, provider: 'live' },
-      tiktok: { enabled: false, hasToken: false, provider: 'live' },
+      instagram: { enabled: true, igUserId: '17841400000000', username: 'adascloset.ng', hasToken: true, connectedVia: 'instagram_login', status: 'connected', tokenExpiresAt: new Date(now + 39 * 86400000).toISOString() },
+      messenger: { enabled: false, hasToken: false },
+      tiktok: { enabled: false, hasToken: false },
     },
     meta: { hasFacebookLogin: false },
     paystack: { hasKey: true, callbackUrl: '' },
@@ -550,24 +550,6 @@ const routes = [
       phoneNumberId: biz.channels.whatsapp.phoneNumberId || '109876543210',
       businessAccountId: biz.channels.whatsapp.businessAccountId || '204060801234',
       displayPhone: biz.channels.whatsapp.displayPhone || '+234 801 234 5678',
-      verifiedName: biz.name,
-      quality: 'high',
-      lastError: undefined,
-      connectedAt: new Date().toISOString(),
-    };
-    return biz;
-  }],
-  ['POST', /^\/channels\/whatsapp\/manual$/, (_, b) => {
-    const biz = db.business;
-    biz.channels.whatsapp = {
-      ...biz.channels.whatsapp,
-      enabled: true,
-      status: 'connected',
-      hasToken: true,
-      provider: 'live',
-      phoneNumberId: String(b?.phoneNumberId || '').trim() || '109876543210',
-      businessAccountId: String(b?.businessAccountId || '').trim() || '204060801234',
-      displayPhone: String(b?.displayPhone || '').trim() || '+234 801 234 5678',
       verifiedName: biz.name,
       quality: 'high',
       lastError: undefined,

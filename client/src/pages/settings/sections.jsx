@@ -24,7 +24,7 @@ import { toast } from '../../components/Toast';
 import { Badge } from '@/components/shadcn/badge';
 import { cn } from '@/lib/utils';
 
-import { SettingsCard, SettingsRow, SwitchRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
+import { SettingsCard, SettingsRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
 export { SettingsCard, SettingsRow } from './parts';
 export { AgentSection } from './AgentSection';
 
@@ -128,7 +128,7 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
   const ig = form.channels?.instagram || {};
   const fb = form.channels?.messenger || {};
   const tt = form.channels?.tiktok || {};
-  const [manage, setManage] = useState(null); // dev-only: enter Instagram IDs by hand
+  const [manage, setManage] = useState(null); // dev-only: enter IDs and tokens by hand
   const [connect, setConnect] = useState(null); // 'whatsapp' | 'messenger' | 'instagram': Meta connect window
   const [pin, setPin] = useState(null);
   const [working, setWorking] = useState(null); // channel being disconnected
@@ -211,28 +211,8 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
     }
   };
 
-  const sandboxChannels = [
-    { key: 'whatsapp', label: 'WhatsApp' },
-    { key: 'instagram', label: 'Instagram' },
-    { key: 'messenger', label: 'Messenger' },
-    { key: 'tiktok', label: 'TikTok' },
-  ];
-  const setProvider = (ch, label) => (v) =>
-    setAndSave(`channels.${ch}.provider`, v ? 'sandbox' : 'live').then(() =>
-      toast.success(v ? `${label} is in sandbox mode — nothing leaves Closer` : `${label} is back on the live provider`)
-    );
-
   return (
     <div>
-      <SettingsRow title="Prototype mode" description="Simulate channels without Meta or TikTok credentials. Messages are recorded in Closer, but nothing is delivered to customers.">
-        <div className="max-w-md space-y-3">
-          {sandboxChannels.map((c) => (
-            <SwitchRow key={c.key} label={`${c.label} sandbox`} checked={form.channels?.[c.key]?.provider === 'sandbox'} onChange={setProvider(c.key, c.label)} />
-          ))}
-          <p className="text-caption text-tertiary">Use the inbox's "Test as a customer" simulator to send messages into a sandbox channel.</p>
-        </div>
-      </SettingsRow>
-
       {/* ── WhatsApp Business ── */}
       <SettingsRow title="WhatsApp Business" description={`Your main sales line. ${agentName} answers chats on your business number.`}>
       <ChannelCard
@@ -296,9 +276,11 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
               <button type="button" className="btn-primary btn-sm" onClick={() => setConnect('whatsapp')}>
                 Connect WhatsApp
               </button>
-              <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setConnect('whatsapp-manual')}>
-                Enter IDs &amp; token
-              </button>
+              {import.meta.env.DEV && (
+                <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setManage('whatsapp')}>
+                  Enter IDs by hand (dev)
+                </button>
+              )}
             </>
           )}
         </div>
@@ -432,38 +414,51 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
         </ChannelCard>
       </SettingsRow>
 
-      {connect?.startsWith('whatsapp') && (
-        <ConnectWhatsApp
-          business={form}
-          agentName={agentName}
-          startManual={connect === 'whatsapp-manual'}
-          onClose={() => setConnect(null)}
-          onChange={applyBusiness}
-        />
-      )}
+      {connect === 'whatsapp' && <ConnectWhatsApp business={form} agentName={agentName} onClose={() => setConnect(null)} onChange={applyBusiness} />}
       {(connect === 'messenger' || connect === 'instagram') && (
         <ConnectMeta business={form} agentName={agentName} focus={connect} onClose={() => setConnect(null)} onChange={applyBusiness} />
       )}
 
       {manage && (
         <Modal
-          title="Instagram IDs by hand (dev)"
+          title={
+            manage === 'whatsapp' ? 'WhatsApp IDs by hand (dev)' : 'Instagram IDs by hand (dev)'
+          }
           onClose={() => setManage(null)}
           width="max-w-lg"
           footer={<button type="button" className="btn-primary btn-sm ml-auto" onClick={() => setManage(null)}>Done</button>}
         >
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Instagram account ID">
-                <Input value={ig.igUserId || ''} onChange={(e) => set('channels.instagram.igUserId', e.target.value)} placeholder="e.g. 17841400000000" />
+          {manage === 'whatsapp' ? (
+            <div className="space-y-4">
+              <CopyField label="Callback URL" value={`${API_URL}/webhooks/meta`} hint="Paste in Meta → WhatsApp → Configuration → Webhook." />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Phone number ID">
+                  <Input value={wa.phoneNumberId || ''} onChange={(e) => set('channels.whatsapp.phoneNumberId', e.target.value)} placeholder="e.g. 109876543210" />
+                </Field>
+                <Field label="Business account ID">
+                  <Input value={wa.businessAccountId || ''} onChange={(e) => set('channels.whatsapp.businessAccountId', e.target.value)} placeholder="e.g. 204060801234" />
+                </Field>
+              </div>
+              <Field label="Display phone number">
+                <Input value={wa.displayPhone || ''} onChange={(e) => set('channels.whatsapp.displayPhone', e.target.value)} placeholder="+234 801 234 5678" />
               </Field>
-              <Field label="Username">
-                <Input value={ig.username || ''} onChange={(e) => set('channels.instagram.username', e.target.value)} placeholder="yourbusiness" />
-              </Field>
+              <SecretField label="System user access token" saved={wa.hasToken} value={secrets.wa} onChange={(v) => setSecrets({ ...secrets, wa: v })} />
+              <p className="text-caption text-tertiary">Save your changes from the Settings page to apply them.</p>
             </div>
-            <SecretField label="New access token" saved={ig.hasToken} value={secrets.ig} onChange={(v) => setSecrets({ ...secrets, ig: v })} />
-            <p className="text-caption text-tertiary">Save your changes from the Settings page to apply them.</p>
-          </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Instagram account ID">
+                  <Input value={ig.igUserId || ''} onChange={(e) => set('channels.instagram.igUserId', e.target.value)} placeholder="e.g. 17841400000000" />
+                </Field>
+                <Field label="Username">
+                  <Input value={ig.username || ''} onChange={(e) => set('channels.instagram.username', e.target.value)} placeholder="yourbusiness" />
+                </Field>
+              </div>
+              <SecretField label="New access token" saved={ig.hasToken} value={secrets.ig} onChange={(v) => setSecrets({ ...secrets, ig: v })} />
+              <p className="text-caption text-tertiary">Save your changes from the Settings page to apply them.</p>
+            </div>
+          )}
         </Modal>
       )}
     </div>
