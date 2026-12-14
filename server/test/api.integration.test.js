@@ -317,6 +317,61 @@ test('Money Brief WhatsApp route sends the saved brief with an approved template
   }
 });
 
+test('Prototype mode: a sandbox channel works without Meta tokens or network calls', async () => {
+  const graph = installGraphStub();
+  try {
+    const b = await Business.create({ ownerId: 'test_user', name: 'Sandbox Shop', agent: { enabled: false } });
+    // Select sandbox per business/channel through the real settings API.
+    const patched = await api('/business', {
+      method: 'PATCH',
+      businessId: b._id,
+      body: { channels: { whatsapp: { provider: 'sandbox', enabled: true } } },
+    });
+    assert.equal(patched.status, 200);
+    assert.equal(patched.data.channels.whatsapp.provider, 'sandbox');
+    assert.equal(patched.data.channels.whatsapp.enabled, true); // allowed without a token
+    await Business.updateOne({ _id: b._id }, { $set: { ownerId: 'test_user' } });
+
+    const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011116666' } });
+    const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', mode: 'ai', lastInboundAt: new Date() });
+    const order = await Order.create({
+      business: b._id,
+      customer: customer._id,
+      conversation: conversation._id,
+      items: [{ name: 'Ankara Wrap Dress', unitPrice: 18500, quantity: 1 }],
+      total: 18500,
+      paymentUrl: 'https://checkout.example/sandbox-1',
+      paymentReference: 'CLS-SANDBOX-1',
+      status: 'pending_payment',
+    });
+
+    // Templates list returns sandbox samples and sending a template stays local.
+    const templates = await api('/channels/whatsapp/templates', { businessId: b._id });
+    assert.equal(templates.status, 200);
+    assert.ok(templates.data.templates.some((t) => t.name === 'order_ready'));
+
+    const template = await api(`/conversations/${conversation._id}/template`, {
+      method: 'POST',
+      businessId: b._id,
+      body: { name: 'order_ready', bodyParams: ['Ada'] },
+    });
+    assert.equal(template.status, 201);
+    assert.equal(template.data.status, 'sent');
+    assert.equal(template.data.meta.simulated, true);
+    assert.match(template.data.externalId, /^sandbox:whatsapp:template:/);
+
+    const followUp = await api(`/orders/${order._id}/follow-up`, { method: 'POST', businessId: b._id });
+    assert.equal(followUp.status, 201);
+    assert.equal(followUp.data.message.meta.simulated, true);
+    assert.match(followUp.data.message.externalId, /^sandbox:whatsapp:text:/);
+
+    // Nothing ever reached Meta Graph.
+    assert.equal(graph.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/messages')).length, 0);
+  } finally {
+    graph.restore();
+  }
+});
+
 test('Birthday campaign route greets matching customers once per year', async () => {
   const graph = installGraphStub();
   try {

@@ -24,7 +24,7 @@ import { toast } from '../../components/Toast';
 import { Badge } from '@/components/shadcn/badge';
 import { cn } from '@/lib/utils';
 
-import { SettingsCard, SettingsRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
+import { SettingsCard, SettingsRow, SwitchRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
 export { SettingsCard, SettingsRow } from './parts';
 export { AgentSection } from './AgentSection';
 
@@ -211,8 +211,28 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
     }
   };
 
+  const sandboxChannels = [
+    { key: 'whatsapp', label: 'WhatsApp' },
+    { key: 'instagram', label: 'Instagram' },
+    { key: 'messenger', label: 'Messenger' },
+    { key: 'tiktok', label: 'TikTok' },
+  ];
+  const setProvider = (ch, label) => (v) =>
+    setAndSave(`channels.${ch}.provider`, v ? 'sandbox' : 'live').then(() =>
+      toast.success(v ? `${label} is in sandbox mode — nothing leaves Closer` : `${label} is back on the live provider`)
+    );
+
   return (
     <div>
+      <SettingsRow title="Prototype mode" description="Simulate channels without Meta or TikTok credentials. Messages are recorded in Closer, but nothing is delivered to customers.">
+        <div className="max-w-md space-y-3">
+          {sandboxChannels.map((c) => (
+            <SwitchRow key={c.key} label={`${c.label} sandbox`} checked={form.channels?.[c.key]?.provider === 'sandbox'} onChange={setProvider(c.key, c.label)} />
+          ))}
+          <p className="text-caption text-tertiary">Use the inbox's "Test as a customer" simulator to send messages into a sandbox channel.</p>
+        </div>
+      </SettingsRow>
+
       {/* ── WhatsApp Business ── */}
       <SettingsRow title="WhatsApp Business" description={`Your main sales line. ${agentName} answers chats on your business number.`}>
       <ChannelCard

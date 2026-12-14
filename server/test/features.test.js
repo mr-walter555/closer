@@ -14,6 +14,7 @@ const { parseDataUrl, transcribeAudioDataUrl } = await import('../src/services/t
 const { birthdayMonthDay, todayPartsInTz, birthdayMatches, birthdayParams } = await import('../src/services/campaigns.js');
 const { normalizePhoneNumber, briefTemplateParams } = await import('../src/services/briefWhatsApp.js');
 const { setAgentRunner, scheduleAgentReply, drainAgentQueue } = await import('../src/services/agentQueue.js');
+const { getChannelProvider, channelProviderName, SANDBOX_TEMPLATES } = await import('../src/services/channels/providers.js');
 
 const HOUR = 60 * 60 * 1000;
 
@@ -222,6 +223,34 @@ test('reply queue (memory driver) debounces bursts into one run', async () => {
   scheduleAgentReply('conv-debounce');
   await drainAgentQueue();
   assert.equal(runs, 2);
+});
+
+test('channel providers: sandbox never calls external services', async () => {
+  const business = { channels: { whatsapp: { provider: 'sandbox' }, instagram: { provider: 'live' } } };
+  assert.equal(channelProviderName(business, 'whatsapp'), 'sandbox');
+  assert.equal(channelProviderName(business, 'instagram'), 'live');
+  assert.equal(channelProviderName(business, 'messenger'), 'live'); // missing provider defaults to live
+
+  const sandbox = getChannelProvider(business, 'whatsapp');
+  assert.equal(sandbox.name, 'sandbox');
+  assert.equal(getChannelProvider(business, 'instagram').name, 'live');
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error('sandbox provider must not call the network');
+  };
+  try {
+    const text = await sandbox.sendText({ conversation: { channel: 'whatsapp' }, text: 'hi' });
+    assert.equal(text.simulated, true);
+    assert.match(text.externalId, /^sandbox:whatsapp:text:/);
+    const template = await sandbox.sendTemplate({ conversation: { channel: 'whatsapp' }, name: 'order_ready' });
+    assert.equal(template.simulated, true);
+    assert.match(template.externalId, /^sandbox:whatsapp:template:/);
+    assert.ok(SANDBOX_TEMPLATES.some((t) => t.name === 'order_ready'));
+    assert.ok(SANDBOX_TEMPLATES.some((t) => t.name === 'money_brief'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test('sending a WhatsApp template posts the name, language and body parameters', async () => {

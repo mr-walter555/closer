@@ -43,11 +43,11 @@ const db = {
     briefTemplateName: 'money_brief',
     channels: {
       // dailyLimit is demo-only (Meta's messaging tier); everything else matches the real server's shape.
-      whatsapp: { enabled: true, status: 'connected', phoneNumberId: '109876543210', businessAccountId: '204060801234', displayPhone: '+234 801 234 5678', verifiedName: "Ada's Closet", hasToken: true, quality: 'high', dailyLimit: 1000 },
+      whatsapp: { enabled: true, status: 'connected', phoneNumberId: '109876543210', businessAccountId: '204060801234', displayPhone: '+234 801 234 5678', verifiedName: "Ada's Closet", hasToken: true, quality: 'high', dailyLimit: 1000, provider: 'live' },
       // An older Instagram-login connection, so the demo shows the "reconnect before it expires" strip.
-      instagram: { enabled: true, igUserId: '17841400000000', username: 'adascloset.ng', hasToken: true, connectedVia: 'instagram_login', status: 'connected', tokenExpiresAt: new Date(now + 39 * 86400000).toISOString() },
-      messenger: { enabled: false, hasToken: false },
-      tiktok: { enabled: false, hasToken: false },
+      instagram: { enabled: true, igUserId: '17841400000000', username: 'adascloset.ng', hasToken: true, connectedVia: 'instagram_login', status: 'connected', tokenExpiresAt: new Date(now + 39 * 86400000).toISOString(), provider: 'live' },
+      messenger: { enabled: false, hasToken: false, provider: 'live' },
+      tiktok: { enabled: false, hasToken: false, provider: 'live' },
     },
     meta: { hasFacebookLogin: false },
     paystack: { hasKey: true, callbackUrl: '' },

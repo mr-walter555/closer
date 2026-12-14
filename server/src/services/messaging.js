@@ -1,10 +1,7 @@
-import { config } from '../config.js';
 import { Business, Conversation, Customer, Message } from '../models/index.js';
 import { HttpError } from '../utils/http.js';
-import { sendWhatsAppImage, sendWhatsAppTemplate, sendWhatsAppText } from './channels/whatsapp.js';
-import { sendInstagramImage, sendInstagramText } from './channels/instagram.js';
-import { sendPageImage, sendPageMessage } from './channels/pages.js';
-import { TIKTOK_SECRET_SELECT, sendTikTokText, tiktokAccessToken } from './channels/tiktok.js';
+import { TIKTOK_SECRET_SELECT } from './channels/tiktok.js';
+import { getChannelProvider } from './channels/providers.js';
 import { publishEvent } from './events.js';
 
 const TOKEN_FIELDS = `+channels.whatsapp.accessToken +channels.instagram.accessToken +channels.messenger.accessToken ${TIKTOK_SECRET_SELECT}`;
@@ -55,7 +52,11 @@ export async function sendOutbound({ conversationId, text, sender = 'ai', agentI
   });
 
   try {
-    const result = await deliver({ business, conversation, customer, text, humanAgentTag: policy.humanAgentTag, type, meta });
+    const provider = getChannelProvider(business, conversation.channel);
+    const result =
+      type === 'image'
+        ? await provider.sendImage({ business, customer, conversation, imageUrl: meta?.imageUrl, caption: text, humanAgentTag: policy.humanAgentTag })
+        : await provider.sendText({ business, customer, conversation, text, humanAgentTag: policy.humanAgentTag });
     message.status = 'sent';
     message.externalId = result.externalId;
     if (result.simulated) message.meta = { ...(message.meta || {}), simulated: true };
@@ -96,9 +97,12 @@ export async function sendTemplate({ conversationId, name, language = 'en_US', b
     loadBusinessWithTokens(conversation.business),
     Customer.findById(conversation.customer),
   ]);
+  const provider = getChannelProvider(business, conversation.channel);
   const wa = business.channels.whatsapp;
-  if (!wa?.accessToken || !wa.phoneNumberId) throw new HttpError(400, 'WhatsApp is not connected for this business');
-  if (!customer?.identities?.whatsapp) throw new HttpError(400, 'This customer has no WhatsApp number');
+  if (provider.name !== 'sandbox') {
+    if (!wa?.accessToken || !wa.phoneNumberId) throw new HttpError(400, 'WhatsApp is not connected for this business');
+    if (!customer?.identities?.whatsapp) throw new HttpError(400, 'This customer has no WhatsApp number');
+  }
 
   const params = (Array.isArray(bodyParams) ? bodyParams : []).map(String);
   const components = templateComponents({ bodyParams: params, headerImageUrl });
@@ -117,16 +121,10 @@ export async function sendTemplate({ conversationId, name, language = 'en_US', b
   });
 
   try {
-    const result = await sendWhatsAppTemplate({
-      phoneNumberId: wa.phoneNumberId,
-      accessToken: wa.accessToken,
-      to: customer.identities.whatsapp,
-      name,
-      language,
-      components,
-    });
+    const result = await provider.sendTemplate({ business, customer, conversation, name, language, components });
     message.status = 'sent';
     message.externalId = result.externalId;
+    if (result.simulated) message.meta = { ...(message.meta || {}), simulated: true };
   } catch (err) {
     message.status = 'failed';
     message.error = err.message;
@@ -140,102 +138,6 @@ export async function sendTemplate({ conversationId, name, language = 'en_US', b
 
   if (message.status === 'failed') throw new HttpError(502, `Could not send template: ${message.error}`);
   return message;
-}
-
-async function deliver({ business, conversation, customer, text, humanAgentTag, type = 'text', meta }) {
-  const imageUrl = type === 'image' ? meta?.imageUrl : undefined;
-  if (type === 'image' && !imageUrl) throw new Error('Image URL is missing');
-  if (conversation.channel === 'whatsapp') {
-    const wa = business.channels.whatsapp;
-    if (!wa?.accessToken || !wa.phoneNumberId) return simulateOrFail('WhatsApp');
-    if (imageUrl) {
-      return sendWhatsAppImage({
-        phoneNumberId: wa.phoneNumberId,
-        accessToken: wa.accessToken,
-        to: customer.identities.whatsapp,
-        imageUrl,
-        caption: text,
-      });
-    }
-    return sendWhatsAppText({
-      phoneNumberId: wa.phoneNumberId,
-      accessToken: wa.accessToken,
-      to: customer.identities.whatsapp,
-      text: text.slice(0, 4096),
-    });
-  }
-  if (conversation.channel === 'instagram') {
-    const ig = business.channels.instagram;
-    if (!ig?.accessToken) return simulateOrFail('Instagram');
-    if (imageUrl) {
-      return sendInstagramImage({
-        accessToken: ig.accessToken,
-        recipientId: customer.identities.instagram,
-        imageUrl,
-        humanAgentTag,
-        connectedVia: ig.connectedVia,
-      });
-    }
-    // Instagram caps a text DM at 1000 characters; split longer replies.
-    const parts = chunk(text, 1000);
-    let last;
-    for (const part of parts) {
-      last = await sendInstagramText({
-        accessToken: ig.accessToken,
-        recipientId: customer.identities.instagram,
-        text: part,
-        humanAgentTag,
-        connectedVia: ig.connectedVia,
-      });
-    }
-    return last;
-  }
-  if (conversation.channel === 'messenger') {
-    const fb = business.channels.messenger;
-    if (!fb?.accessToken) return simulateOrFail('Facebook Messenger');
-    if (imageUrl) {
-      return sendPageImage({ accessToken: fb.accessToken, recipientId: customer.identities.messenger, imageUrl, humanAgentTag });
-    }
-    // Messenger caps a text message at 2000 characters.
-    let last;
-    for (const part of chunk(text, 2000)) {
-      last = await sendPageMessage({ accessToken: fb.accessToken, recipientId: customer.identities.messenger, text: part, humanAgentTag });
-    }
-    return last;
-  }
-  if (conversation.channel === 'tiktok') {
-    if (imageUrl) throw new Error('TikTok does not support sending images yet');
-    const tt = business.channels.tiktok;
-    if (!tt?.accessToken || !tt.businessId) return simulateOrFail('TikTok');
-    if (!conversation.externalThreadId) throw new Error('No TikTok conversation to reply to yet');
-    const accessToken = await tiktokAccessToken(business);
-    let last;
-    for (const part of chunk(text, 1000)) {
-      last = await sendTikTokText({ accessToken, businessId: tt.businessId, conversationId: conversation.externalThreadId, text: part });
-    }
-    return last;
-  }
-  throw new Error(`Unsupported channel ${conversation.channel}`);
-}
-
-function simulateOrFail(channelName) {
-  if (config.enableSimulator) return { externalId: undefined, simulated: true };
-  throw new Error(`${channelName} is not connected for this business`);
-}
-
-function chunk(text, size) {
-  if (text.length <= size) return [text];
-  const out = [];
-  let rest = text;
-  while (rest.length > size) {
-    let cut = rest.lastIndexOf('\n', size);
-    if (cut < size * 0.5) cut = rest.lastIndexOf(' ', size);
-    if (cut < size * 0.5) cut = size;
-    out.push(rest.slice(0, cut).trim());
-    rest = rest.slice(cut).trim();
-  }
-  if (rest) out.push(rest);
-  return out;
 }
 
 /** Record an internal note visible only in the dashboard. */

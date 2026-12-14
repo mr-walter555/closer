@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { HttpError } from '../utils/http.js';
 import { serializeBusiness } from '../services/businessView.js';
 import { listWhatsAppTemplates } from '../services/channels/whatsapp.js';
+import { SANDBOX_TEMPLATES } from '../services/channels/providers.js';
 import {
   connectPages,
   connectWhatsApp,
@@ -50,6 +51,7 @@ channels.post('/whatsapp/test', ownerOnly, async (req, res) => {
 channels.get('/whatsapp/templates', async (req, res) => {
   const b = await loadWithSecrets(req.business._id);
   const wa = b.channels?.whatsapp;
+  if (wa?.provider === 'sandbox') return res.json({ templates: SANDBOX_TEMPLATES });
   if (!wa?.accessToken || !wa?.businessAccountId) throw new HttpError(400, 'Connect WhatsApp first to load message templates');
   try {
     res.json({ templates: await listWhatsAppTemplates({ businessAccountId: wa.businessAccountId, accessToken: wa.accessToken }) });
