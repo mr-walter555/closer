@@ -30,6 +30,7 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange, startM
   const initial = startManual ? 'manual' : wa.lastError?.step === 'on_app' ? 'on_app' : wa.status === 'needs_attention' ? 'setup' : wa.status === 'connected' ? 'test' : 'intro';
   const [step, setStep] = useState(initial);
   const [manualPath, setManualPath] = useState(startManual);
+  const [method, setMethod] = useState(startManual ? 'manual' : 'facebook');
   const [manualForm, setManualForm] = useState({
     phoneNumberId: wa.phoneNumberId || '',
     businessAccountId: wa.businessAccountId || '',
@@ -120,48 +121,67 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange, startM
   let body;
   let footer;
   if (step === 'intro') {
+    const manual = method === 'manual';
     body = (
       <>
-        <SectionTitle>You'll need</SectionTitle>
-        <ul className="space-y-3.5">
-          <Need icon={User} title="The Facebook account that runs your business">
-            You'll log in to Facebook to pick or create your Meta business account. Closer never sees your password.
-          </Need>
-          <Need icon={Smartphone} title="A number that can get a text or a call">
-            Meta sends a 6-digit code to prove it's yours. Customers will message this number.
-          </Need>
-          <Need icon={TriangleAlert} warn title="That number can't be on the WhatsApp app">
-            In Nigeria a number can't be on WhatsApp or WhatsApp Business and on Closer at the same time.
-          </Need>
-        </ul>
-        <div className="space-y-2.5 pt-1" role="radiogroup" aria-label="Which number will you use?">
-          <SectionTitle>Which number will you use?</SectionTitle>
-          <ChoiceCard checked={numberKind === 'new'} onClick={() => setNumberKind('new')} title="A new number" detail="A SIM or line that isn't on WhatsApp yet. Nothing to move." badge="Easiest" />
+        <div className="space-y-2.5" role="radiogroup" aria-label="How do you want to connect?">
+          <SectionTitle>How do you want to connect?</SectionTitle>
           <ChoiceCard
-            checked={numberKind === 'existing'}
-            onClick={() => setNumberKind('existing')}
-            title="A number already on WhatsApp"
-            detail="You'll delete WhatsApp from it first. Back up your chats, because they won't move to Closer."
-            badge="Needs moving"
+            checked={!manual}
+            onClick={() => setMethod('facebook')}
+            title="Continue with Facebook"
+            detail="Meta's own window sets up your number and business account. Easiest when it works."
+            badge="Easiest"
+          />
+          <ChoiceCard
+            checked={manual}
+            onClick={() => setMethod('manual')}
+            title="Enter IDs & access token"
+            detail="Skip Meta's window. Use credentials from a shared Meta app, system user or provider."
+            badge="If Meta blocks you"
             badgeTone="warning"
           />
         </div>
-        {numberKind === 'existing' ? (
-          <MoveSteps />
+        {manual ? (
+          <Note>
+            Have your <strong className="font-semibold text-primary">Phone number ID</strong>,{' '}
+            <strong className="font-semibold text-primary">WhatsApp Business Account ID</strong> and an{' '}
+            <strong className="font-semibold text-primary">access token</strong> ready from Meta → WhatsApp → API Setup, or from your provider. We check them with Meta before saving.
+          </Note>
         ) : (
-          <Note>Next, Facebook opens its own window. You'll verify the number and pick your business there, then come back here.</Note>
+          <>
+            <SectionTitle>You'll need</SectionTitle>
+            <ul className="space-y-3.5">
+              <Need icon={User} title="The Facebook account that runs your business">
+                You'll log in to Facebook to pick or create your Meta business account. Closer never sees your password.
+              </Need>
+              <Need icon={Smartphone} title="A number that can get a text or a call">
+                Meta sends a 6-digit code to prove it's yours. Customers will message this number.
+              </Need>
+              <Need icon={TriangleAlert} warn title="That number can't be on the WhatsApp app">
+                In Nigeria a number can't be on WhatsApp or WhatsApp Business and on Closer at the same time.
+              </Need>
+            </ul>
+            <div className="space-y-2.5 pt-1" role="radiogroup" aria-label="Which number will you use?">
+              <SectionTitle>Which number will you use?</SectionTitle>
+              <ChoiceCard checked={numberKind === 'new'} onClick={() => setNumberKind('new')} title="A new number" detail="A SIM or line that isn't on WhatsApp yet. Nothing to move." badge="Easiest" />
+              <ChoiceCard
+                checked={numberKind === 'existing'}
+                onClick={() => setNumberKind('existing')}
+                title="A number already on WhatsApp"
+                detail="You'll delete WhatsApp from it first. Back up your chats, because they won't move to Closer."
+                badge="Needs moving"
+                badgeTone="warning"
+              />
+            </div>
+            {numberKind === 'existing' ? (
+              <MoveSteps />
+            ) : (
+              <Note>Next, Facebook opens its own window. You'll verify the number and pick your business there, then come back here.</Note>
+            )}
+            {sdk.problem && <Note warn>{sdk.problem}</Note>}
+          </>
         )}
-        {sdk.problem && <Note warn>{sdk.problem}</Note>}
-        <button
-          type="button"
-          className="self-start text-meta font-medium text-accent-text underline-offset-2 hover:underline"
-          onClick={() => {
-            setManualPath(true);
-            setStep('manual');
-          }}
-        >
-          Facebook signup not working? Connect with IDs and token
-        </button>
       </>
     );
     footer = (
@@ -170,7 +190,20 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange, startM
         <button type="button" className="btn-secondary" onClick={onClose}>
           Cancel
         </button>
-        <FacebookButton disabled={!sdk.ready} onClick={openFacebook} />
+        {manual ? (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              setManualPath(true);
+              setStep('manual');
+            }}
+          >
+            Enter IDs &amp; token
+          </button>
+        ) : (
+          <FacebookButton disabled={!sdk.ready} onClick={openFacebook} />
+        )}
       </>
     );
   } else if (step === 'facebook') {
@@ -384,7 +417,7 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange, startM
     <FlowModal
       icon={<ChannelLogo channel="whatsapp" size={36} tile />}
       title="Connect WhatsApp Business"
-      subtitle={manualPath ? 'Use an existing Meta app or provider token' : 'About 3 minutes · Keep your phone nearby for a code'}
+      subtitle={manualPath || (step === 'intro' && method === 'manual') ? 'Use an existing Meta app or provider token' : 'About 3 minutes · Keep your phone nearby for a code'}
       stepper={<Stepper steps={steps} current={stepIndex} />}
       onClose={onClose}
       footer={footer}
