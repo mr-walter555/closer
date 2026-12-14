@@ -557,6 +557,24 @@ const routes = [
     };
     return biz;
   }],
+  ['POST', /^\/channels\/whatsapp\/manual$/, (_, b) => {
+    const biz = db.business;
+    biz.channels.whatsapp = {
+      ...biz.channels.whatsapp,
+      enabled: true,
+      status: 'connected',
+      hasToken: true,
+      provider: 'live',
+      phoneNumberId: String(b?.phoneNumberId || '').trim() || '109876543210',
+      businessAccountId: String(b?.businessAccountId || '').trim() || '204060801234',
+      displayPhone: String(b?.displayPhone || '').trim() || '+234 801 234 5678',
+      verifiedName: biz.name,
+      quality: 'high',
+      lastError: undefined,
+      connectedAt: new Date().toISOString(),
+    };
+    return biz;
+  }],
   ['GET', /^\/channels\/whatsapp\/pin$/, () => ({ pin: '482913' })],
   ['POST', /^\/channels\/whatsapp\/test$/, () => ({ ok: true })],
   ['POST', /^\/channels\/whatsapp\/disconnect$/, () => {

@@ -48,20 +48,29 @@ async function api(path, { method = 'GET', body, businessId } = {}) {
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 
 /** Intercept Meta Graph calls; everything else (our own API) goes to the real fetch. */
-function installGraphStub({ templates = [] } = {}) {
+function installGraphStub({ templates = [], phone = null } = {}) {
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     if (u.startsWith('https://graph.facebook.com')) {
       const parsed = new URL(u);
       const path = parsed.pathname.replace(/^\/v[\d.]+/, '');
+      const method = init.method || 'GET';
       let body;
       try {
         body = init.body ? JSON.parse(init.body) : undefined;
       } catch {
         body = init.body;
       }
-      calls.push({ method: init.method || 'GET', path, search: parsed.search, body, headers: init.headers || {} });
+      calls.push({ method, path, search: parsed.search, body, headers: init.headers || {} });
+      const auth = String(init.headers?.Authorization || '');
+      if (method === 'GET' && /^\/\d+$/.test(path) && auth.includes('bad-token')) {
+        return new Response(JSON.stringify({ error: { message: 'Invalid OAuth access token', code: 190 } }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (method === 'GET' && phone && /^\/\d+$/.test(path)) return json(phone);
       if (path.endsWith('/message_templates')) return json({ data: templates });
       if (path.endsWith('/messages')) return json({ messages: [{ id: 'wamid.sent' }], success: true });
       return json({ success: true });
@@ -367,6 +376,66 @@ test('Prototype mode: a sandbox channel works without Meta tokens or network cal
 
     // Nothing ever reached Meta Graph.
     assert.equal(graph.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/messages')).length, 0);
+  } finally {
+    graph.restore();
+  }
+});
+
+test('Manual WhatsApp connect: accept shared-app credentials without Meta signup', async () => {
+  const graph = installGraphStub({
+    phone: { display_phone_number: '+234 801 000 0000', verified_name: 'Manual Shop', quality_rating: 'GREEN' },
+  });
+  const token = 'EAAB-system-user-token-for-shared-app-123456';
+  try {
+    const b = await Business.create({ ownerId: 'test_user', name: 'Manual Shop', agent: { enabled: false } });
+
+    const bad = await api('/channels/whatsapp/manual', {
+      method: 'POST',
+      businessId: b._id,
+      body: { phoneNumberId: 'not-a-number', businessAccountId: '204060801234', accessToken: token },
+    });
+    assert.equal(bad.status, 400);
+
+    const res = await api('/channels/whatsapp/manual', {
+      method: 'POST',
+      businessId: b._id,
+      body: { phoneNumberId: '109876543210', businessAccountId: '204060801234', accessToken: token },
+    });
+    assert.equal(res.status, 200);
+    const wa = res.data.channels.whatsapp;
+    assert.equal(wa.status, 'connected');
+    assert.equal(wa.enabled, true);
+    assert.equal(wa.hasToken, true);
+    assert.equal(wa.displayPhone, '+234 801 000 0000');
+    assert.equal(wa.verifiedName, 'Manual Shop');
+    assert.equal(wa.quality, 'high');
+    assert.ok(!JSON.stringify(res.data).includes(token));
+
+    const saved = await Business.findById(b._id).select('+channels.whatsapp.accessToken');
+    assert.equal(saved.channels.whatsapp.accessToken, token);
+    const verify = graph.calls.find((c) => c.method === 'GET' && c.path === '/109876543210');
+    assert.ok(verify);
+    assert.equal(verify.headers.Authorization, `Bearer ${token}`);
+    const sub = graph.calls.find((c) => c.method === 'POST' && c.path === '/204060801234/subscribed_apps');
+    assert.ok(sub);
+
+    const other = await Business.create({ ownerId: 'test_user', name: 'Other Shop', agent: { enabled: false } });
+    const dup = await api('/channels/whatsapp/manual', {
+      method: 'POST',
+      businessId: other._id,
+      body: { phoneNumberId: '109876543210', businessAccountId: '204060801234', accessToken: token },
+    });
+    assert.equal(dup.status, 409);
+
+    const rejected = await api('/channels/whatsapp/manual', {
+      method: 'POST',
+      businessId: other._id,
+      body: { phoneNumberId: '109876543211', businessAccountId: '204060801234', accessToken: 'bad-token-but-long-enough-to-pass' },
+    });
+    assert.equal(rejected.status, 400);
+    assert.match(rejected.data.error, /Meta rejected these WhatsApp credentials/);
+    const untouched = await Business.findById(other._id);
+    assert.equal(untouched.channels.whatsapp.status, 'disconnected');
   } finally {
     graph.restore();
   }

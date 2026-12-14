@@ -118,6 +118,64 @@ export async function finishWhatsAppSetup(business, { pin } = {}) {
   return business;
 }
 
+/**
+ * Connect WhatsApp with credentials copied from Meta's dashboard (a shared Meta app, a system
+ * user token, or a BSP that fronts the Cloud API). This skips Embedded Signup entirely, so it
+ * works when Meta's popup or the business's own developer app is blocked. We verify the token
+ * against Graph, then save the connection; we do not register the number (it is assumed to be
+ * set up already) so we never trip over an existing two-step verification PIN.
+ */
+export async function connectWhatsAppManual(businessId, { phoneNumberId, businessAccountId, displayPhone, accessToken } = {}) {
+  const numberId = String(phoneNumberId || '').trim();
+  const wabaId = String(businessAccountId || '').trim();
+  const token = String(accessToken || '').trim();
+  if (!/^\d{5,30}$/.test(numberId)) throw new HttpError(400, 'Phone number ID must be the numeric ID from Meta (digits only).');
+  if (!/^\d{5,30}$/.test(wabaId)) throw new HttpError(400, 'WhatsApp Business Account ID must be the numeric ID from Meta (digits only).');
+  if (token.length < 20) throw new HttpError(400, 'Paste the full WhatsApp access token (a system user token works best).');
+
+  const business = await loadWithSecrets(businessId);
+  const other = await Business.exists({
+    _id: { $ne: business._id },
+    'channels.whatsapp.phoneNumberId': numberId,
+    'channels.whatsapp.status': { $ne: 'disconnected' },
+  });
+  if (other) throw new HttpError(409, 'This number is already connected to another business on Closer.');
+
+  let phone;
+  try {
+    phone = await fetchPhoneNumber(token, numberId);
+  } catch (err) {
+    throw new HttpError(
+      400,
+      `Meta rejected these WhatsApp credentials: ${err.userMessage || err.message}. Check the phone number ID and token belong to the same Meta app, and that the token can manage WhatsApp.`
+    );
+  }
+
+  // Best-effort: subscribe the app to this account so webhooks arrive. A shared/BSP app may not
+  // allow Closer to change this; the owner can still receive messages if they set the callback URL.
+  await graphRequest(`${base()}/${wabaId}/subscribed_apps`, { method: 'POST', token }).catch((err) =>
+    console.warn('[whatsapp] manual connect could not subscribe app:', err.userMessage || err.message)
+  );
+
+  const wa = business.channels.whatsapp;
+  if (wa.phoneNumberId !== numberId) wa.pin = undefined; // new number, new PIN
+  Object.assign(wa, {
+    phoneNumberId: numberId,
+    businessAccountId: wabaId,
+    accessToken: token,
+    displayPhone: phone?.display_phone_number || String(displayPhone || wa.displayPhone || '').trim() || undefined,
+    verifiedName: phone?.verified_name || wa.verifiedName,
+    quality: phone?.quality_rating ? qualityFromRating(phone.quality_rating) : wa.quality || 'unknown',
+    status: 'connected',
+    enabled: true,
+    provider: 'live',
+    lastError: undefined,
+    connectedAt: new Date(),
+  });
+  await business.save();
+  return business;
+}
+
 /** Called with what Embedded Signup returned to the browser. */
 /** Which WhatsApp account a token was granted for (when the browser didn't get the ids). */
 async function wabaFromToken(token) {

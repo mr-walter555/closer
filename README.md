@@ -48,8 +48,8 @@ Create an application and put the keys in `server/.env` (`CLERK_SECRET_KEY`, `CL
    - WhatsApp: subscribe to the `messages` field.
    - Instagram: subscribe to `messages` (and `message_echoes` so replies from the IG app pause the AI).
 3. Put the app secret in `META_APP_SECRET` (and the Instagram app secret in `INSTAGRAM_APP_SECRET`). Every webhook is signature-checked.
-4. In the dashboard **Settings**, enter for each business:
-   - WhatsApp: phone number ID, WABA ID, and a **system user** access token with `whatsapp_business_messaging`.
+4. In the dashboard **Settings**, connect each business's channels:
+   - WhatsApp: use **Connect WhatsApp** (Meta Embedded Signup) or **Enter IDs & token** to paste the phone number ID, WABA ID, and a **system user / provider** access token with `whatsapp_business_messaging`. The manual route skips Meta's popup and verifies the credentials directly with Graph.
    - Instagram: Instagram account ID and an Instagram-login access token with `instagram_business_basic` and `instagram_business_manage_messages`.
 5. Before real customers can use it, Meta **App Review** must approve those permissions, and the business must be verified. Plan for this; it is the slow part.
 
@@ -72,7 +72,7 @@ All `/api/*` routes need a Clerk session and an `X-Business-Id` header.
 
 - `GET /api/me`, `POST /api/businesses`, `GET|PATCH /api/business`
 - `GET /api/conversations`, `GET /api/conversations/:id`, `POST /api/conversations/:id/messages`, `POST /api/conversations/:id/mode` (`ai` | `human` | `closed`), `POST /api/conversations/:id/payment-link` (optional `deliveryZoneId`), `POST /api/conversations/:id/template` (approved WhatsApp template)
-- `GET /api/channels/whatsapp/templates` (approved templates from Meta)
+- `POST /api/channels/whatsapp/connect` (Embedded Signup code), `POST /api/channels/whatsapp/manual` (phone number ID, WABA ID and access token from a shared Meta app or BSP), `GET /api/channels/whatsapp/templates` (approved templates from Meta)
 - `POST /api/messages/:id/approve`, `POST /api/messages/:id/discard` (review mode drafts)
 - `GET|PATCH /api/customers/:id`, `GET /api/customers`
 - `GET|POST /api/products`, `PATCH|DELETE /api/products/:id`, `GET|POST|PATCH|DELETE /api/delivery-zones`
@@ -91,6 +91,7 @@ All `/api/*` routes need a Clerk session and an `X-Business-Id` header.
 - Birthday greetings run daily at 09:00 business time (`BIRTHDAY_CRON`) for businesses that switch on `birthdayEnabled` in Settings → AI agent, using an approved WhatsApp template (`birthdayTemplate`, default `birthday_greeting`) once per customer per year. `POST /api/campaigns/birthday/run` triggers it on demand.
 - The daily Money Brief is also sent to the owner's WhatsApp when a number and template are set in Settings → General (`briefTemplateName`, default `money_brief`); `POST /api/briefs/:id/whatsapp` sends a saved brief on demand.
 - **Prototype mode (sandbox channels):** each business/channel has a `provider` (`live` | `sandbox`), switched in Settings → Channels. In sandbox mode the whole flow works without Meta/TikTok credentials or network calls: sends are recorded with `sandbox:<channel>:<kind>:<id>` external ids, the template picker lists built-in sample templates, and the existing inbox simulator exercises inbound messages. The channel seam lives in `server/src/services/channels/providers.js` (`ChannelProvider` with `sendText`/`sendImage`/`sendTemplate`); adding another provider (BSP, unofficial wrapper, etc.) means implementing that interface without touching the agent or inbox logic.
+- **WhatsApp without Embedded Signup:** Settings → Channels → **Enter IDs & token** connects a number using a phone number ID, WhatsApp Business Account ID and an access token from a shared Meta app, a system user, or a provider/BSP that fronts the Cloud API (`POST /api/channels/whatsapp/manual`). The server verifies the token with Graph, subscribes the app to the account's webhooks on a best-effort basis, and stores the token encrypted; it does not register the number, so an existing two-step verification PIN is untouched. Point the shared app's WhatsApp webhook at `PUBLIC_URL/webhooks/meta` and subscribe to `messages`.
 - Access tokens are stored in MongoDB with `select: false` and encrypted at rest when `TOKEN_ENCRYPTION_KEY` is set.
 - Agent settings that are enforced: max discount, automatic payment links (off = hand off instead), review replies before sending (`requireApproval` drafts each reply for Send/Discard in the inbox), handoff keywords, handoff on upset / asks-for-human / big order (above `handoffOrderOver`, checked server-side), and unpaid-link follow-ups (`followUpsEnabled`, `followUpAfterHours`; one reminder per link while the 24h window is open and the customer hasn't replied, plus a manual "Send reminder" button). Tune the sweep with `FOLLOW_UP_CRON` (default every 15 minutes).
 - Approved WhatsApp templates can be sent from the inbox (`GET /api/channels/whatsapp/templates`, shown when the 24h window has closed and from the composer's Template button). Automated follow-ups use free-form messages, so they only go out while the channel window is open; once it has closed, send a template by hand.

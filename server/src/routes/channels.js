@@ -6,6 +6,7 @@ import { SANDBOX_TEMPLATES } from '../services/channels/providers.js';
 import {
   connectPages,
   connectWhatsApp,
+  connectWhatsAppManual,
   disconnectPageChannel,
   disconnectWhatsApp,
   finishWhatsAppSetup,
@@ -36,6 +37,10 @@ channels.get('/meta-config', (_req, res) => res.json(metaClientConfig()));
 channels.post('/whatsapp/connect', ownerOnly, async (req, res) => {
   const { code, wabaId, phoneNumberId, businessId } = req.body || {};
   res.json(view(await connectWhatsApp(req.business._id, { code, wabaId, phoneNumberId, metaBusinessId: businessId })));
+});
+channels.post('/whatsapp/manual', ownerOnly, async (req, res) => {
+  const { phoneNumberId, businessAccountId, displayPhone, accessToken } = req.body || {};
+  res.json(view(await connectWhatsAppManual(req.business._id, { phoneNumberId, businessAccountId, displayPhone, accessToken })));
 });
 channels.post('/whatsapp/retry', ownerOnly, async (req, res) => {
   const pin = req.body?.pin ? String(req.body.pin).replace(/\D/g, '') : undefined;
