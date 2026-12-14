@@ -6,48 +6,53 @@
 
 /* ── 1. Raw palettes (do not use directly in components) ─────────────── */
 :root {
-  /* Warm stone neutral ramp — 12 steps, slight beige temperature, never pure grey/black. */
+  /* Maritime neutral ramp — fog greys with a cool blue cast; the darkest steps are navy.
+     Clean white surfaces, never pure grey/black. */
   --n-0: #ffffff;
-  --n-25: #fcfbf9;
-  --n-50: #f7f6f3;
-  --n-100: #f0eeea;
-  --n-150: #e8e5e0;
-  --n-200: #dcd8d1;
-  --n-300: #c3bdb4;
-  --n-400: #979087; /* ~3:1 on white — icons/disabled only, never text */
-  --n-500: #6c665e; /* ~5.5:1 on white — lowest step allowed for text */
-  --n-600: #514c45;
-  --n-700: #3b3732;
-  --n-800: #282521;
-  --n-900: #1c1a17;
-  --n-950: #13120f;
+  --n-25: #f9fafb;
+  --n-50: #f3f5f7; /* fog — the canvas */
+  --n-100: #eceff3;
+  --n-150: #e3e7ec; /* hairlines */
+  --n-200: #d3d9e0;
+  --n-300: #b4bdc8;
+  --n-400: #8590a0; /* ~3:1 on white — icons/disabled only, never text */
+  --n-500: #5b6675; /* ~5.9:1 on white — lowest step allowed for text */
+  --n-600: #3a4757;
+  --n-700: #2a3646;
+  --n-800: #1b2838;
+  --n-900: #0f2a4a; /* navy ink */
+  --n-950: #0a1626;
 
-  /* Accent — orange. White text on orange-600 is ~3.6:1: use it only for
-     bold button/badge labels, never small body text. orange-700 is the text step. */
-  --orange-50: #fff7ed;
-  --orange-100: #ffedd5;
-  --orange-200: #fed7aa;
-  --orange-400: #fb923c;
-  --orange-500: #f97316;
-  --orange-600: #ea580c;
-  --orange-700: #c2410c; /* 5.2:1 on white */
-  --orange-800: #9a3412;
+  /* Text ink — plain black, so text never reads as navy. Navy stays for buttons and fills. */
+  --ink: #111111;
+
+  /* Accent — deep navy (buttons, active nav, counts) with harbour blue for links.
+     White text on navy-600 is ~14:1; harbour blue on white is ~6.6:1. */
+  --navy-50: #eef3f9;
+  --navy-100: #dbe5f0;
+  --navy-200: #b7cade;
+  --navy-400: #4f7aa8;
+  --navy-500: #2f5d8c; /* harbour blue */
+  --navy-600: #0f2a4a;
+  --navy-700: #0b2140;
+  --navy-800: #081831;
+
+  /* Buoy orange — the one urgent colour: "needs you", low stock, overdue. */
+  --buoy-50: #fdf1ea;
+  --buoy-200: #f7cdb5;
+  --buoy-500: #e8642c;
+  --buoy-700: #b4501e; /* ~5.1:1 on white */
+  --buoy-950: #2a0f03;
 
   /* Status hues. */
-  --amber-50: #fffbeb;
-  --amber-200: #fde68a;
-  --amber-400: #fbbf24;
-  --amber-500: #f59e0b;
-  --amber-700: #b45309; /* 5.0:1 on white */
-  --amber-950: #451a03;
-  --red-50: #fef2f2;
-  --red-200: #fecaca;
-  --red-600: #dc2626;
-  --red-700: #b91c1c; /* 6.5:1 on white */
-  --green-50: #f0fdf4;
-  --green-200: #bbf7d0;
-  --green-600: #16a34a;
-  --green-700: #15803d; /* 5.0:1 on white */
+  --red-50: #fdeeee;
+  --red-200: #f5c6c6;
+  --red-600: #d1393b;
+  --red-700: #b42326; /* ~6.6:1 on white */
+  --green-50: #eaf6f0;
+  --green-200: #bfe3d1;
+  --green-600: #1f8a5b;
+  --green-700: #17734b; /* ~5.6:1 on white */
 
   /* Brand marks (third-party logos only). */
   --brand-whatsapp: #25d366;
@@ -68,10 +73,10 @@
   --surface-raised: var(--n-0);
   --surface-hover: var(--n-50);
   --surface-active: var(--n-100);
-  --overlay: rgb(19 18 15 / 0.32);
+  --overlay: rgb(10 22 38 / 0.36);
 
   /* Text — all pairs meet WCAG AA on --surface and --bg. */
-  --text-primary: var(--n-900); /* 17:1 */
+  --text-primary: var(--ink); /* black, ~18:1 */
   --text-secondary: var(--n-600); /* 8:1  */
   --text-tertiary: var(--n-500); /* 5.3:1 */
   --text-disabled: var(--n-400); /* decorative/disabled only */
@@ -86,41 +91,52 @@
   --icon: var(--n-500);
   --icon-muted: var(--n-400);
 
-  /* Accent — orange: primary buttons, counts, the logo, your team's messages. */
-  --accent: var(--orange-600);
-  --accent-hover: var(--orange-700);
-  --accent-pressed: var(--orange-800);
-  --accent-subtle: var(--orange-50);
-  --accent-subtle-border: var(--orange-200);
-  --accent-text: var(--orange-700);
+  /* Accent — navy: primary buttons, active nav, counts, the logo, your team's messages.
+     accent-text is harbour blue, used for links and accent words on white. */
+  --accent: var(--navy-600);
+  --accent-hover: var(--navy-700);
+  --accent-pressed: var(--navy-800);
+  --accent-subtle: var(--navy-50);
+  --accent-subtle-border: var(--navy-200);
+  --accent-text: var(--navy-500);
   --text-on-danger: var(--n-0);
 
-  /* Status: solid (dots/badges), text (on surface), subtle (tint bg), border. */
+  /* Status: solid (dots/badges), text (on surface), subtle (tint bg), border.
+     Warning is buoy orange — the "needs you" colour. Badges always carry a word
+     ("Paid", "Connected", "2 low"), so they never rely on colour alone. */
   --success: var(--green-600);
   --success-text: var(--green-700);
   --success-subtle: var(--green-50);
   --success-border: var(--green-200);
-  --warning: var(--amber-500);
-  --warning-text: var(--amber-700);
-  --warning-subtle: var(--amber-50);
-  --warning-border: var(--amber-200);
-  --warning-on: var(--amber-950); /* text on solid --warning-badge */
-  --warning-badge: var(--amber-400);
+  --warning: var(--buoy-500);
+  --warning-text: var(--buoy-700);
+  --warning-subtle: var(--buoy-50);
+  --warning-border: var(--buoy-200);
+  --warning-on: var(--n-0); /* text on solid --warning-badge */
+  --warning-badge: var(--buoy-500);
   --danger: var(--red-600);
   --danger-text: var(--red-700);
   --danger-subtle: var(--red-50);
   --danger-border: var(--red-200);
 
-  /* Sidebar — the warm frame the content panel sits in. Active item = white tile. */
-  --sidebar-bg: var(--n-100);
-  --sidebar-border: var(--n-150);
-  --sidebar-text: var(--n-600); /* ~7:1 on n-100 */
-  --sidebar-text-muted: var(--n-500); /* ~4.9:1 */
-  --sidebar-text-strong: var(--n-900);
-  --sidebar-hover: rgb(28 26 23 / 0.05);
-  --sidebar-active: var(--n-200);
-  --sidebar-track: var(--n-300);
+  /* Sidebar — a full-height deep navy side nav. Active item = a lighter navy tile. */
+  --sidebar-bg: #0b1631;
+  --sidebar-border: #1c2a4d;
+  --sidebar-text: #c9d1e3;
+  --sidebar-text-muted: #7c87a3;
+  --sidebar-text-strong: #ffffff;
+  --sidebar-hover: rgb(255 255 255 / 0.05);
+  --sidebar-active: #16264d;
+  --sidebar-track: #2a3a63;
   --sidebar-focus-ring: inset 0 0 0 2px var(--accent);
+
+  /* Avatar tints — five soft pastels, picked per person so each customer keeps one colour.
+     Text on each is a deep shade of the same hue (all ≥ 7:1). */
+  --avatar-1-bg: #f9d9c8; --avatar-1-fg: #7a3417; /* peach */
+  --avatar-2-bg: #d9e6d3; --avatar-2-fg: #2f4a26; /* sage */
+  --avatar-3-bg: #f6e6b4; --avatar-3-fg: #5c4508; /* butter */
+  --avatar-4-bg: #e2dcf0; --avatar-4-fg: #43356b; /* lilac */
+  --avatar-5-bg: #d4e5ea; --avatar-5-fg: #23495a; /* mist blue */
 
   /* Inverse surfaces (toasts, tooltips). */
   --inverse: var(--n-900);
@@ -128,10 +144,10 @@
   --inverse-text-muted: rgb(255 255 255 / 0.6);
 
   /* Elevation: tight contact shadow + soft diffuse shadow. */
-  --elev-xs: 0 1px 1px rgb(28 26 23 / 0.05);
-  --elev-sm: 0 1px 2px rgb(28 26 23 / 0.06), 0 2px 6px -2px rgb(28 26 23 / 0.07);
-  --elev-md: 0 2px 4px rgb(28 26 23 / 0.05), 0 12px 28px -8px rgb(28 26 23 / 0.14);
-  --elev-lg: 0 4px 8px rgb(28 26 23 / 0.05), 0 28px 56px -12px rgb(28 26 23 / 0.24);
+  --elev-xs: 0 1px 1px rgb(15 42 74 / 0.04);
+  --elev-sm: 0 1px 2px rgb(15 42 74 / 0.05), 0 2px 6px -2px rgb(15 42 74 / 0.06);
+  --elev-md: 0 2px 4px rgb(15 42 74 / 0.05), 0 12px 28px -8px rgb(15 42 74 / 0.14);
+  --elev-lg: 0 4px 8px rgb(15 42 74 / 0.05), 0 28px 56px -12px rgb(15 42 74 / 0.24);
 
   /* Focus ring with offset — never removed. */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
@@ -146,61 +162,68 @@
   color-scheme: dark;
 
   --bg: var(--n-950);
-  --surface: #1c1a17;
-  --surface-sunken: #181714;
-  --surface-raised: #23211d;
-  --surface-hover: #23211d;
-  --surface-active: #2b2824;
+  --surface: #111c2a;
+  --surface-sunken: #0e1824;
+  --surface-raised: #162333;
+  --surface-hover: #162333;
+  --surface-active: #1d2c3f;
   --overlay: rgb(0 0 0 / 0.55);
 
-  --text-primary: #efece7; /* ~15:1 on surface */
-  --text-secondary: #bcb5ab; /* ~9:1  */
-  --text-tertiary: #968f85; /* ~5.5:1 */
-  --text-disabled: #645e56;
+  --text-primary: #e8eef5; /* ~15:1 on surface */
+  --text-secondary: #aebbc9; /* ~9:1  */
+  --text-tertiary: #8494a6; /* ~5.6:1 */
+  --text-disabled: #566578;
   --text-on-accent: var(--n-0);
   --text-on-danger: var(--n-0);
 
-  --border: #2e2b26;
-  --border-strong: #3a3630;
-  --border-subtle: #25231f;
+  --border: #1f2d3e;
+  --border-strong: #2a3b50;
+  --border-subtle: #182536;
 
-  --icon: #968f85;
-  --icon-muted: #645e56;
+  --icon: #8494a6;
+  --icon-muted: #566578;
 
-  --accent: var(--orange-600);
-  --accent-hover: var(--orange-500);
-  --accent-pressed: var(--orange-700);
-  --accent-subtle: #2b1a0f;
-  --accent-subtle-border: #4a2a14;
-  --accent-text: var(--orange-400);
+  /* Navy disappears on a navy-black canvas, so dark mode lifts the accent to harbour blue. */
+  --accent: #3b6ea3;
+  --accent-hover: #4a7db2;
+  --accent-pressed: var(--navy-500);
+  --accent-subtle: #13243a;
+  --accent-subtle-border: #22395a;
+  --accent-text: #8db4dc; /* ~7:1 on surface */
 
-  --success: #2fb35f;
-  --success-text: #6fd492;
-  --success-subtle: #12261a;
-  --success-border: #1d3d29;
-  --warning: #e8a530;
-  --warning-text: #f0bf62;
-  --warning-subtle: #2a2110;
-  --warning-border: #43341a;
-  --warning-on: var(--amber-950);
-  --warning-badge: var(--amber-400);
+  --success: #34b77a;
+  --success-text: #74d3a4;
+  --success-subtle: #10261d;
+  --success-border: #1b3d2e;
+  --warning: #f07a45;
+  --warning-text: #f6a37d;
+  --warning-subtle: #2c1810;
+  --warning-border: #4a2616;
+  --warning-on: var(--buoy-950);
+  --warning-badge: #f07a45;
   --danger: #e5484d;
   --danger-text: #ff8a8a;
   --danger-subtle: #2c1416;
   --danger-border: #4a1f22;
 
-  --sidebar-bg: #161513;
-  --sidebar-border: #25231f;
-  --sidebar-text: #bcb5ab;
-  --sidebar-text-muted: #968f85;
-  --sidebar-text-strong: #efece7;
+  --sidebar-bg: #111c2a;
+  --sidebar-border: #1f2d3e;
+  --sidebar-text: #c3cfdc;
+  --sidebar-text-muted: #8494a6;
+  --sidebar-text-strong: #e8eef5;
   --sidebar-hover: rgb(255 255 255 / 0.05);
-  --sidebar-active: #2b2824;
-  --sidebar-track: #3a3630;
+  --sidebar-active: #1d2c3f;
+  --sidebar-track: #2a3b50;
 
-  --inverse: #efece7;
+  --avatar-1-bg: #3a2519; --avatar-1-fg: #f3c3a8;
+  --avatar-2-bg: #23301f; --avatar-2-fg: #c3d9b8;
+  --avatar-3-bg: #352c12; --avatar-3-fg: #ecd58f;
+  --avatar-4-bg: #2a2538; --avatar-4-fg: #cfc5ea;
+  --avatar-5-bg: #1c2d33; --avatar-5-fg: #b5d3dc;
+
+  --inverse: #e8eef5;
   --inverse-text: var(--n-900);
-  --inverse-text-muted: rgb(28 26 23 / 0.65);
+  --inverse-text-muted: rgb(15 42 74 / 0.65);
 
   --elev-xs: 0 1px 1px rgb(0 0 0 / 0.3);
   --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px -2px rgb(0 0 0 / 0.35);
@@ -224,6 +247,7 @@
 }
 @theme inline {
   /* Typeface */
+  /* One typeface everywhere, the logo tile included. */
   --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Colours */
@@ -354,7 +378,7 @@
   /* Radius — nested elements step down (sheet 20 › card 14 › control 10 › chip 6). */
   --radius-chip: 6px;
   --radius-control: 10px;
-  --radius-card: 14px;
+  --radius-card: 0px;
   --radius-sheet: 20px;
   /* shadcn's radius names, on the same scale. */
   --radius-xs: 4px;

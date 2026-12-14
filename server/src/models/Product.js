@@ -10,6 +10,7 @@ const productSchema = new Schema(
     description: String,
     price: { type: Number, required: true }, // major units (naira)
     stock: { type: Number, default: null }, // null = not tracked
+    leadTimeDays: { type: Number, min: 0 }, // made to order: days to make it
     category: String,
     imageUrl: String,
     active: { type: Boolean, default: true },

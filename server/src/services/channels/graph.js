@@ -5,7 +5,7 @@ export async function graphRequest(url, { method = 'GET', token, body } = {}) {
   const res = await fetch(url, {
     method,
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -15,6 +15,8 @@ export async function graphRequest(url, { method = 'GET', token, body } = {}) {
     const msg = data?.error?.message || `Graph API ${res.status}`;
     const err = new Error(msg);
     err.code = data?.error?.code;
+    err.subcode = data?.error?.error_subcode;
+    err.userMessage = data?.error?.error_user_msg;
     err.status = res.status;
     throw err;
   }

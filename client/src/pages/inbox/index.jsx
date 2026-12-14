@@ -1,27 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { MessagesSquare } from 'lucide-react';
+import { MessagesSquare } from '@/lib/icons';
 import { useFetch } from '../../lib/hooks';
 import { EmptyState } from '../../components/ui';
 import ConversationList from './ConversationList';
 import Thread from './Thread';
-import SimulatorModal from './SimulatorModal';
 import ShortcutsModal from './ShortcutsModal';
 import { isTypingTarget } from './helpers';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 
 const VIEW_PAGE_TITLES = { '': 'Inbox', human: 'Needs you', ai: 'AI handling', closed: 'Closed' };
 
+// In the "All" tab the list is grouped: Needs you, then the AI's chats, then closed ones.
+const GROUP_ORDER = { human: 0, ai: 1, closed: 2 };
 const time = (d) => (d ? new Date(d).getTime() : 0);
-function sortConversations(list, sort) {
-  const newest = (a, b) => time(b.lastMessageAt) - time(a.lastMessageAt);
-  const sorted = [...list];
-  if (sort === 'oldest') sorted.sort((a, b) => -newest(a, b));
-  else if (sort === 'unread') sorted.sort((a, b) => (b.unread > 0) - (a.unread > 0) || newest(a, b));
-  else if (sort === 'human') sorted.sort((a, b) => (b.mode === 'human') - (a.mode === 'human') || newest(a, b));
-  else sorted.sort(newest);
-  return sorted;
-}
+const newestFirst = (a, b) => time(b.lastMessageAt) - time(a.lastMessageAt);
 
 function useDebounced(value, ms = 200) {
   const [v, setV] = useState(value);
@@ -35,54 +28,64 @@ function useDebounced(value, ms = 200) {
 export default function Inbox() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const mode = params.get('mode') || '';
-  const [channel, setChannel] = useState('');
-  const [q, setQ] = useState('');
+  // Search: typed in the list's box, or arriving as /inbox?q=… from the Dashboard.
+  const urlQ = params.get('q');
+  const [q, setQ] = useState(urlQ || '');
+  useEffect(() => {
+    setQ(urlQ || '');
+  }, [urlQ]);
   const query = useDebounced(q.trim());
-  const [sort, setSort] = useState('newest');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [simOpen, setSimOpen] = useState(false);
+  const clearQ = () => {
+    setQ('');
+    if (params.has('q')) {
+      const next = new URLSearchParams(params);
+      next.delete('q');
+      setParams(next, { replace: true });
+    }
+  };
+  const [channel, setChannel] = useState('');
   const [helpOpen, setHelpOpen] = useState(false);
-  const searchRef = useRef(null);
 
   const qs = new URLSearchParams({ ...(mode && { mode }), ...(channel && { channel }), ...(query && { q: query }) }).toString();
   const list = useFetch(`/conversations${qs ? `?${qs}` : ''}`, { interval: 4000 });
   const business = useFetch('/business', { interval: 30000 });
-  const unpaid = useFetch('/orders?status=pending_payment', { interval: 10000 });
+  const allOrders = useFetch('/orders', { interval: 30000 });
   const agentName = business.data?.agent?.displayName || 'AI';
   const agentOn = Boolean(business.data?.agent?.enabled);
 
-  // Latest unpaid payment link per conversation, for the row label line.
-  const unpaidByConv = useMemo(() => {
-    const map = {};
-    for (const o of unpaid.data || []) {
+  // Conversations whose most recent order is paid — they get a "Paid" tag in the list.
+  const paidByConv = useMemo(() => {
+    const latest = {};
+    for (const o of allOrders.data || []) {
       const cid = typeof o.conversation === 'object' ? o.conversation?._id : o.conversation;
-      if (cid && (!map[cid] || new Date(o.createdAt) > new Date(map[cid].createdAt))) map[cid] = o;
+      if (cid && (!latest[cid] || new Date(o.createdAt) > new Date(latest[cid].createdAt))) latest[cid] = o;
     }
+    const map = {};
+    for (const [cid, o] of Object.entries(latest)) if (o.status === 'paid' || o.status === 'fulfilled') map[cid] = true;
     return map;
-  }, [unpaid.data]);
+  }, [allOrders.data]);
 
-  // In the "All" view the list is shown in sections (Needs you, AI handling, Closed), so order the
-  // items the same way: J/K then move through conversations in the order you see them.
+  // The list in the order it's shown (grouped in "All"); J/K follow the same order.
   const items = useMemo(() => {
     if (!list.data) return null;
-    const sorted = sortConversations(list.data, sort);
+    const sorted = [...list.data].sort(newestFirst);
     if (mode) return sorted;
-    const rank = { human: 0, ai: 1, closed: 2 };
-    return sorted.map((c, i) => [c, i]).sort((a, b) => (rank[a[0].mode] ?? 1) - (rank[b[0].mode] ?? 1) || a[1] - b[1]).map(([c]) => c);
-  }, [list.data, sort, mode]);
+    return sorted.sort((a, b) => (GROUP_ORDER[a.mode] ?? 3) - (GROUP_ORDER[b.mode] ?? 3) || newestFirst(a, b));
+  }, [list.data, mode]);
 
-  // Tab title: the current view, prefixed with how many chats are waiting for a person.
+  // Tab title and the "Needs you" tab count: how many chats are waiting for a person.
   const waiting = useFetch('/conversations?mode=human', { interval: 15000 }).data?.length || 0;
   useDocumentTitle(VIEW_PAGE_TITLES[mode] || 'Inbox', waiting);
 
-  // Keep the current view (?mode=) when moving between list and thread.
+  // Keep the current tab (?mode=) when moving between list and thread.
   const viewSearch = mode ? `?mode=${mode}` : '';
+  const setMode = (m) => navigate(`/inbox${id ? `/${id}` : ''}${m ? `?mode=${m}` : ''}`);
 
   // Page-level shortcuts: J/K move through the list, / searches, ? shows help.
   const latest = useRef({});
-  latest.current = { items: items || [], id, viewSearch, modalOpen: simOpen || helpOpen };
+  latest.current = { items: items || [], id, viewSearch, modalOpen: helpOpen };
   useEffect(() => {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
@@ -92,9 +95,12 @@ export default function Inbox() {
         e.preventDefault();
         setHelpOpen(true);
       } else if (e.key === '/') {
-        e.preventDefault();
-        setSearchOpen(true);
-        setTimeout(() => searchRef.current?.focus(), 0);
+        const box = document.getElementById('global-search');
+        if (box) {
+          e.preventDefault();
+          box.focus();
+          box.select();
+        }
       } else if ((e.key === 'j' || e.key === 'k') && items.length) {
         e.preventDefault();
         const idx = items.findIndex((c) => c._id === current);
@@ -112,29 +118,24 @@ export default function Inbox() {
         className={id ? 'hidden md:flex' : 'flex'}
         list={list}
         items={items}
-        unpaidByConv={unpaidByConv}
-        sort={sort}
-        setSort={setSort}
-        searchOpen={searchOpen}
-        setSearchOpen={setSearchOpen}
+        paidByConv={paidByConv}
         mode={mode}
+        onMode={setMode}
+        waiting={waiting}
         selectedId={id}
         viewSearch={viewSearch}
         q={q}
-        setQ={setQ}
-        searchRef={searchRef}
+        onQ={setQ}
+        clearQ={clearQ}
         channel={channel}
-        setChannel={setChannel}
+        onChannel={setChannel}
         agentName={agentName}
-        agentOn={agentOn}
-        onTest={() => setSimOpen(true)}
-        onShortcuts={() => setHelpOpen(true)}
       />
 
       {id ? (
-        <Thread key={id} id={id} initialUnread={items?.find((c) => c._id === id)?.unread || 0} onChange={list.reload} backTo={`/inbox${viewSearch}`} agentName={agentName} agentOn={agentOn} shortcutsPaused={simOpen || helpOpen} />
+        <Thread key={id} id={id} initialUnread={items?.find((c) => c._id === id)?.unread || 0} onChange={list.reload} backTo={`/inbox${viewSearch}`} agentName={agentName} agentOn={agentOn} shortcutsPaused={helpOpen} />
       ) : (
-        <div className="hidden flex-1 place-items-center bg-surface md:grid">
+        <div className="hidden flex-1 place-items-center bg-bg md:grid">
           <EmptyState
             icon={MessagesSquare}
             title="Pick a conversation"
@@ -147,7 +148,6 @@ export default function Inbox() {
         </div>
       )}
 
-      {simOpen && <SimulatorModal onClose={() => setSimOpen(false)} onSent={list.reload} viewSearch={viewSearch} />}
       {helpOpen && <ShortcutsModal onClose={() => setHelpOpen(false)} />}
     </div>
   );

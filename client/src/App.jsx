@@ -1,26 +1,21 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SignedIn, SignedOut, SignIn, useClerk, useUser } from '@clerk/clerk-react';
+import { ChartColumn, ChevronDown, FlaskConical, Keyboard, LogOut, Package, RotateCw, Users, WifiOff } from '@/lib/icons';
+// The side nav uses Lucide (matching the Maritime design); the rest of the app uses Hugeicons
+// from '@/lib/icons'. The "Lu" prefix keeps the two sets apart in this file.
 import {
-  ChartColumn,
-  ChevronsUpDown,
-  CircleCheck,
-  CreditCard,
-  Ellipsis,
-  FlaskConical,
-  Hand,
-  Inbox as InboxIcon,
-  Keyboard,
-  LogOut,
-  MessagesSquare,
-  Package,
-  PanelLeft,
-  Receipt,
-  RotateCw,
-  Settings as SettingsIcon,
-  Sparkles,
-  Users,
-  WifiOff,
+  CircleHelp as LuHelp,
+  Ellipsis as LuEllipsis,
+  Inbox as LuInbox,
+  Layers as LuLayers,
+  LayoutDashboard as LuDashboard,
+  Package as LuPackage,
+  PanelLeft as LuPanelLeft,
+  Settings as LuSettings,
+  ShoppingBag as LuShoppingBag,
+  Truck as LuTruck,
+  Users as LuUsers,
 } from 'lucide-react';
 import { ChannelLogo } from './components/ChannelBadge';
 import { Button, Menu, Skeleton, initials } from './components/ui';
@@ -52,39 +47,48 @@ import {
 import { cn } from '@/lib/utils';
 import PagePlaceholder from './components/PagePlaceholder';
 import ShortcutsModal from './pages/inbox/ShortcutsModal';
-import { planLabel } from './lib/plans';
-import { CLERK_ENABLED, DEMO, businessStore, useApi } from './lib/api';
+import { planById, planLabel } from './lib/plans';
+import { API_URL, CLERK_ENABLED, DEMO, businessStore, useApi, useLiveStream } from './lib/api';
 import { useFetch } from './lib/hooks';
-import { toast } from './components/Toast';
+import { isLowStock } from './lib/stock';
 import Onboarding from './pages/Onboarding';
+import Logo from './components/Logo';
+import { AppSidebar, URGENT_PILL, useSearchShortcut } from './components/AppSidebar';
 
 // Loaded on demand so the first download stays small. Settings only loads when opened.
+const Home = lazy(() => import('./pages/home/index.jsx'));
 const Inbox = lazy(() => import('./pages/inbox/index.jsx'));
+const Orders = lazy(() => import('./pages/orders/index.jsx'));
+const Customers = lazy(() => import('./pages/customers/index.jsx'));
+const Products = lazy(() => import('./pages/products/index.jsx'));
+const Delivery = lazy(() => import('./pages/delivery/index.jsx'));
 const Settings = lazy(() => import('./pages/settings/index.jsx'));
+const Brief = lazy(() => import('./pages/brief/index.jsx'));
 
 /** Shown for the moment a lazily-loaded page takes to arrive. */
 function PageFallback() {
-  return <div className="flex-1 bg-surface" role="status" aria-label="Loading" />;
+  return <div className="flex-1" role="status" aria-label="Loading" />;
 }
 
 // Pages still being redesigned show a calm placeholder instead of a blank screen.
 const PLACEHOLDERS = [
-  { path: '/brief', title: 'Money Brief', icon: ChartColumn, hint: 'Your daily summary of sales, unpaid links and busy hours is coming back soon.' },
-  { path: '/orders', title: 'Orders', icon: Receipt, hint: 'Payment links still work from any chat. You can see each customer’s orders in the Inbox.' },
-  { path: '/customers', title: 'Customers', icon: Users, hint: 'Customer details are still saved and shown next to every chat in the Inbox.' },
-  { path: '/products', title: 'Products', icon: Package, hint: 'Your products are unchanged, and the AI keeps selling them while this page is rebuilt.' },
+  { path: '/stock', title: 'Stock', icon: LuLayers, hint: 'Track what’s running low across your products. Coming soon.' },
+  { path: '/help', title: 'Help', icon: LuHelp, hint: 'Guides and support are coming soon.' },
 ];
 
-// Mobile bottom tab bar: three primary destinations plus "More".
+
+// Phone bottom tab bar: three primary destinations plus "More".
 const TABS = [
-  { to: '/inbox', label: 'Inbox', icon: MessagesSquare },
-  { to: '/orders', label: 'Orders', icon: Receipt },
-  { to: '/customers', label: 'Customers', icon: Users },
+  { to: '/home', label: 'Dashboard', icon: LuDashboard },
+  { to: '/inbox', label: 'Inbox', icon: LuInbox },
+  { to: '/orders', label: 'Orders', icon: LuShoppingBag },
 ];
 const MORE = [
   { to: '/brief', label: 'Money Brief', icon: ChartColumn },
+  { to: '/customers', label: 'Customers', icon: Users },
   { to: '/products', label: 'Products', icon: Package },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/delivery', label: 'Delivery zones', icon: LuTruck },
+  { to: '/settings', label: 'Settings', icon: LuSettings },
 ];
 
 const storage = {
@@ -103,55 +107,237 @@ const storage = {
     }
   },
 };
-// The icon rail is the default; the sidebar only starts expanded if you chose that before.
-const sidebarCollapsed = () => storage.get('closer.sidebar') !== 'expanded';
-
-/** Brand mark. */
-function Logo({ className = 'size-8 text-meta' }) {
-  return (
-    <div aria-hidden="true" className={cn('grid shrink-0 place-items-center rounded-lg bg-accent font-semibold text-on-accent', className)}>
-      C
-    </div>
-  );
-}
+// The side nav starts expanded unless you collapsed it to the icon rail before.
+const sidebarCollapsed = () => storage.get('closer.sidebar') === 'collapsed';
 
 function FullScreen({ children }) {
   return <div className="grid h-full place-items-center bg-bg p-6">{children}</div>;
 }
 
-/** Mirrors the real layout so nothing jumps when the app finishes loading. */
+/** Mirrors the real layout (white side nav, fog canvas) so nothing jumps when the app finishes loading. */
 function AppSkeleton() {
+  const collapsed = sidebarCollapsed();
   return (
-    <div className="flex h-full bg-sidebar" role="status" aria-label="Loading Closer">
-      <div className={cn('hidden shrink-0 md:block', sidebarCollapsed() ? 'w-14' : 'w-64')} />
-      <div className="w-full shrink-0 space-y-1 border-r border-border bg-surface px-2 py-16 md:mt-2 md:w-80 md:rounded-tl-2xl md:border-t md:border-l">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex gap-3 px-3 py-3">
-            <Skeleton className="size-8 rounded-full" />
-            <div className="flex-1 space-y-2 pt-1">
-              <Skeleton className="h-3 w-2/5" />
-              <Skeleton className="h-3 w-4/5" />
+    <div className="flex h-full bg-bg" role="status" aria-label="Loading Closer">
+      <aside className={cn('hidden shrink-0 border-r border-sidebar-border bg-sidebar md:flex md:flex-col', collapsed ? 'w-14' : 'w-64')}>
+        <div className={cn('flex items-center gap-2 px-3 pt-4 pb-5', collapsed && 'flex-col px-2')}>
+          <Skeleton className="size-8 shrink-0 rounded-control" />
+          {!collapsed && <div className="min-w-0 flex-1 space-y-1"><Skeleton className="h-4 w-16" /><Skeleton className="h-3 w-28" /></div>}
+          <Skeleton className="size-8 shrink-0 rounded-md" />
+        </div>
+        <nav className={cn('min-h-0 flex-1 space-y-4 overflow-hidden px-3', collapsed && 'px-2')}>
+          <div>
+            {!collapsed && <Skeleton className="mb-2 h-3 w-12" />}
+            <div className={cn('space-y-1', collapsed && 'space-y-2')}>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className={cn('flex h-9 items-center gap-3 rounded-md px-2', collapsed && 'justify-center px-0')}>
+                  <Skeleton className="size-[18px] shrink-0 rounded-sm" />
+                  {!collapsed && <Skeleton className={cn('h-3.5', i === 1 ? 'w-20' : i === 5 ? 'w-28' : 'w-16')} />}
+                  {!collapsed && (i === 1 || i === 2) && <Skeleton className="ml-auto h-5 w-7 rounded-full" />}
+                </div>
+              ))}
             </div>
           </div>
-        ))}
+          <div className={cn(!collapsed && 'border-t border-sidebar-border pt-3')}>
+            {!collapsed && <Skeleton className="mb-2 h-3 w-16" />}
+            <div className={cn('space-y-2', collapsed && 'space-y-3 pt-3')}>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className={cn('flex h-8 items-center gap-3 px-2', collapsed && 'justify-center px-0')}>
+                  <Skeleton className={cn('size-5 shrink-0', collapsed ? 'rounded-md' : 'rounded-sm')} />
+                  {!collapsed && <Skeleton className="h-3.5 w-20" />}
+                  {!collapsed && <Skeleton className="ml-auto size-2 rounded-full" />}
+                </div>
+              ))}
+            </div>
+          </div>
+        </nav>
+        <div className={cn('flex items-center gap-2 border-t border-sidebar-border p-3', collapsed && 'flex-col p-2')}>
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          {!collapsed && <div className="min-w-0 flex-1 space-y-1"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3 w-24" /></div>}
+          <Skeleton className="size-8 shrink-0 rounded-md" />
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        <div className="page-wrap px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+          <header className="flex flex-wrap items-center justify-between gap-4 pb-6">
+            <div className="space-y-2"><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-72 max-w-full" /></div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-10 w-64 max-w-full rounded-xs" />
+              <Skeleton className="h-10 w-32 rounded-xs" />
+              <Skeleton className="h-10 w-36 rounded-xs" />
+            </div>
+          </header>
+
+          <section aria-label="Loading dashboard metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="relative rounded-card border border-border bg-surface p-5 shadow-xs">
+                <Skeleton className="absolute top-5 right-5 size-[18px] rounded-sm" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="mt-3 h-8 w-32" />
+                <div className="mt-3 flex items-center gap-2"><Skeleton className="h-5 w-12 rounded-full" /><Skeleton className="h-3.5 w-28" /></div>
+              </div>
+            ))}
+          </section>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <section aria-label="Loading revenue chart" className="rounded-card border border-border bg-surface p-5 shadow-xs lg:col-span-2">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <Skeleton className="h-5 w-32" />
+                <div className="flex gap-4"><Skeleton className="h-4 w-12" /><Skeleton className="h-4 w-32" /></div>
+              </div>
+              <div className="relative h-64 pl-12 pb-7 pt-2">
+                {[0, 1, 2, 3].map((i) => <div key={i} className="absolute inset-x-12 border-t border-border-subtle" style={{ top: `${12 + i * 22}%` }} />)}
+                <div className="absolute inset-y-2 left-0 flex flex-col justify-between pb-7"><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /></div>
+                <div className="relative flex h-full items-end justify-around gap-2 px-2 pb-1">
+                  {[48, 66, 38, 79, 54, 88, 62].map((height, i) => (
+                    <div key={i} className="flex h-full w-full max-w-12 items-end justify-center">
+                      <div className="flex w-6 flex-col justify-end overflow-hidden rounded-t-sm" style={{ height: `${height}%` }}>
+                        <Skeleton className="h-1/3 w-full rounded-none" />
+                        <Skeleton className="h-2/3 w-full rounded-none bg-surface-active" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="absolute inset-x-12 bottom-0 flex justify-between"><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /></div>
+              </div>
+            </section>
+            <section aria-label="Loading items needing attention" className="rounded-card border border-border bg-surface p-5 shadow-xs">
+              <div className="mb-4 flex items-center justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-4 w-20" /></div>
+              <div className="space-y-1">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex gap-3 rounded-control p-3">
+                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                    <div className="min-w-0 flex-1 space-y-2 pt-0.5"><div className="flex justify-between gap-3"><Skeleton className="h-3.5 w-24" /><Skeleton className="h-3 w-12" /></div><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-3/4" /></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <section aria-label="Loading recent orders" className="mt-4 rounded-card border border-border bg-surface p-5 shadow-xs">
+            <div className="mb-4 flex items-center justify-between"><Skeleton className="h-5 w-28" /><Skeleton className="h-4 w-16" /></div>
+            <div className="-mx-5 overflow-hidden">
+              <div className="grid grid-cols-[1.1fr_1fr_1.6fr_1fr_1fr_.8fr] gap-3 border-y border-border bg-surface-sunken px-5 py-3">
+                {[20, 22, 18, 24, 16, 14].map((width, i) => <Skeleton key={i} className="h-3.5" style={{ width: `${width * 4}px` }} />)}
+              </div>
+              <div className="divide-y divide-border-subtle">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="grid grid-cols-[1.1fr_1fr_1.6fr_1fr_1fr_.8fr] items-center gap-3 px-5 py-3.5">
+                    <Skeleton className="h-3.5 w-24" /><div className="flex items-center gap-2"><Skeleton className="size-7 rounded-full" /><Skeleton className="h-3.5 w-20" /></div><Skeleton className="h-3.5 w-32 max-w-full" /><Skeleton className="h-3.5 w-16" /><Skeleton className="h-6 w-24 rounded-full" /><Skeleton className="ml-auto h-3.5 w-16" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-      <div className="hidden flex-1 bg-surface md:mt-2 md:block md:border-t" />
     </div>
+  );
+}
+
+const RETRY_SECONDS = 5;
+
+/**
+ * Shown when the first request fails. If the server didn't answer at all, it quietly retries every
+ * few seconds, so starting the backend is enough: the app loads on its own. On a developer's
+ * machine it also says how to start the server.
+ */
+function ServerError({ error, unreachable, onRetry }) {
+  const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(RETRY_SECONDS);
+  const [details, setDetails] = useState(false);
+
+  const retry = async () => {
+    setBusy(true);
+    await onRetry(); // on success, Shell swaps this card out; on failure we stay and count down again
+    setBusy(false);
+    setLeft(RETRY_SECONDS);
+  };
+
+  useEffect(() => {
+    if (!unreachable || busy) return undefined;
+    if (left <= 0) {
+      retry();
+      return undefined;
+    }
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, busy, unreachable]);
+
+  const title = unreachable ? "Closer's server isn't responding" : "Closer couldn't load your account";
+  const body = unreachable
+    ? "We couldn't connect to the server. It may be starting up or offline. We'll keep trying."
+    : 'The server answered with an error. Try again, and if it keeps happening, contact support.';
+
+  return (
+    <FullScreen>
+      <div className="w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-sm">
+        <div className="mb-5 grid size-11 place-items-center rounded-xl bg-warning-subtle text-warning-text">
+          <WifiOff size={20} aria-hidden="true" />
+        </div>
+        <h1 className="text-body-lg font-semibold text-primary">{title}</h1>
+        <p className="mt-1.5 text-body text-secondary">{body}</p>
+
+        {/* Only on a developer's machine: how to bring the backend up. */}
+        {import.meta.env.DEV && unreachable && (
+          <div className="mt-5 rounded-control border border-border bg-surface-sunken p-4 text-meta text-secondary">
+            <p className="font-medium text-primary">Running Closer locally?</p>
+            <p className="mt-1">
+              Start the backend from the <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">server</code> folder with{' '}
+              <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">npm run dev</code>. The app is trying{' '}
+              <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption break-all">{API_URL}</code>.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button variant="primary" icon={RotateCw} loading={busy} onClick={retry}>
+            {busy ? 'Connecting…' : 'Try again'}
+          </Button>
+          {unreachable && !busy && (
+            <span className="text-meta text-tertiary" aria-live="polite">
+              Trying again in {left}s…
+            </span>
+          )}
+        </div>
+
+        <div className="mt-6 border-t border-border-subtle pt-4">
+          <button
+            type="button"
+            onClick={() => setDetails((d) => !d)}
+            aria-expanded={details}
+            className="focus-ring inline-flex items-center gap-1 rounded-xs text-caption font-medium text-tertiary transition-colors hover:text-primary"
+          >
+            Technical details
+            <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform', details && 'rotate-180')} />
+          </button>
+          {details && <p className="mt-2 font-mono text-caption break-all text-tertiary">{error}</p>}
+        </div>
+      </div>
+    </FullScreen>
   );
 }
 
 function Shell() {
   const api = useApi();
+  useLiveStream();
+  const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, businesses: [] });
+  // ?onboarding shows the setup flow even when a business exists (e.g. to preview it in demo mode).
+  const [forceOnboarding, setForceOnboarding] = useState(() => new URLSearchParams(window.location.search).has('onboarding'));
 
-  const load = async () => {
-    setState((s) => ({ ...s, loading: true, error: undefined }));
+  // quiet: retry from the error card without swapping the screen to the loading skeleton.
+  const load = async ({ quiet = false } = {}) => {
+    if (!quiet) setState((s) => ({ ...s, loading: true, error: undefined }));
     try {
       const me = await api('/me');
       if (me.businesses.length && !me.businesses.some((b) => b._id === businessStore.get())) businessStore.set(me.businesses[0]._id);
       setState({ loading: false, businesses: me.businesses, me });
     } catch (e) {
-      setState({ loading: false, businesses: [], error: e.message });
+      // No HTTP status = the request never got an answer (server down, wrong address, offline).
+      setState({ loading: false, businesses: [], error: e.message, unreachable: !e.status });
     }
   };
   useEffect(() => {
@@ -160,57 +346,27 @@ function Shell() {
   }, []);
 
   if (state.loading) return <AppSkeleton />;
-  if (state.error)
-    return (
-      <FullScreen>
-        <div className="card w-full max-w-sm p-6 text-center">
-          <div className="mx-auto mb-4 grid size-12 place-items-center rounded-xl border border-border bg-surface text-icon shadow-xs">
-            <WifiOff size={22} aria-hidden="true" />
-          </div>
-          <h1 className="text-body-lg font-semibold">Can't reach Closer's server</h1>
-          <p className="mt-1 text-body text-secondary">Check that the backend is running, then try again. You can also explore with sample data.</p>
-          <p className="mt-2 text-meta text-tertiary">{state.error}</p>
-          <div className="mt-6 flex justify-center gap-2">
-            <Button icon={RotateCw} onClick={load}>
-              Try again
-            </Button>
-            <a className="btn-primary" href="/?demo">
-              Open demo
-            </a>
-          </div>
-        </div>
-      </FullScreen>
-    );
-  if (!state.businesses.length) return <Onboarding onCreated={load} />;
+  if (state.error) return <ServerError error={state.error} unreachable={state.unreachable} onRetry={() => load({ quiet: true })} />;
+  if (!state.businesses.length || forceOnboarding) {
+    const done = () => {
+      setForceOnboarding(false);
+      navigate('/inbox', { replace: true });
+      load();
+    };
+    return <Onboarding onCreated={done} />;
+  }
 
   const current = state.businesses.find((b) => b._id === businessStore.get()) || state.businesses[0];
 
   return <Layout current={current} businesses={state.businesses} me={state.me} />;
 }
 
-// Shown behind Settings when it's opened straight from a link or bookmark.
-const DEFAULT_PAGE = { pathname: '/inbox', search: '', hash: '', state: null, key: 'default' };
-
 function Layout({ current, businesses, me }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [open, setOpen] = useState(() => !sidebarCollapsed());
-
-  // Settings is a modal: while the URL is /settings/…, keep rendering the page you came
-  // from underneath it. <Routes location> also makes useLocation/useSearchParams inside
-  // that page see its own URL, so e.g. the Inbox keeps its ?mode= view.
-  const inSettings = location.pathname.startsWith('/settings');
-  const lastPage = useRef(DEFAULT_PAGE);
-  if (!inSettings) lastPage.current = location;
-  const page = inSettings ? lastPage.current : location;
-
-  const closeSettings = () => {
-    // Opened from inside the app: go Back, so the history has no extra entry.
-    // Opened from a link/bookmark: there's nothing to go back to, so replace with the Inbox.
-    if (lastPage.current.key !== 'default') navigate(-1);
-    else navigate(`${DEFAULT_PAGE.pathname}`, { replace: true });
-  };
+  useSearchShortcut();
+  const page = location;
 
   // Inside a chat on a phone, the chat gets the whole screen (no tab bar).
   const inThread = /^\/inbox\/[^/]+/.test(page.pathname);
@@ -221,426 +377,32 @@ function Layout({ current, businesses, me }) {
   };
 
   return (
-    <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0 bg-sidebar">
-      <AppSidebar current={current} businesses={businesses} me={me} onShortcuts={() => setShortcutsOpen(true)} />
-      {/* The "bend": on wider screens the content is a panel resting on the warm frame,
-          with a large rounded top-left corner, a hairline edge and a soft shadow. */}
-      <main
-        className={cn(
-          'flex min-w-0 flex-1 flex-col bg-surface',
-          'md:mt-2 md:overflow-hidden md:rounded-tl-2xl md:border-t md:border-l md:border-border md:shadow-sm',
-          !inThread && 'pb-tabbar md:pb-0'
-        )}
-      >
+    <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0 bg-bg">
+      <AppSidebar current={current} businesses={businesses} me={me} pathname={page.pathname} onShortcuts={() => setShortcutsOpen(true)} />
+      <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg', !inThread && 'pb-tabbar md:pb-0')}>
         <Suspense fallback={<PageFallback />}>
           <Routes location={page}>
-            <Route path="/" element={<Navigate to="/inbox" replace />} />
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/home" element={<Home />} />
+            <Route path="/brief" element={<Brief />} />
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/inbox/:id" element={<Inbox />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/customers" element={<Customers />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/delivery" element={<Delivery />} />
+            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/:section" element={<Settings />} />
             {PLACEHOLDERS.map((p) => (
               <Route key={p.path} path={p.path} element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />} />
             ))}
-            <Route path="*" element={<Navigate to="/inbox" replace />} />
+            <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
         </Suspense>
       </main>
       {!inThread && <MobileTabBar />}
-      {inSettings && (
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings/:section" element={<Settings onClose={closeSettings} />} />
-          </Routes>
-        </Suspense>
-      )}
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
     </SidebarProvider>
-  );
-}
-
-/* ───────────────────────────── Sidebar ───────────────────────────── */
-
-const INBOX_VIEWS = [
-  { mode: '', label: 'All', icon: InboxIcon },
-  { mode: 'human', label: 'Needs you', icon: Hand, urgent: true },
-  { mode: 'ai', label: 'AI handling', icon: Sparkles },
-  { mode: 'closed', label: 'Closed', icon: CircleCheck },
-];
-
-function AppSidebar({ current, businesses, me, onShortcuts }) {
-  const api = useApi();
-  const location = useLocation();
-
-  const conversations = useFetch('/conversations', { interval: 10000 });
-  const pendingOrders = useFetch('/orders?status=pending_payment', { interval: 10000 });
-  const business = useFetch('/business', { interval: 30000 });
-
-  const counts = { '': 0, human: 0, ai: 0, closed: 0 };
-  for (const c of conversations.data || []) {
-    counts[''] += 1;
-    counts[c.mode] = (counts[c.mode] || 0) + 1;
-  }
-  const agent = business.data?.agent;
-  const channels = business.data?.channels;
-
-  const toggleAgent = async () => {
-    if (!agent) return;
-    const next = { ...agent, enabled: !agent.enabled };
-    business.setData({ ...business.data, agent: next });
-    try {
-      await api('/business', { method: 'PATCH', body: { agent: next } });
-    } catch (e) {
-      business.setData({ ...business.data, agent });
-      toast.error(`Couldn't ${next.enabled ? 'resume' : 'pause'} ${agent.displayName || 'the AI agent'}. ${e.message}`);
-    }
-  };
-
-  const params = new URLSearchParams(location.search);
-  const onInbox = location.pathname.startsWith('/inbox');
-  const isActive = (to) => location.pathname === to || location.pathname.startsWith(`${to}/`);
-
-  return (
-    // No border: the sidebar and the frame around the content panel are one warm surface.
-    <Sidebar collapsible="icon" aria-label="Main navigation" className="group-data-[side=left]:border-r-0">
-      <SidebarHeader>
-        <BusinessSwitcher current={current} businesses={businesses} />
-        <SidebarMenu>
-          <AgentRow agent={agent} onToggle={toggleAgent} />
-        </SidebarMenu>
-      </SidebarHeader>
-
-      <SidebarContent>
-        <NavGroup label="Inbox" first>
-          {INBOX_VIEWS.map((v) => (
-            <NavItem
-              key={v.label}
-              to={v.mode ? `/inbox?mode=${v.mode}` : '/inbox'}
-              icon={v.icon}
-              label={v.label}
-              count={counts[v.mode]}
-              urgent={v.urgent}
-              active={onInbox && (params.get('mode') || '') === v.mode}
-            />
-          ))}
-        </NavGroup>
-
-        <NavGroup label="Sell">
-          <NavItem to="/orders" icon={Receipt} label="Orders" count={pendingOrders.data?.length} countLabel="awaiting payment" active={isActive('/orders')} />
-          <NavItem to="/products" icon={Package} label="Products" active={isActive('/products')} />
-          <NavItem to="/customers" icon={Users} label="Customers" active={isActive('/customers')} />
-        </NavGroup>
-
-        <NavGroup label="Insights">
-          <NavItem to="/brief" icon={ChartColumn} label="Money Brief" active={isActive('/brief')} />
-        </NavGroup>
-
-        <NavGroup label="Channels">
-          <ChannelRow channel="whatsapp" label="WhatsApp" on={channels?.whatsapp?.enabled && channels?.whatsapp?.hasToken} />
-          <ChannelRow channel="instagram" label="Instagram" on={channels?.instagram?.enabled && channels?.instagram?.hasToken} />
-        </NavGroup>
-
-        {/* Settings is navigation, so it lives with the nav — pushed to the bottom, no divider. */}
-        <SidebarGroup className="mt-auto">
-          <SidebarMenu>
-            <NavItem to="/settings" icon={SettingsIcon} label="Settings" active={isActive('/settings')} />
-          </SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-
-      {/* The footer holds only the signed-in person. Spacing separates it; no border. */}
-      <SidebarFooter>
-        <SidebarMenu>
-          {CLERK_ENABLED ? (
-            <ClerkAccount me={me} current={current} plan={business.data?.plan} onShortcuts={onShortcuts} />
-          ) : (
-            <AccountMenu name={me?.user?.name || 'You'} email={me?.user?.email} role={roleOf(me, current)} plan={business.data?.plan} onShortcuts={onShortcuts} />
-          )}
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
-  );
-}
-
-function NavGroup({ label, children, first = false }) {
-  return (
-    <SidebarGroup>
-      {/* Rail mode: labels fade away, so a short divider separates the groups instead. */}
-      {!first && <div aria-hidden="true" className="mx-auto mb-2 hidden h-px w-6 bg-border-strong group-data-[collapsible=icon]:block" />}
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
-      <SidebarMenu>{children}</SidebarMenu>
-    </SidebarGroup>
-  );
-}
-
-// Active item = a white tile with a soft shadow, in both rail and expanded mode.
-const ACTIVE_TILE = 'data-[active=true]:bg-surface data-[active=true]:text-sidebar-strong data-[active=true]:shadow-sm data-[active=true]:hover:bg-surface';
-const COUNT_BADGE = 'grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-caption leading-none font-semibold text-on-accent tabular-nums';
-
-function NavItem({ to, icon: Icon, label, count, urgent, countLabel, active }) {
-  const showUrgent = urgent && count > 0;
-  const tipText = count > 0 ? `${label} · ${count}${countLabel ? ` ${countLabel}` : ''}` : label;
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={tipText} className={ACTIVE_TILE}>
-        <Link to={to} aria-label={tipText} aria-current={active ? 'page' : undefined}>
-          <Icon strokeWidth={active ? 2.25 : 2} aria-hidden="true" />
-          <span>{label}</span>
-        </Link>
-      </SidebarMenuButton>
-      {count > 0 &&
-        (showUrgent ? (
-          <SidebarMenuBadge className="top-2! bg-transparent px-0">
-            <span className={COUNT_BADGE}>{count}</span>
-          </SidebarMenuBadge>
-        ) : (
-          <SidebarMenuBadge className="text-sidebar-muted">{count}</SidebarMenuBadge>
-        ))}
-      {/* Rail mode hides the count column, so urgent counts sit on the icon's corner instead. */}
-      {showUrgent && (
-        <span aria-hidden="true" className={cn(COUNT_BADGE, 'pointer-events-none absolute -top-1 -right-1 hidden ring-2 ring-sidebar group-data-[collapsible=icon]:grid')}>
-          {count > 9 ? '9+' : count}
-        </span>
-      )}
-    </SidebarMenuItem>
-  );
-}
-
-function BusinessSwitcher({ current, businesses }) {
-  const multi = businesses.length > 1;
-  const content = (
-    <>
-      <Logo />
-      <span className="min-w-0 flex-1 truncate text-body font-semibold text-sidebar-strong">{current.name}</span>
-      {multi && <ChevronsUpDown className="ml-auto text-sidebar-muted" aria-hidden="true" />}
-    </>
-  );
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem className="flex items-center gap-1">
-        <div className="min-w-0 flex-1">
-        {multi ? (
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" aria-label={`Business: ${current.name}. Switch business`} className="data-[state=open]:bg-sidebar-accent">
-                {content}
-              </SidebarMenuButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="bottom" className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg border-border">
-              <DropdownMenuLabel className="text-caption font-medium text-tertiary">Businesses</DropdownMenuLabel>
-              {businesses.map((b) => (
-                <DropdownMenuItem
-                  key={b._id}
-                  onSelect={() => {
-                    if (b._id === current._id) return;
-                    businessStore.set(b._id);
-                    window.location.reload();
-                  }}
-                  className="gap-2 focus:bg-surface-active"
-                >
-                  <Logo className="size-6 text-caption" />
-                  <span className="flex-1 truncate">{b.name}</span>
-                  {b._id === current._id && <CircleCheck className="text-primary!" aria-hidden="true" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <SidebarMenuButton size="lg" asChild className="hover:bg-transparent active:bg-transparent">
-            <div>{content}</div>
-          </SidebarMenuButton>
-        )}
-        </div>
-        <CollapseToggle />
-      </SidebarMenuItem>
-      {/* Collapsed rail: the toggle can't sit beside the logo, so it gets its own icon row. */}
-      <ExpandItem />
-    </SidebarMenu>
-  );
-}
-
-function AgentRow({ agent, onToggle }) {
-  const on = Boolean(agent?.enabled);
-  const name = agent?.displayName || 'AI agent';
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        onClick={onToggle}
-        disabled={!agent}
-        role="switch"
-        aria-checked={on}
-        aria-label={`${name} is ${on ? 'replying to customers' : 'paused'}. ${on ? 'Pause' : 'Resume'}.`}
-        tooltip={`${name} · ${on ? 'On' : 'Paused'}`}
-        className={cn('disabled:cursor-wait', on ? 'text-sidebar-strong' : 'text-sidebar-muted')}
-      >
-        <Sparkles aria-hidden="true" className={on ? 'text-sidebar-strong' : ''} />
-        <span className="flex-1 truncate">
-          {name} <span className="text-sidebar-muted">· {agent ? (on ? 'On' : 'Paused') : '…'}</span>
-        </span>
-        {/* Visual-only switch (the whole row is the switch); matches shadcn's Switch. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full shadow-xs transition-colors group-data-[collapsible=icon]:hidden',
-            on ? 'bg-accent' : 'bg-input'
-          )}
-        >
-          <span className={cn('size-4 rounded-full bg-background transition-transform', on ? 'translate-x-[calc(100%-2px)]' : 'translate-x-px')} />
-        </span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-function ChannelRow({ channel, label, on }) {
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={`${label} · ${on ? 'Connected' : 'Off'}`}>
-        <Link to="/settings" aria-label={`${label}: ${on ? 'connected' : 'not connected'}`}>
-          <ChannelLogo channel={channel} size={16} className={cn('shrink-0', !on && 'opacity-40 grayscale')} />
-          <span className="flex-1 truncate">{label}</span>
-          {!on && <span className="text-caption font-medium text-sidebar-muted">Off</span>}
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-/** Small icon button beside the business name (expanded sidebar only). */
-function CollapseToggle() {
-  const { toggleSidebar } = useSidebar();
-  return (
-    <button
-      type="button"
-      onClick={toggleSidebar}
-      aria-label="Collapse sidebar"
-      aria-expanded={true}
-      title="Collapse sidebar (Ctrl+B)"
-      className="tap focus-ring grid size-7 shrink-0 place-items-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-strong group-data-[collapsible=icon]:hidden"
-    >
-      <PanelLeft size={16} aria-hidden="true" />
-    </button>
-  );
-}
-
-/** In the collapsed rail: an icon row under the logo that expands the sidebar again. */
-function ExpandItem() {
-  const { toggleSidebar } = useSidebar();
-  return (
-    <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
-      <SidebarMenuButton onClick={toggleSidebar} aria-label="Expand sidebar" aria-expanded={false} tooltip="Expand sidebar · Ctrl+B" className="text-sidebar-muted">
-        <PanelLeft aria-hidden="true" />
-        <span>Expand</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-/* ── Account ──────────────────────────────────────────────────────── */
-
-const ROLE_LABELS = { owner: 'Owner', admin: 'Admin', agent: 'Agent', member: 'Member' };
-
-/** The server doesn't store roles yet: the business owner is "Owner", anyone else is a "Member". */
-function roleOf(me, business) {
-  if (me?.user?.role) return me.user.role;
-  if (me?.userId && business?.ownerId) return business.ownerId === me.userId ? 'owner' : 'member';
-  return null;
-}
-
-/** Signed-in (Clerk) version: real name, email and sign out. */
-function ClerkAccount({ me, current, plan, onShortcuts }) {
-  const { user } = useUser();
-  const { signOut } = useClerk();
-  return (
-    <AccountMenu
-      name={user?.fullName || user?.primaryEmailAddress?.emailAddress || 'You'}
-      email={user?.primaryEmailAddress?.emailAddress}
-      role={roleOf(me, current)}
-      plan={plan}
-      onShortcuts={onShortcuts}
-      onSignOut={() => signOut({ redirectUrl: '/' })}
-    />
-  );
-}
-
-/** People are round (businesses are square — see Logo). Same 32px box as the logo so the column lines up. */
-function PersonAvatar({ name }) {
-  return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-active text-caption font-semibold text-sidebar-strong" aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
-}
-
-const MENU_ITEM = 'tap h-8 text-body focus:bg-surface-active';
-
-function AccountMenu({ name, email, role, plan, onShortcuts, onSignOut }) {
-  const navigate = useNavigate();
-  const { isMobile } = useSidebar();
-  const badge = planLabel(plan);
-  // The role only says something once there's a team: owners see their email instead.
-  const sub = role && role !== 'owner' ? ROLE_LABELS[role] : email;
-
-  return (
-    <SidebarMenuItem>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuButton size="lg" aria-label={`Account: ${name}${role ? `, ${ROLE_LABELS[role]}` : ''}`} className="data-[state=open]:bg-sidebar-accent">
-            <PersonAvatar name={name} />
-            <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-meta font-medium text-sidebar-strong">{name}</span>
-              {sub && <span className="truncate text-caption text-sidebar-muted">{sub}</span>}
-            </span>
-            <ChevronsUpDown className="ml-auto text-sidebar-muted" aria-hidden="true" />
-          </SidebarMenuButton>
-        </DropdownMenuTrigger>
-
-        {/* Opens beside the sidebar (shadcn's NavUser pattern), starting with who is signed in. */}
-        <DropdownMenuContent side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={8} className="w-64 rounded-lg border-border">
-          <DropdownMenuLabel className="p-0 font-normal">
-            <div className="flex items-center gap-2 px-1 py-1.5">
-              <PersonAvatar name={name} />
-              <div className="grid min-w-0 flex-1 leading-tight">
-                <span className="truncate text-meta font-semibold text-primary">{name}</span>
-                {email && <span className="truncate text-caption text-tertiary">{email}</span>}
-              </div>
-              {badge && (
-                <Badge variant="secondary" className="shrink-0">
-                  {badge}
-                </Badge>
-              )}
-            </div>
-            {role && role !== 'owner' && <p className="px-1 pb-1 text-caption text-tertiary">{ROLE_LABELS[role]}</p>}
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator className="bg-border" />
-          <DropdownMenuGroup>
-            <DropdownMenuItem className={MENU_ITEM} onSelect={() => navigate('/settings/team')}>
-              <Users aria-hidden="true" /> Team
-            </DropdownMenuItem>
-            <DropdownMenuItem className={MENU_ITEM} onSelect={() => navigate('/settings/billing')}>
-              <CreditCard aria-hidden="true" /> Billing
-            </DropdownMenuItem>
-            <DropdownMenuItem className={MENU_ITEM} onSelect={onShortcuts}>
-              <Keyboard aria-hidden="true" /> Keyboard shortcuts
-            </DropdownMenuItem>
-            {DEMO && (
-              <DropdownMenuItem className={MENU_ITEM} onSelect={() => window.location.assign('/?demo=off')}>
-                <FlaskConical aria-hidden="true" /> Exit demo
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-          {onSignOut && (
-            <>
-              <DropdownMenuSeparator className="bg-border" />
-              <DropdownMenuItem className={MENU_ITEM} onSelect={onSignOut}>
-                <LogOut aria-hidden="true" /> Sign out
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </SidebarMenuItem>
   );
 }
 
@@ -648,7 +410,7 @@ function AccountMenu({ name, email, role, plan, onShortcuts, onSignOut }) {
 
 const TAB = 'focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-md text-caption font-medium transition-colors duration-(--dur-fast)';
 
-/** Translucent bottom tab bar for phones (the sidebar is hidden below md). */
+/** Translucent bottom tab bar for phones (the side nav is hidden below md). */
 function MobileTabBar() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -663,10 +425,8 @@ function MobileTabBar() {
           return (
             <Link key={to} to={to} aria-current={active ? 'page' : undefined} className={cn(TAB, active ? 'text-primary' : 'text-tertiary hover:text-primary')}>
               <span className="relative">
-                <Icon size={22} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-                {to === '/inbox' && waiting > 0 && (
-                  <span className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-caption leading-none font-semibold text-on-accent">{waiting}</span>
-                )}
+                <Icon size={22} strokeWidth={active ? 2 : 1.6} aria-hidden="true" />
+                {to === '/inbox' && waiting > 0 && <span className={cn(URGENT_PILL, 'absolute -top-1 -right-2 h-4 min-w-4 px-1')}>{waiting}</span>}
               </span>
               {label}
               {to === '/inbox' && waiting > 0 && <span className="sr-only">, {waiting} waiting for you</span>}
@@ -678,7 +438,7 @@ function MobileTabBar() {
           className="flex flex-1"
           trigger={(props) => (
             <button {...props} type="button" className={cn(TAB, moreActive ? 'text-primary' : 'text-tertiary hover:text-primary')}>
-              <Ellipsis size={22} strokeWidth={moreActive ? 2.25 : 1.75} aria-hidden="true" />
+              <LuEllipsis size={22} strokeWidth={moreActive ? 2 : 1.6} aria-hidden="true" />
               More
             </button>
           )}
@@ -700,8 +460,8 @@ export default function App() {
         <FullScreen>
           <div className="flex flex-col items-center text-center">
             <Logo className="mb-4 size-10 text-body-lg" />
-            <h1 className="text-heading font-semibold tracking-tight">Closer</h1>
-            <p className="mt-1 mb-8 text-body text-tertiary">Your AI sales agent for WhatsApp and Instagram</p>
+            <h1 className="text-heading font-bold tracking-tight">Closer</h1>
+            <p className="mt-1 mb-8 text-body text-tertiary">Your AI sales agent for WhatsApp, Instagram and TikTok</p>
             <SignIn routing="hash" />
           </div>
         </FullScreen>

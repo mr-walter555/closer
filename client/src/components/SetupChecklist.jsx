@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Circle, CircleCheck, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Circle, CircleCheck, X } from '@/lib/icons';
 import { useFetch } from '../lib/hooks';
 import { businessStore } from '../lib/api';
 
@@ -30,7 +30,7 @@ export default function SetupChecklist({ hasConversations }) {
     { label: 'Connect WhatsApp or Instagram', done: (b.channels?.whatsapp?.enabled && b.channels?.whatsapp?.hasToken) || (b.channels?.instagram?.enabled && b.channels?.instagram?.hasToken), to: '/settings/channels' },
     { label: 'Add the products you sell', done: products.data.some((p) => p.active), to: '/products' },
     { label: 'Write the rules your AI follows', done: Boolean(b.agent?.instructions?.trim()), to: '/settings/agent' },
-    { label: 'Connect Paystack for payments', done: Boolean(b.paystack?.hasKey), to: '/settings/payments' },
+    { label: 'Add payment details', done: Boolean(b.bankTransfer?.accountNumber || b.paystack?.hasKey), to: '/settings/payments' },
     { label: 'Receive your first message', done: hasConversations, to: '/settings/channels' },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -47,7 +47,7 @@ export default function SetupChecklist({ hasConversations }) {
   };
 
   return (
-    <section aria-label="Setup progress" className="m-2 rounded-xl border border-border bg-surface-raised p-3 shadow-sm">
+    <section aria-label="Setup progress" className="m-2 border border-border bg-surface-raised p-3 shadow-sm">
       <div className="flex items-center gap-2">
         <h2 className="text-body font-semibold">Get set up</h2>
         <span className="text-meta tabular-nums text-secondary">

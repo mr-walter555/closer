@@ -1,12 +1,14 @@
 import { Conversation, Customer, Message } from '../models/index.js';
 import { addSystemNote } from './messaging.js';
+import { publishEvent } from './events.js';
 import { scheduleAgentReply } from './agentQueue.js';
+import { transcribeAudioDataUrl } from './transcribe.js';
 
 /**
  * Store one inbound customer message and, if the conversation is in AI mode, queue a reply.
  * `business` is a Business document. Returns { message, conversation, customer, duplicate }.
  */
-export async function handleInbound({ business, channel, externalUserId, name, text, type = 'text', externalId, timestamp, mediaUrl, meta }) {
+export async function handleInbound({ business, channel, externalUserId, name, text, type = 'text', externalId, timestamp, mediaUrl, meta, threadId }) {
   if (externalId) {
     const dup = await Message.findOne({ business: business._id, externalId });
     if (dup) return { duplicate: true, message: dup };
@@ -26,13 +28,28 @@ export async function handleInbound({ business, channel, externalUserId, name, t
     await customer.save();
   }
 
+  // Voice notes: turn the saved audio into text when transcription is configured, so the AI (and the team) can read it.
+  let bodyText = text;
+  let messageMeta = meta;
+  if (type === 'audio' && mediaUrl && !meta?.transcript) {
+    try {
+      const transcript = await transcribeAudioDataUrl(mediaUrl);
+      if (transcript) {
+        bodyText = `🎤 ${transcript}`;
+        messageMeta = { ...(meta || {}), transcript };
+      }
+    } catch (err) {
+      console.warn('[transcribe]', err.message);
+    }
+  }
+
   const at = timestamp || new Date();
-  const preview = (text || `[${type}]`).slice(0, 140);
+  const preview = (bodyText || `[${type}]`).slice(0, 140);
   const conversation = await Conversation.findOneAndUpdate(
     { business: business._id, customer: customer._id, channel },
     {
       $setOnInsert: { business: business._id, customer: customer._id, channel },
-      $set: { lastMessageAt: at, lastInboundAt: at, lastMessagePreview: preview },
+      $set: { lastMessageAt: at, lastInboundAt: at, lastMessagePreview: preview, ...(threadId ? { externalThreadId: threadId } : {}) },
       $inc: { unread: 1 },
     },
     { upsert: true, new: true }
@@ -49,16 +66,16 @@ export async function handleInbound({ business, channel, externalUserId, name, t
     direction: 'inbound',
     sender: 'customer',
     type,
-    text,
+    text: bodyText,
     mediaUrl,
     externalId,
     status: 'received',
-    meta,
+    meta: messageMeta,
   });
 
   // Keyword-based handoff before the AI even sees the message.
   const keywords = business.agent?.handoffKeywords || [];
-  const hit = conversation.mode === 'ai' && keywords.find((k) => k && new RegExp(`\\b${escapeRegex(k)}\\b`, 'i').test(text || ''));
+  const hit = conversation.mode === 'ai' && keywords.find((k) => k && new RegExp(`\\b${escapeRegex(k)}\\b`, 'i').test(bodyText || ''));
   if (hit) {
     conversation.mode = 'human';
     conversation.handoffReason = `Customer mentioned "${hit}"`;
@@ -69,11 +86,14 @@ export async function handleInbound({ business, channel, externalUserId, name, t
   if (conversation.mode === 'ai' && business.agent?.enabled !== false) {
     scheduleAgentReply(conversation._id);
   }
+  publishEvent(business._id, { type: 'conversation', id: String(conversation._id) });
 
   return { message, conversation, customer, duplicate: false };
 }
 
-/** A message the business sent from the native app (Instagram echo). Treat as a human reply and pause the AI. */
+const NATIVE_APP = { instagram: 'the Instagram app', messenger: 'Facebook or Messenger', tiktok: 'the TikTok app' };
+
+/** A message the business sent from the native app (Instagram / Messenger echo). Treat as a human reply and pause the AI. */
 export async function handleEcho({ business, channel, externalUserId, text, externalId, timestamp }) {
   if (externalId && (await Message.exists({ business: business._id, externalId }))) return null; // our own send
   const customer = await Customer.findOne({ business: business._id, [`identities.${channel}`]: externalUserId });
@@ -94,9 +114,10 @@ export async function handleEcho({ business, channel, externalUserId, text, exte
   conversation.lastMessagePreview = (text || '').slice(0, 140);
   if (conversation.mode === 'ai') {
     conversation.mode = 'human';
-    conversation.handoffReason = 'A team member replied from the Instagram app';
+    conversation.handoffReason = `A team member replied from ${NATIVE_APP[channel] || 'the app'}`;
   }
   await conversation.save();
+  publishEvent(business._id, { type: 'conversation', id: String(conversation._id) });
   return conversation;
 }
 

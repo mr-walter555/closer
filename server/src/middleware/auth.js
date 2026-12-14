@@ -1,4 +1,4 @@
-import { clerkMiddleware, getAuth } from '@clerk/express';
+import { clerkClient, clerkMiddleware, getAuth } from '@clerk/express';
 import { config } from '../config.js';
 import { Business } from '../models/index.js';
 import { HttpError } from '../utils/http.js';
@@ -20,6 +20,23 @@ export function requireUser(req, _res, next) {
   if (!userId) return next(new HttpError(401, 'Sign in required'));
   req.userId = userId;
   next();
+}
+
+/**
+ * Name and email for the signed-in user, from Clerk. In local dev without Clerk it returns
+ * DEV_AUTH_NAME / DEV_AUTH_EMAIL (or placeholders). Never throws: the profile is nice-to-have.
+ */
+export async function getUserProfile(userId) {
+  if (devUser) return { name: process.env.DEV_AUTH_NAME || 'Dev user', email: process.env.DEV_AUTH_EMAIL || '' };
+  try {
+    const u = await clerkClient.users.getUser(userId);
+    const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || u.username || '';
+    const email = u.primaryEmailAddress?.emailAddress || u.emailAddresses?.[0]?.emailAddress || '';
+    return { name, email };
+  } catch (err) {
+    console.error('Clerk profile lookup failed:', err.message);
+    return { name: '', email: '' };
+  }
 }
 
 /**

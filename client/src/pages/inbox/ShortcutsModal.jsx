@@ -7,6 +7,7 @@ const SHORTCUTS = [
   ['T', 'Take over / hand back to AI'],
   ['E', 'Close conversation'],
   ['/', 'Search'],
+  ['Ctrl K', 'Search chats from anywhere'],
   ['Esc', 'Leave text box or close menu'],
   ['?', 'Show shortcuts'],
 ];

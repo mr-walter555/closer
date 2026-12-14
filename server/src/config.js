@@ -10,24 +10,70 @@ export const config = {
   clientOrigin: env.CLIENT_ORIGIN || 'http://localhost:5173',
   publicUrl: env.PUBLIC_URL || 'http://localhost:4000',
 
-  anthropic: {
-    apiKey: env.ANTHROPIC_API_KEY,
-    model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-    briefModel: env.ANTHROPIC_BRIEF_MODEL || env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-  },
+  // AI provider. DeepSeek speaks the Anthropic Messages API, so the same SDK and tools work.
+  // AI_PROVIDER wins; otherwise DeepSeek is picked when DEEPSEEK_API_KEY is set, else Anthropic.
+  ai: (() => {
+    const provider =
+      env.AI_PROVIDER === 'anthropic' || env.AI_PROVIDER === 'deepseek' ? env.AI_PROVIDER : env.DEEPSEEK_API_KEY ? 'deepseek' : 'anthropic';
+    if (provider === 'deepseek') {
+      return {
+        provider,
+        apiKey: env.DEEPSEEK_API_KEY,
+        baseURL: env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/anthropic',
+        model: env.DEEPSEEK_MODEL || 'deepseek-flash',
+        briefModel: env.DEEPSEEK_BRIEF_MODEL || env.DEEPSEEK_MODEL || 'deepseek-flash',
+      };
+    }
+    return {
+      provider,
+      apiKey: env.ANTHROPIC_API_KEY,
+      baseURL: env.ANTHROPIC_BASE_URL || undefined,
+      model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+      briefModel: env.ANTHROPIC_BRIEF_MODEL || env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+    };
+  })(),
 
   meta: {
     // One Meta app serves every business; per-business tokens live in the DB.
+    appId: env.META_APP_ID,
     appSecret: env.META_APP_SECRET,
     verifyToken: env.META_VERIFY_TOKEN || 'closer-verify-token',
-    graphVersion: env.META_GRAPH_VERSION || 'v23.0',
+    graphVersion: env.META_GRAPH_VERSION || 'v27.0',
+    // Facebook Login for Business configuration ids (App Dashboard → Facebook Login for Business → Configurations)
+    whatsappConfigId: env.META_WHATSAPP_CONFIG_ID, // login variation "Embedded Signup" with WhatsApp products
+    pagesConfigId: env.META_PAGES_CONFIG_ID, // Messenger + Instagram messaging permissions
+  },
+
+  // TikTok Business Messaging API (business-api.tiktok.com/portal/apps). One app serves every business.
+  tiktok: {
+    appId: env.TIKTOK_APP_ID,
+    appSecret: env.TIKTOK_APP_SECRET,
+    apiVersion: env.TIKTOK_API_VERSION || 'v1.3',
   },
 
   // Fallback Paystack key if a business hasn't saved its own.
   paystackSecretKey: env.PAYSTACK_SECRET_KEY,
 
   briefCron: env.BRIEF_CRON || '0 7 * * *',
+  birthdayCron: env.BIRTHDAY_CRON || '0 9 * * *',
+  followUpCron: env.FOLLOW_UP_CRON || '*/15 * * * *',
   timezone: env.TZ_NAME || 'Africa/Lagos',
+
+  // Optional voice-note transcription (OpenAI-compatible /audio/transcriptions endpoint).
+  transcription: {
+    apiKey: env.TRANSCRIPTION_API_KEY || env.OPENAI_API_KEY,
+    baseUrl: (env.TRANSCRIPTION_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''),
+    model: env.TRANSCRIPTION_MODEL || 'whisper-1',
+  },
+
+  // Defaults for WhatsApp template campaigns (override per business in Settings where supported).
+  briefTemplateName: env.BRIEF_TEMPLATE_NAME || 'money_brief',
+  briefTemplateLang: env.BRIEF_TEMPLATE_LANG || 'en_US',
+  birthdayTemplateName: env.BIRTHDAY_TEMPLATE_NAME || 'birthday_greeting',
+  birthdayTemplateLang: env.BIRTHDAY_TEMPLATE_LANG || 'en_US',
+
+  // Optional Redis for multi-instance reply queue + live events (e.g. redis://127.0.0.1:6379).
+  redisUrl: env.REDIS_URL || '',
 
   // Lets you test the whole flow without Meta: POST /api/dev/simulate
   enableSimulator: env.ENABLE_SIMULATOR === 'true' || env.NODE_ENV !== 'production',

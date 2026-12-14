@@ -1,5 +1,6 @@
 import { config } from '../../config.js';
 import { graphRequest } from './graph.js';
+import { MAX_MEDIA_BYTES, fetchMediaAsDataUrl } from '../media.js';
 
 const base = () => `https://graph.facebook.com/${config.meta.graphVersion}`;
 
@@ -19,6 +20,39 @@ export async function sendWhatsAppText({ phoneNumberId, accessToken, to, text })
   return { externalId: data?.messages?.[0]?.id };
 }
 
+/** Send an image by public URL, with an optional caption. */
+export async function sendWhatsAppImage({ phoneNumberId, accessToken, to, imageUrl, caption }) {
+  const data = await graphRequest(`${base()}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    token: accessToken,
+    body: {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to,
+      type: 'image',
+      image: { link: imageUrl, ...(caption ? { caption: String(caption).slice(0, 1024) } : {}) },
+    },
+  });
+  return { externalId: data?.messages?.[0]?.id };
+}
+
+/**
+ * Download an inbound WhatsApp media item (image, voice note…) as a data URL.
+ * Two hops: Graph gives a temporary URL, then the binary needs the bearer token too.
+ */
+export async function downloadWhatsAppMedia({ mediaId, accessToken, maxBytes = MAX_MEDIA_BYTES }) {
+  if (!mediaId || !accessToken) return null;
+  try {
+    const info = await graphRequest(`${base()}/${mediaId}`, { token: accessToken });
+    if (!info?.url) return null;
+    if (info.file_size && info.file_size > maxBytes) return null;
+    const dataUrl = await fetchMediaAsDataUrl(info.url, { headers: { Authorization: `Bearer ${accessToken}` }, maxBytes });
+    return dataUrl ? { dataUrl, mime: info.mime_type } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Send an approved template (needed to re-open a conversation after 24 hours). */
 export async function sendWhatsAppTemplate({ phoneNumberId, accessToken, to, name, language = 'en', components = [] }) {
   const data = await graphRequest(`${base()}/${phoneNumberId}/messages`, {
@@ -27,6 +61,33 @@ export async function sendWhatsAppTemplate({ phoneNumberId, accessToken, to, nam
     body: { messaging_product: 'whatsapp', to, type: 'template', template: { name, language: { code: language }, components } },
   });
   return { externalId: data?.messages?.[0]?.id };
+}
+
+/** The BODY text of a Meta template, e.g. "Hi {{1}}, your order {{2}} is ready." */
+export function templateBody(components = []) {
+  return components.find((c) => String(c?.type).toUpperCase() === 'BODY')?.text || '';
+}
+
+/** How many {{n}} placeholders the BODY text has (Meta numbers them 1..n). */
+export function templateVariableCount(body = '') {
+  const nums = [...String(body).matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  return nums.length ? Math.max(...nums) : 0;
+}
+
+/** Approved message templates for a WhatsApp Business Account, shaped for the inbox picker. */
+export async function listWhatsAppTemplates({ businessAccountId, accessToken }) {
+  if (!businessAccountId || !accessToken) throw new Error('WhatsApp Business Account is not connected');
+  const data = await graphRequest(
+    `${base()}/${businessAccountId}/message_templates?fields=name,status,language,category,components&limit=100`,
+    { token: accessToken }
+  );
+  return (data?.data || [])
+    .filter((t) => t.status === 'APPROVED')
+    .map((t) => {
+      const body = templateBody(t.components);
+      return { name: t.name, language: t.language, category: t.category, body, variables: templateVariableCount(body) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function markWhatsAppRead({ phoneNumberId, accessToken, messageId }) {

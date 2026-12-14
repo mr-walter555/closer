@@ -1,18 +1,23 @@
+// Where data comes from:
+//  - Demo (default): every request is answered by the in-memory demo data in ./mock.js.
+//  - Real server: set VITE_DEMO=false in client/.env. Sign-in uses Clerk when
+//    VITE_CLERK_PUBLISHABLE_KEY is set; otherwise the server's DEV_AUTH_USER_ID is used.
 import { useAuth } from '@clerk/clerk-react';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { mockRequest } from './mock';
+import { startLive } from './live';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-// Demo mode: open the app with ?demo to use fake in-memory data (no backend needed); ?demo=off turns it off.
-export const DEMO = (() => {
-  try {
-    const flag = new URLSearchParams(window.location.search).get('demo');
-    if (flag !== null) localStorage.setItem('closer.demo', flag === 'off' ? '0' : '1');
-    return localStorage.getItem('closer.demo') === '1';
-  } catch {
-    return new URLSearchParams(window.location.search).has('demo');
-  }
-})();
+
+export const DEMO = import.meta.env.VITE_DEMO !== 'false';
+
+// Clear the old saved choice, from when demo mode was remembered between visits.
+try {
+  localStorage.removeItem('closer.demo');
+} catch {
+  /* ignore */
+}
+
 export const CLERK_ENABLED = !DEMO && Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 
 export const businessStore = {
@@ -22,6 +27,7 @@ export const businessStore = {
 
 async function request(path, { method = 'GET', body, token } = {}) {
   if (DEMO) return mockRequest(path, { method, body });
+
   const res = await fetch(`${API_URL}/api${path}`, {
     method,
     headers: {
@@ -40,6 +46,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
   return data;
 }
 
+/** Attaches the Clerk session token to each request. */
 function useClerkApi() {
   const { getToken } = useAuth();
   return useCallback(async (path, opts) => request(path, { ...opts, token: await getToken() }), [getToken]);
@@ -48,5 +55,62 @@ function useDevApi() {
   return useCallback((path, opts) => request(path, opts), []);
 }
 
-/** Returns api(path, { method, body }) with auth + business headers attached. */
+/** Returns api(path, { method, body }): demo data, or the real server (see the top of this file). */
 export const useApi = CLERK_ENABLED ? useClerkApi : useDevApi;
+
+/** Reads an SSE response body and calls onEvent for every `data:` payload. */
+async function readEventStream(res, onEvent) {
+  if (!res.ok || !res.body) throw new Error(`Live updates failed (${res.status})`);
+  onEvent({ type: 'ready' });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut;
+    while ((cut = buffer.indexOf('\n\n')) !== -1) {
+      const block = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      for (const line of block.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        try {
+          onEvent(JSON.parse(line.slice(5).trim()));
+        } catch {
+          /* ignore malformed frames */
+        }
+      }
+    }
+  }
+}
+
+async function openEventStream({ token, signal, onEvent }) {
+  const res = await fetch(`${API_URL}/api/events`, {
+    headers: {
+      Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(businessStore.get() ? { 'X-Business-Id': businessStore.get() } : {}),
+    },
+    signal,
+  });
+  await readEventStream(res, onEvent);
+}
+
+function useDevLive() {
+  useEffect(() => {
+    if (DEMO) return undefined;
+    return startLive((signal, onEvent) => openEventStream({ signal, onEvent }));
+  }, []);
+}
+
+function useClerkLive() {
+  const { getToken } = useAuth();
+  useEffect(() => {
+    if (DEMO) return undefined;
+    return startLive(async (signal, onEvent) => openEventStream({ token: await getToken(), signal, onEvent }));
+  }, [getToken]);
+}
+
+/** Opens the live-update stream for the signed-in business. Call once at the app shell. */
+export const useLiveStream = CLERK_ENABLED ? useClerkLive : useDevLive;

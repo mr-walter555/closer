@@ -12,7 +12,7 @@ export const dev = Router();
 // Pretend a customer sent a message.
 dev.post('/simulate', requireUser, loadBusiness, async (req, res) => {
   const { channel = 'whatsapp', from = '2348000000001', name = 'Test Customer', text } = req.body || {};
-  if (!['whatsapp', 'instagram'].includes(channel)) throw new HttpError(400, 'channel must be whatsapp or instagram');
+  if (!['whatsapp', 'instagram', 'messenger', 'tiktok'].includes(channel)) throw new HttpError(400, 'channel must be whatsapp, instagram, messenger or tiktok');
   if (!text) throw new HttpError(400, 'text is required');
   const business = await Business.findById(req.business._id);
   const result = await handleInbound({ business, channel, externalUserId: String(from), name, text, externalId: `sim_${Date.now()}_${Math.random()}` });

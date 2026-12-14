@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { clerk } from './middleware/auth.js';
 import { errorHandler } from './utils/http.js';
 import { webhooks } from './routes/webhooks.js';
+import { oauth } from './routes/oauth.js';
 import { api } from './routes/api.js';
 import { dev } from './routes/dev.js';
 import './services/agent.js'; // registers the AI runner with the reply queue
@@ -27,6 +28,7 @@ export function createApp() {
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
   app.use('/webhooks', rateLimit({ windowMs: 60_000, limit: 1200 }), webhooks);
+  app.use('/oauth', rateLimit({ windowMs: 60_000, limit: 60 }), oauth);
 
   app.use('/api', cors({ origin: config.clientOrigin.split(','), credentials: true }));
   if (config.enableSimulator) app.use('/api/dev', clerk, dev);

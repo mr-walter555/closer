@@ -1,5 +1,20 @@
 const TYPING_WINDOW = 45000;
 
+export const CHANNEL_NAMES = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger', tiktok: 'TikTok' };
+
+/** Replace {{1}}, {{2}} placeholders in a WhatsApp template body with the values typed so far. */
+export function renderTemplateBody(body = '', params = []) {
+  return String(body).replace(/\{\{\s*(\d+)\s*\}\}/g, (match, n) => params[Number(n) - 1]?.trim() || match);
+}
+
+/** "Ada Okafor" → "Ada O.". Single names, phone numbers and handles are returned unchanged. */
+export function shortName(name = '') {
+  const clean = name.trim();
+  if (!clean || /^[+\d@]/.test(clean)) return clean;
+  const parts = clean.split(/\s+/);
+  return parts.length < 2 ? clean : `${parts[0]} ${parts.at(-1)[0].toUpperCase()}.`;
+}
+
 /** True when a key press should be ignored because the user is typing in a field. */
 export function isTypingTarget(el) {
   if (!el) return false;

@@ -1,4 +1,6 @@
-import { ArrowUpRight, Copy, Sparkles, User } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUpRight, ChevronRight, CircleCheck, Copy, Sparkles, User } from '@/lib/icons';
+import { useApi } from '../../lib/api';
 import { money } from '../../lib/hooks';
 import { Button, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
@@ -15,32 +17,117 @@ function Row({ label, children }) {
   );
 }
 
-export default function OrderModal({ order, agentName, onClose }) {
+export default function OrderModal({ order, agentName, onClose, onChanged, onOpenChat }) {
+  const api = useApi();
+  const [busy, setBusy] = useState(null);
   const currency = order.currency || 'NGN';
   const subtotal = order.subtotal ?? order.items.reduce((s, i) => s + (i.unitPrice || 0) * i.quantity, 0);
   const discount = order.discount || 0;
+  const deliveryFee = order.deliveryFee || 0;
   const byAi = order.createdBy === 'ai';
   const open = order.status === 'pending_payment';
 
-  const copy = () =>
-    navigator.clipboard.writeText(order.paymentUrl).then(
-      () => toast.success('Payment link copied'),
-      () => toast.error("Couldn't copy the link. Your browser blocked clipboard access.")
+  const transfer = order.paymentMethod === 'bank_transfer';
+  const copy = () => {
+    const value = transfer ? order.bankTransfer?.accountNumber : order.paymentUrl;
+    navigator.clipboard.writeText(value || '').then(
+      () => toast.success(transfer ? 'Account number copied' : 'Payment link copied'),
+      () => toast.error("Couldn't copy. Your browser blocked clipboard access.")
     );
+  };
+
+  const updateStatus = async (status) => {
+    setBusy(status);
+    try {
+      await api(`/orders/${order._id}`, { method: 'PATCH', body: { status } });
+      toast.success(status === 'fulfilled' ? 'Order marked as delivered' : 'Order cancelled');
+      onChanged?.();
+      onClose();
+    } catch (e) {
+      toast.error(`Couldn't update the order. ${e.message}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const markPaid = async () => {
+    setBusy('paid');
+    try {
+      await api(`/orders/${order._id}/mark-paid`, { method: 'POST' });
+      toast.success('Payment confirmed');
+      onChanged?.();
+      onClose();
+    } catch (e) {
+      toast.error(`Couldn't confirm payment. ${e.message}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remind = async () => {
+    setBusy('remind');
+    try {
+      await api(`/orders/${order._id}/follow-up`, { method: 'POST' });
+      toast.success('Reminder sent');
+      onChanged?.();
+      onClose();
+    } catch (e) {
+      toast.error(`Couldn't send the reminder. ${e.message}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const canCopy = Boolean(order.paymentUrl || transfer);
+  const canAct = open || order.status === 'paid';
+  const hasFooter = canCopy || canAct || Boolean(onOpenChat);
 
   return (
     <Modal
       title="Order"
       onClose={onClose}
       footer={
-        order.paymentUrl && (
+        hasFooter && (
           <>
-            <Button variant="tertiary" icon={Copy} onClick={copy}>
-              Copy link
-            </Button>
-            <a href={order.paymentUrl} target="_blank" rel="noreferrer" className={open ? 'btn-primary' : 'btn-secondary'}>
-              Open checkout <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenChat && (
+                <Button variant="tertiary" icon={ChevronRight} onClick={onOpenChat}>
+                  Open chat
+                </Button>
+              )}
+              {canCopy && (
+                <Button variant="tertiary" icon={Copy} onClick={copy}>
+                  {transfer ? 'Copy account number' : 'Copy link'}
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {open && (
+                <Button variant="secondary" loading={busy === 'remind'} disabled={Boolean(busy)} onClick={remind}>
+                  Send reminder
+                </Button>
+              )}
+              {open && (
+                <Button variant="tertiary" loading={busy === 'cancelled'} disabled={Boolean(busy)} onClick={() => updateStatus('cancelled')}>
+                  Cancel order
+                </Button>
+              )}
+              {transfer && open && (
+                <Button loading={busy === 'paid'} disabled={Boolean(busy)} onClick={markPaid}>
+                  Mark as paid
+                </Button>
+              )}
+              {!transfer && open && order.paymentUrl && (
+                <a href={order.paymentUrl} target="_blank" rel="noreferrer" className="btn-primary">
+                  Open checkout <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              )}
+              {order.status === 'paid' && (
+                <Button variant="primary" icon={CircleCheck} loading={busy === 'fulfilled'} disabled={Boolean(busy)} onClick={() => updateStatus('fulfilled')}>
+                  Mark delivered
+                </Button>
+              )}
+            </div>
           </>
         )
       }
@@ -48,7 +135,7 @@ export default function OrderModal({ order, agentName, onClose }) {
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
           <div className="text-heading font-semibold tabular-nums">{money(order.total, currency)}</div>
-          <div className="mt-1 font-mono text-caption text-secondary">{order.paymentReference}</div>
+          <div className="mt-1 text-caption text-secondary">{order.paymentReference}</div>
         </div>
         <OrderStatus status={order.status} />
       </div>
@@ -69,14 +156,20 @@ export default function OrderModal({ order, agentName, onClose }) {
       </ul>
 
       <dl className="mt-3 border-b border-border-subtle pb-2">
-        {discount > 0 && (
-          <>
-            <Row label="Subtotal">{money(subtotal, currency)}</Row>
-            <Row label="Discount">−{money(discount, currency)}</Row>
-          </>
-        )}
+        {(discount > 0 || deliveryFee > 0) && <Row label="Subtotal">{money(subtotal, currency)}</Row>}
+        {discount > 0 && <Row label="Discount">−{money(discount, currency)}</Row>}
+        {deliveryFee > 0 && <Row label={`Delivery${order.deliveryZoneName ? ` · ${order.deliveryZoneName}` : ''}`}>{money(deliveryFee, currency)}</Row>}
         <Row label="Total">{money(order.total, currency)}</Row>
       </dl>
+
+      {transfer && order.bankTransfer && (
+        <dl className="mt-3 rounded-control border border-border bg-surface-sunken px-3 py-2">
+          <Row label="Bank">{order.bankTransfer.bankName}</Row>
+          <Row label="Account name">{order.bankTransfer.accountName}</Row>
+          <Row label="Account number">{order.bankTransfer.accountNumber}</Row>
+          <Row label="Payment reference">{order.paymentReference}</Row>
+        </dl>
+      )}
 
       <dl className="mt-2">
         <Row label="Created by">
@@ -86,7 +179,9 @@ export default function OrderModal({ order, agentName, onClose }) {
           </span>
         </Row>
         <Row label="Created">{when(order.createdAt)}</Row>
+        {order.lastFollowUpAt && <Row label="Last reminder">{when(order.lastFollowUpAt)}</Row>}
         {order.paidAt && <Row label="Paid">{when(order.paidAt)}</Row>}
+        {order.fulfilledAt && <Row label="Delivered">{when(order.fulfilledAt)}</Row>}
       </dl>
     </Modal>
   );

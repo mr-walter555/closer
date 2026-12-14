@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from './api';
+import { isLiveConnected, liveTypesForPath, onLiveEvent, onLiveStatus } from './live';
 
 /** Fetch data, optionally re-polling every `interval` ms while the tab is visible. */
 export function useFetch(path, { interval, deps = [] } = {}) {
@@ -7,6 +8,7 @@ export function useFetch(path, { interval, deps = [] } = {}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(Boolean(path));
+  const [live, setLive] = useState(isLiveConnected());
   const alive = useRef(true);
 
   const load = useCallback(async () => {
@@ -25,17 +27,34 @@ export function useFetch(path, { interval, deps = [] } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, path, ...deps]);
 
+  useEffect(() => onLiveStatus(setLive), []);
+
   useEffect(() => {
     alive.current = true;
     setLoading(Boolean(path));
     load();
-    if (!interval) return () => (alive.current = false);
-    const t = setInterval(() => document.visibilityState === 'visible' && load(), interval);
+    const types = liveTypesForPath(path);
+    let debounce;
+    const unsubscribe = types.length
+      ? onLiveEvent((event) => {
+          if (!types.includes(event?.type)) return;
+          clearTimeout(debounce);
+          debounce = setTimeout(load, 120);
+        })
+      : null;
+    // With the live stream up, polling is only a slow safety net; otherwise poll at the asked rate.
+    let t;
+    if (interval) {
+      const gap = live ? Math.max(interval, 30_000) : interval;
+      t = setInterval(() => document.visibilityState === 'visible' && load(), gap);
+    }
     return () => {
       alive.current = false;
+      unsubscribe?.();
+      clearTimeout(debounce);
       clearInterval(t);
     };
-  }, [load, interval, path]);
+  }, [load, interval, path, live]);
 
   return { data, error, loading, reload: load, setData };
 }

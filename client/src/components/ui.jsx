@@ -1,6 +1,6 @@
 import { cloneElement, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, Loader2, X } from '@/lib/icons';
 import ChannelBadge from './ChannelBadge';
 import { cn } from '@/lib/utils';
 import { Button as ShadButton } from '@/components/shadcn/button';
@@ -39,7 +39,7 @@ const BTN_ICON = { sm: 14, md: 16, lg: 18 };
 
 /**
  * variant: primary | secondary | tertiary | danger
- * size:    sm (32) | md (36) | lg (40)
+ * size:    sm (36) | md (40) | lg (44)
  * loading: shows a spinner, disables the button and sets aria-busy
  */
 export function Button({ variant = 'secondary', size = 'md', loading = false, icon: Icon, children, className = '', disabled, ...rest }) {
@@ -167,10 +167,10 @@ export function PageHeader({ title, description, actions, breadcrumbs, headingRe
             ))}
           </nav>
         )}
-        <h1 ref={headingRef} tabIndex={-1} className="text-heading font-semibold tracking-tight outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight outline-none">
           {title}
         </h1>
-        {description && <p className="mt-1 max-w-2xl text-body text-tertiary">{description}</p>}
+        {description && <p className="mt-0.5 max-w-2xl text-meta text-tertiary">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -179,10 +179,12 @@ export function PageHeader({ title, description, actions, breadcrumbs, headingRe
 
 /* ── Avatar ───────────────────────────────────────────────────────── */
 
+// [circle + initials classes, channel badge size]. Badges stay under ~40% of the circle so
+// they sit on its edge without reaching the initials.
 const AVATAR_SIZES = {
-  sm: ['size-8 text-caption', 'xs'],
-  md: ['size-10 text-meta', 'xs'],
-  lg: ['size-14 text-title', 'sm'],
+  sm: ['size-8 text-caption', 'xs'], // 32px circle, 14px badge
+  md: ['size-10 text-meta', 'sm'], // 40px circle, 16px badge
+  lg: ['size-14 text-title', 'md'], // 56px circle, 20px badge
 };
 
 export function initials(name = '') {
@@ -192,18 +194,30 @@ export function initials(name = '') {
   return ((parts[0]?.[0] || '') + (parts.length > 1 ? parts.at(-1)[0] : parts[0]?.[1] || '')).toUpperCase();
 }
 
-/** Initials avatar with an optional channel badge in the corner. */
-// `seed` is accepted for API compatibility; avatars are deliberately one neutral tone.
-// eslint-disable-next-line no-unused-vars
+/** Same person → same tint (1–5), from their id, or their name when there's no id. */
+function avatarTint(key = '') {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return (h % 5) + 1;
+}
+
+/** Pastel initials avatar with an optional channel badge in the corner. */
 export function Avatar({ name, seed, channel, size = 'md' }) {
   const [cls, badge] = AVATAR_SIZES[size] || AVATAR_SIZES.md;
+  const tint = avatarTint(seed || name);
   return (
-    <span className="relative inline-flex shrink-0" aria-hidden="true">
+    // h-fit / w-fit: the wrapper is always exactly the circle, even in a stretched flex row,
+    // so the badge stays on the circle's corner instead of the row's.
+    <span className="relative inline-flex h-fit w-fit shrink-0" aria-hidden="true">
       <ShadAvatar className={cls}>
-        <AvatarFallback className="bg-surface-active font-semibold text-secondary">{initials(name)}</AvatarFallback>
+        <AvatarFallback className="font-semibold" style={{ background: `var(--avatar-${tint}-bg)`, color: `var(--avatar-${tint}-fg)` }}>
+          {initials(name)}
+        </AvatarFallback>
       </ShadAvatar>
       {channel && (
-        <span className="absolute -right-1 -bottom-1">
+        // Sits on the circle's bottom-right edge (half in, half out), clear of the initials.
+        <span className="absolute -right-1 -bottom-1 flex">
+
           <ChannelBadge channel={channel} size={badge} ring />
         </span>
       )}
@@ -331,14 +345,45 @@ export function Modal({ title, onClose, children, footer, width = 'max-w-md' }) 
         showCloseButton={false}
         aria-describedby={undefined}
         onCloseAutoFocus={onAfterClose}
-        className={cn('gap-0 overflow-hidden rounded-xl border-border bg-surface-raised p-0', MODAL_WIDTH[width] || 'sm:max-w-md')}
+        className={cn('gap-0 overflow-hidden rounded-none border-border bg-surface-raised p-0', MODAL_WIDTH[width] || 'sm:max-w-md')}
       >
-        <div className="flex h-14 items-center justify-between gap-4 border-b border-border px-5">
+        <div className="flex h-14 items-center justify-between gap-4 px-5">
           <DialogTitle className="truncate text-body-lg font-semibold">{title}</DialogTitle>
           <CloseButton as={DialogClose} />
         </div>
         <div className="p-5">{children}</div>
-        {footer && <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-sunken px-5 py-4">{footer}</div>}
+        {footer && <div className="flex items-center justify-between gap-2 bg-surface-raised px-5 py-4">{footer}</div>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A multi-step dialog (the channel connect flows): icon + title + subtitle, an optional stepper,
+ * the body and a footer, all on one white surface with no dividers. Same open/close behaviour as Modal.
+ */
+export function FlowModal({ icon, title, subtitle, stepper, onClose, children, footer, width = 'max-w-xl' }) {
+  const { open, onOpenChange, onAfterClose } = useClosable(onClose);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onCloseAutoFocus={onAfterClose}
+        onInteractOutside={(e) => e.preventDefault()} // a stray click shouldn't lose a half-done connection
+        className={cn('max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-card border-border bg-surface p-0', MODAL_WIDTH[width] || 'sm:max-w-xl')}
+      >
+        <div className="flex items-center gap-3 px-6 pt-5 pb-4">
+          {icon}
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="text-body-lg font-semibold text-primary">{title}</DialogTitle>
+            {subtitle && <p className="text-meta text-secondary">{subtitle}</p>}
+          </div>
+          <CloseButton as={DialogClose} />
+        </div>
+        {stepper && <div className="px-6 pb-5">{stepper}</div>}
+        <div className="space-y-4 px-6 pt-1 pb-5">{children}</div>
+        {footer && <div className="flex flex-wrap items-center gap-2.5 px-6 pt-1 pb-5">{footer}</div>}
       </DialogContent>
     </Dialog>
   );

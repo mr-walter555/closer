@@ -2,13 +2,13 @@
 
 One inbox for WhatsApp and Instagram DMs. A Claude-powered agent:
 
-- answers customers using **only your product catalog and business rules**
-- creates **Paystack payment links**, and Paystack confirms payment automatically (webhook, then a verify call)
+- answers customers using **only your product catalog and business rules**, and can send a product's photo when asked (images the customer sends are shown in the inbox and passed to Claude vision)
+- creates **Paystack payment links** (or bank-transfer instructions) that include the matching delivery-zone fee, and Paystack confirms payment automatically (webhook, then a verify call)
 - **remembers each customer** (name, birthday, size, delivery area and so on) and uses it in later chats
-- **hands off to a human** on complaints, refunds, keywords you choose, or when a team member replies
-- writes a **Money Brief** every morning at 7am about yesterday's sales, conversations and follow-ups
+- **hands off to a human** on complaints, refunds, keywords you choose, or when a team member replies. Optional **review mode** drafts every AI reply for the team to send or discard
+- writes a **Money Brief** every morning at 7am about yesterday's sales, conversations and follow-ups, readable in the app (and regenerable on demand)
 
-Stack: React (Vite, Tailwind v4) + Node/Express 5 + MongoDB (Mongoose) + Clerk + Anthropic Claude API.
+Stack: React (Vite, Tailwind v4) + Node/Express 5 + MongoDB (Mongoose) + Clerk + DeepSeek (or Anthropic Claude) via the Anthropic Messages API.
 
 ```
 closer/
@@ -22,10 +22,11 @@ closer/
 2. Server:
    ```bash
    cd server
-   cp .env.example .env      # set ANTHROPIC_API_KEY; keep DEV_AUTH_USER_ID for now
+   cp .env.example .env      # set DEEPSEEK_API_KEY (or ANTHROPIC_API_KEY); keep DEV_AUTH_USER_ID for now
    npm install
    npm run dev
    ```
+   DeepSeek is used automatically when `DEEPSEEK_API_KEY` is set (model `deepseek-flash` by default); set `AI_PROVIDER=anthropic` to force Claude.
 3. Client:
    ```bash
    cd client
@@ -70,21 +71,40 @@ Save the secret key in Settings (or `PAYSTACK_SECRET_KEY`). Set the Paystack web
 All `/api/*` routes need a Clerk session and an `X-Business-Id` header.
 
 - `GET /api/me`, `POST /api/businesses`, `GET|PATCH /api/business`
-- `GET /api/conversations`, `GET /api/conversations/:id`, `POST /api/conversations/:id/messages`, `POST /api/conversations/:id/mode` (`ai` | `human` | `closed`), `POST /api/conversations/:id/payment-link`
+- `GET /api/conversations`, `GET /api/conversations/:id`, `POST /api/conversations/:id/messages`, `POST /api/conversations/:id/mode` (`ai` | `human` | `closed`), `POST /api/conversations/:id/payment-link` (optional `deliveryZoneId`), `POST /api/conversations/:id/template` (approved WhatsApp template)
+- `GET /api/channels/whatsapp/templates` (approved templates from Meta)
+- `POST /api/messages/:id/approve`, `POST /api/messages/:id/discard` (review mode drafts)
 - `GET|PATCH /api/customers/:id`, `GET /api/customers`
-- `GET|POST /api/products`, `PATCH|DELETE /api/products/:id`
-- `GET /api/orders`, `GET /api/briefs`, `POST /api/briefs/generate`
+- `GET|POST /api/products`, `PATCH|DELETE /api/products/:id`, `GET|POST|PATCH|DELETE /api/delivery-zones`
+- `GET /api/orders`, `PATCH /api/orders/:id` (`paid` → `fulfilled`, `pending_payment` → `cancelled`), `POST /api/orders/:id/mark-paid` (bank transfer), `POST /api/orders/:id/follow-up` (send a reminder now)
+- `GET /api/events` (Server-Sent Events stream for live dashboard updates; polled fallback stays on)
+- `GET /api/stats?days=7|14` (live dashboard totals and daily series, independent of cron)
+- `GET /api/briefs`, `POST /api/briefs/generate` (optional `date`), `POST /api/briefs/:id/whatsapp` (send a saved brief to the owner's WhatsApp)
+- `POST /api/campaigns/birthday/run` (owner only; sends today's birthday greetings now)
 - Webhooks: `GET|POST /webhooks/meta`, `POST /webhooks/paystack`
 - Dev only: `POST /api/dev/simulate`, `GET /api/dev/pay/:reference`
 
 ## Notes and next steps
-- The reply queue (debounce plus one reply at a time per conversation) is in memory, so run **one server instance**, or move it to BullMQ/Redis before scaling out.
-- The inbox polls every 3 to 4 seconds. Socket.io would be the upgrade for real-time updates.
-- Access tokens are stored in MongoDB with `select: false`. For production, encrypt them at rest (for example with a KMS or `mongoose-field-encryption`).
-- Ideas: TikTok (Business Messaging API, needs TikTok partner review), WhatsApp templates for follow-ups and birthday messages, sending the Money Brief to the owner's WhatsApp, voice-note transcription, product images in replies.
+- By default the reply queue (debounce plus one reply at a time per conversation) and the live-events bus are in memory, so run **one server instance**. Set `REDIS_URL` to switch both to **BullMQ + Redis** (per-conversation locks for the queue, Redis pub/sub for events) and scale out if needed. If an AI call fails, the conversation is handed to a human with a system note rather than left unanswered.
+- The inbox updates live over Server-Sent Events (`GET /api/events`) and keeps polling as a fallback when the stream is unavailable.
+- Voice notes are transcribed automatically when `TRANSCRIPTION_API_KEY` (any OpenAI-compatible `/audio/transcriptions` endpoint, default Whisper) is set; the transcript is shown in the inbox and passed to the AI. Without a key, the audio still plays in the inbox.
+- Birthday greetings run daily at 09:00 business time (`BIRTHDAY_CRON`) for businesses that switch on `birthdayEnabled` in Settings → AI agent, using an approved WhatsApp template (`birthdayTemplate`, default `birthday_greeting`) once per customer per year. `POST /api/campaigns/birthday/run` triggers it on demand.
+- The daily Money Brief is also sent to the owner's WhatsApp when a number and template are set in Settings → General (`briefTemplateName`, default `money_brief`); `POST /api/briefs/:id/whatsapp` sends a saved brief on demand.
+- Access tokens are stored in MongoDB with `select: false` and encrypted at rest when `TOKEN_ENCRYPTION_KEY` is set.
+- Agent settings that are enforced: max discount, automatic payment links (off = hand off instead), review replies before sending (`requireApproval` drafts each reply for Send/Discard in the inbox), handoff keywords, handoff on upset / asks-for-human / big order (above `handoffOrderOver`, checked server-side), and unpaid-link follow-ups (`followUpsEnabled`, `followUpAfterHours`; one reminder per link while the 24h window is open and the customer hasn't replied, plus a manual "Send reminder" button). Tune the sweep with `FOLLOW_UP_CRON` (default every 15 minutes).
+- Approved WhatsApp templates can be sent from the inbox (`GET /api/channels/whatsapp/templates`, shown when the 24h window has closed and from the composer's Template button). Automated follow-ups use free-form messages, so they only go out while the channel window is open; once it has closed, send a template by hand.
+- Media: outbound product images need a public `https://` `imageUrl` (Meta fetches the link; TikTok image sending isn't supported yet). Inbound images and voice notes are downloaded when small (≤1.5MB) and stored as data URLs, so they stay visible after Meta's CDN links expire; voice notes are transcribed when a transcription key is configured. The two most recent customer images are sent to Claude vision.
+- Ideas: TikTok (Business Messaging API, needs TikTok partner review), bulk product-photo attachments.
 
 ## Tests
 ```bash
 cd server && npm test
+cd client && npm test
 ```
-Unit tests cover webhook parsing, signature checks, messaging-window rules, prompt building, history mapping and timezone maths.
+Server unit tests cover webhook parsing, signature checks, messaging-window rules, prompt building, history mapping, timezone maths, live events, follow-up eligibility, WhatsApp templates, voice-note transcription, birthday helpers, Money Brief WhatsApp params and the reply queue. Integration tests (`api.integration.test.js`) boot the API against an in-memory MongoDB (downloaded by `mongodb-memory-server` on first run) and exercise auth/business scoping, Meta webhooks + dedupe, the SSE stream, order follow-ups, template routes, Money Brief WhatsApp and birthday greetings. Client tests (Vitest) cover inbox helpers and the live-update client.
+
+### Model evals
+```bash
+cd server && npm run eval
+```
+Runs a handful of scripted selling scenarios (price lookup, stock, discount cap, delivery fee, handoff, product photo) against the configured model and checks the tool calls and replies. Skips with a message when no API key is configured. Set `EVAL_MODEL` to try a different model for one run.

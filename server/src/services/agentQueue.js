@@ -1,21 +1,106 @@
+import { config } from '../config.js';
+
 /**
  * Per-conversation queue for AI replies.
  * - Debounces bursts ("hi" / "I want the red one" / "how much") into one reply.
  * - Never runs two replies for the same conversation at the same time.
- * In-memory: fine for a single server process. For several instances, move this to a job queue (e.g. BullMQ + Redis).
+ *
+ * Default driver is in-memory (fine for one server process). Set REDIS_URL and call
+ * initAgentQueue() to use BullMQ + Redis so several instances can share the work.
  */
 const timers = new Map();
 const running = new Map();
 let runner = null;
 
+let mode = 'memory';
+let queue = null;
+let worker = null;
+let lockConnection = null;
+let workerId = null;
+
 export const debounceMs = () => Number(process.env.AGENT_DEBOUNCE_MS ?? 2000);
+export const agentQueueMode = () => mode;
 
 export function setAgentRunner(fn) {
   runner = fn;
 }
 
+/** Switch to the Redis/BullMQ driver when a Redis URL is configured. Safe to call once at boot. */
+export async function initAgentQueue({ url } = {}) {
+  const redisUrl = url || config.redisUrl;
+  if (!redisUrl) return mode;
+  if (mode === 'redis') return mode;
+
+  const [{ Queue, Worker }, { default: Redis }] = await Promise.all([import('bullmq'), import('ioredis')]);
+  const connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  const workerConnection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  lockConnection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  queue = new Queue('closer-agent-replies', { connection });
+  workerId = `${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
+
+  worker = new Worker(
+    'closer-agent-replies',
+    async (job) => {
+      const id = String(job.data.conversationId);
+      const stamp = job.data.stamp;
+
+      // A newer message arrived for this conversation, so this delayed job is stale.
+      const current = await lockConnection.get(`closer:agent-stamp:${id}`);
+      if (current && stamp && current !== stamp) return;
+
+      const lockKey = `closer:agent-lock:${id}`;
+      const got = await lockConnection.set(lockKey, workerId, 'PX', 120_000, 'NX');
+      if (!got) {
+        // Another worker is replying for this conversation; try again shortly.
+        await queue.add('reply', { conversationId: id, stamp }, { delay: debounceMs(), removeOnComplete: true, removeOnFail: 50 });
+        return;
+      }
+      try {
+        await runner?.(id);
+      } finally {
+        await lockConnection.eval(
+          "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+          1,
+          lockKey,
+          workerId
+        );
+      }
+    },
+    { connection: workerConnection, concurrency: 5 }
+  );
+  worker.on('failed', (job, err) => console.error(`[agent] job ${job?.id} failed:`, err.message));
+  mode = 'redis';
+  return mode;
+}
+
+export async function closeAgentQueue() {
+  await worker?.close();
+  await queue?.close();
+  await lockConnection?.quit().catch(() => {});
+  worker = null;
+  queue = null;
+  lockConnection = null;
+  mode = 'memory';
+}
+
 export function scheduleAgentReply(conversationId) {
   const id = String(conversationId);
+
+  if (mode === 'redis' && queue && lockConnection) {
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    lockConnection
+      .set(`closer:agent-stamp:${id}`, stamp, 'EX', 300)
+      .then(() =>
+        queue.add(
+          'reply',
+          { conversationId: id, stamp },
+          { delay: debounceMs(), jobId: `agent-${id}-${stamp}`, removeOnComplete: true, removeOnFail: 50 }
+        )
+      )
+      .catch((err) => console.error(`[agent] enqueue ${id}:`, err.message));
+    return;
+  }
+
   clearTimeout(timers.get(id));
   timers.set(
     id,
@@ -34,7 +119,7 @@ export function scheduleAgentReply(conversationId) {
   );
 }
 
-/** For tests: wait until nothing is pending. */
+/** For tests: wait until nothing is pending (memory driver). */
 export async function drainAgentQueue() {
   for (let i = 0; i < 50 && (timers.size || running.size); i++) {
     await new Promise((r) => setTimeout(r, Math.max(debounceMs(), 10) + 5));

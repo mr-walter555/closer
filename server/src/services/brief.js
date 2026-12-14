@@ -1,14 +1,15 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
 import { Brief, Business, Conversation, Customer, Message, Order } from '../models/index.js';
 import { dayKey, formatMoney } from '../utils/money.js';
+import { createAIClient } from './llm.js';
+import { sendBriefToWhatsApp } from './briefWhatsApp.js';
 
 let client = null;
 export function setBriefClient(c) {
   client = c;
 }
 function getClient() {
-  if (!client && config.anthropic.apiKey) client = new Anthropic({ apiKey: config.anthropic.apiKey });
+  if (!client && config.ai.apiKey) client = createAIClient();
   return client;
 }
 
@@ -36,6 +37,63 @@ export function dayRange(day, timeZone) {
 export function previousDay(day) {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/** Add (or subtract) days to a YYYY-MM-DD calendar day. */
+export function addDays(day, days) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * Totals for a run of whole days ending yesterday (offset 0) or the same-length run before it
+ * (offset 1), computed straight from orders and messages so the dashboard never waits for cron.
+ */
+export async function computeRangeStats(business, { days = 7, offset = 0, now = new Date() } = {}) {
+  const tz = business.timezone || config.timezone;
+  const endKey = dayKey(now, tz);
+  const startKey = addDays(endKey, -days * (offset + 1));
+  const [start] = dayRange(startKey, tz);
+  const [end] = dayRange(endKey, tz);
+  const inRange = { $gte: start, $lt: end };
+  const b = business._id;
+
+  const [paid, conversations, newCustomers, aiReplies, humanReplies, pending, paidByDay, pendingByDay] = await Promise.all([
+    Order.find({ business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } }).select('total').lean(),
+    Message.distinct('conversation', { business: b, direction: 'inbound', createdAt: inRange }),
+    Customer.countDocuments({ business: b, createdAt: inRange }),
+    Message.countDocuments({ business: b, sender: 'ai', createdAt: inRange }),
+    Message.countDocuments({ business: b, sender: 'agent', createdAt: inRange }),
+    Order.find({ business: b, status: 'pending_payment', createdAt: { $gte: new Date(end.getTime() - 7 * 864e5), $lt: end } }).select('total').lean(),
+    Order.aggregate([
+      { $match: { business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } } },
+      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: tz } }, total: { $sum: '$total' } } },
+    ]),
+    Order.aggregate([
+      { $match: { business: b, createdAt: inRange, status: 'pending_payment' } },
+      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: tz } }, total: { $sum: '$total' } } },
+    ]),
+  ]);
+
+  const byDay = new Map();
+  for (let i = 0; i < days; i++) {
+    const date = addDays(startKey, i);
+    byDay.set(date, { date, paid: 0, unpaid: 0 });
+  }
+  for (const row of paidByDay) if (byDay.has(row._id)) byDay.get(row._id).paid = row.total;
+  for (const row of pendingByDay) if (byDay.has(row._id)) byDay.get(row._id).unpaid = row.total;
+
+  return {
+    revenue: paid.reduce((s, o) => s + o.total, 0),
+    ordersPaid: paid.length,
+    conversations: conversations.length,
+    newCustomers,
+    aiReplies,
+    humanReplies,
+    pendingValue: pending.reduce((s, o) => s + o.total, 0),
+    pendingCount: pending.length,
+    series: [...byDay.values()],
+  };
 }
 
 export async function computeStats(business, day) {
@@ -107,7 +165,7 @@ async function aiSummary(business, s, prev) {
   const c = getClient();
   if (!c) return null;
   const res = await c.messages.create({
-    model: config.anthropic.briefModel,
+    model: config.ai.briefModel,
     max_tokens: 500,
     system:
       'You write a short morning business brief for a Nigerian small-business owner, read on a phone. Plain text, no markdown headings. Max 120 words: one line on money, one on customers/conversations, then up to 3 concrete actions for today starting with "•". Use only the numbers given; do not invent anything.',
@@ -142,9 +200,17 @@ export async function generateBrief(business, day) {
   );
 }
 
-export async function generateAllBriefs() {
+export async function generateAllBriefs({ sendWhatsApp = false } = {}) {
   const businesses = await Business.find({});
   for (const b of businesses) {
-    await generateBrief(b).catch((err) => console.error(`[brief] ${b.name}:`, err.message));
+    try {
+      const brief = await generateBrief(b);
+      if (sendWhatsApp && brief) {
+        const result = await sendBriefToWhatsApp(b, brief);
+        if (!result.sent) console.warn(`[brief] WhatsApp for ${b.name} skipped: ${result.reason}`);
+      }
+    } catch (err) {
+      console.error(`[brief] ${b.name}:`, err.message);
+    }
   }
 }

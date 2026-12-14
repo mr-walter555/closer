@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Download, RotateCw, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Download, RotateCw, Search, X } from '@/lib/icons';
 import { Button, EmptyState, Menu, Skeleton } from './ui';
 
 /*
@@ -156,7 +156,7 @@ export default function DataTable({
         ) : (
           <>
             {searchText && (
-              <div className="field-shell flex h-9 w-full items-center gap-2 px-3 sm:w-64">
+              <div className="field-shell flex h-10 w-full items-center gap-2 rounded-xs! px-3 sm:w-64">
                 <Search size={15} className="shrink-0 text-icon" aria-hidden="true" />
                 <input
                   type="search"
@@ -218,8 +218,8 @@ export default function DataTable({
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-body">
+      <div className="overflow-x-auto px-4">
+        <table className="app-data-table w-full border-collapse text-body">
           <thead>
             <tr className="border-b border-border">
               {selectable && (
@@ -234,7 +234,7 @@ export default function DataTable({
                     key={col.key}
                     scope="col"
                     aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
-                    className={`h-10 px-4 text-meta font-medium whitespace-nowrap text-tertiary ${col.align === 'right' ? 'text-right' : 'text-left'} ${col.width || ''} ${HIDE[col.hideBelow] || ''}`}
+                    className={`bg-surface-sunken px-4 py-2.5 text-body leading-5 font-bold whitespace-nowrap text-primary ${col.align === 'right' ? 'text-right' : 'text-left'} ${col.width || ''} ${HIDE[col.hideBelow] || ''}`}
                   >
                     {col.sortValue ? (
                       <button

@@ -13,7 +13,7 @@ const messageSchema = new Schema(
     text: String,
     mediaUrl: String,
     externalId: { type: String, index: true, sparse: true }, // wamid / IG mid, for dedupe + status
-    status: { type: String, enum: ['received', 'queued', 'sent', 'delivered', 'read', 'failed'], default: 'sent' },
+    status: { type: String, enum: ['draft', 'received', 'queued', 'sent', 'delivered', 'read', 'failed'], default: 'sent' },
     error: String,
     meta: Schema.Types.Mixed,
   },

@@ -1,244 +1,241 @@
-import { useEffect, useState } from 'react';
-import { ChevronRight, Plus, X } from 'lucide-react';
-import { useApi } from '../../lib/api';
-import { money } from '../../lib/hooks';
-import { Avatar, Button, Field, Modal } from '../../components/ui';
-import { Badge } from '@/components/shadcn/badge';
-import { Textarea } from '@/components/shadcn/textarea';
-import { Toggle } from '@/components/shadcn/toggle';
-import { toast } from '../../components/Toast';
-import { formatPhone } from '../../lib/format';
+import { useState } from 'react';
+import { Package } from '@/lib/icons';
+import { money, useFetch } from '../../lib/hooks';
 import { cn } from '@/lib/utils';
 
-// Status: outline badge with a coloured dot — calm, and the dot carries the colour.
+// Status pills, shared with the payment card in the chat.
 const STATUS = {
-  paid: ['Paid', 'bg-success'],
-  fulfilled: ['Fulfilled', 'bg-icon'],
-  pending_payment: ['Awaiting payment', 'bg-warning'],
-  failed: ['Failed', 'bg-danger'],
-  cancelled: ['Cancelled', 'bg-icon-muted'],
+  paid: ['Paid', 'bg-success-subtle text-success-text'],
+  fulfilled: ['Delivered', 'bg-surface-active text-secondary'],
+  pending_payment: ['Awaiting payment', 'bg-warning-subtle text-warning-text'],
+  failed: ['Payment failed', 'bg-danger-subtle text-danger-text'],
+  cancelled: ['Cancelled', 'bg-surface-active text-secondary'],
 };
 
 export function OrderStatus({ status }) {
-  const [label, dot] = STATUS[status] || [status, 'bg-icon-muted'];
+  const [label, tone] = STATUS[status] || [status, 'bg-surface-active text-secondary'];
   return (
-    <Badge variant="outline" className="gap-1.5 text-secondary">
-      <span className={cn('size-1.5 rounded-full', dot)} aria-hidden="true" />
+    <span data-status-pill className={cn('inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold whitespace-nowrap', tone)}>
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
       {label}
-    </Badge>
+    </span>
   );
 }
 
-function Heading({ children }) {
-  return <h3 className="text-caption font-medium tracking-wide text-tertiary uppercase">{children}</h3>;
-}
+// The stock bar is full at this many units; fewer shows as a shorter bar.
+const STOCK_BAR_FULL = 16;
+const LOW_STOCK = 5;
 
 /** Docked panel on wide screens. On smaller screens Thread shows <CustomerDetails> in a Drawer instead. */
 export default function CustomerPanel(props) {
   return (
-    <aside aria-label="Customer details" className="hidden w-72 shrink-0 overflow-y-auto border-l border-border bg-surface lg:block">
+    <aside aria-label="Product, order and customer" className="hidden w-76 shrink-0 overflow-y-auto border-l border-border bg-surface lg:block">
       <CustomerDetails {...props} />
     </aside>
   );
 }
 
-export function CustomerDetails({ conversation, orders, agentName, onSaved, onOpenOrder }) {
-  const api = useApi();
-  const cust = conversation.customer || {};
-  const name = cust.name || cust.phone || 'Customer';
-  const [notes, setNotes] = useState(cust.notes || '');
-  const [noteState, setNoteState] = useState('');
-  const [adding, setAdding] = useState(false);
+/** The chat's current order: an unpaid one if there is one, otherwise the newest. */
+export function currentOrder(orders = []) {
+  const byNewest = [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return byNewest.find((o) => o.status === 'pending_payment') || byNewest[0] || null;
+}
 
-  // If the customer record changes underneath us (polling), keep notes in sync unless the user is editing.
-  useEffect(() => {
-    if (!noteState) setNotes(cust.notes || '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cust.notes]);
+/** The product this chat is about: the current order's first item, else the last product named in the chat. */
+export function currentProduct(products, order, messages = []) {
+  if (!products?.length) return null;
+  const fromOrder = order?.items?.[0]?.name;
+  if (fromOrder) {
+    const p = products.find((x) => x.name.toLowerCase() === fromOrder.toLowerCase());
+    if (p) return p;
+  }
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const text = (messages[i].text || '').toLowerCase();
+    const p = text && products.find((x) => text.includes(x.name.toLowerCase()));
+    if (p) return p;
+  }
+  return null;
+}
 
-  // Returns true on success; shows a toast and returns false on failure.
-  const save = async (body, failMsg) => {
+/** Turns a saved fact into a short chip: dress_size 12 → "Size 12", favourite_colour Emerald → "Loves emerald". */
+function factChip({ key, value }) {
+  if (!value) return null;
+  if (/size/i.test(key)) return `Size ${value}`;
+  if (/favou?rite_?colou?r/i.test(key)) return `Loves ${String(value).toLowerCase()}`;
+  return value;
+}
+
+/**
+ * Product · Order · Customer, as in the Maritime Inbox artboard.
+ *   Product  — photo, name, price · category, stock bar
+ *   Order    — status, Item, Delivery, Total, reference · Copy link
+ *   Customer — Spent, Orders, What <agent> knows
+ */
+export function CustomerDetails({ orders, messages, customer, agentName = 'AI' }) {
+  const products = useFetch('/products', { interval: 60000 }).data;
+  const order = currentOrder(orders);
+  const product = currentProduct(products, order, messages);
+  const [copied, setCopied] = useState(false);
+
+  const first = order?.items?.[0];
+  const more = (order?.items?.length || 0) - 1;
+  const item = first ? `${first.quantity}× ${first.name}${more > 0 ? ` +${more}` : ''}` : null;
+  const delivery = order?.delivery;
+  const deliveryText = delivery ? [delivery.area || delivery.label, delivery.fee != null && money(delivery.fee, order.currency)].filter(Boolean).join(' · ') : null;
+
+  const spent = customer?.totalSpent ?? (orders || []).filter((o) => o.status === 'paid' || o.status === 'fulfilled').reduce((s, o) => s + (o.total || 0), 0);
+  const orderCount = customer?.ordersCount ?? (orders || []).length;
+  const chips = (customer?.facts || []).map(factChip).filter(Boolean);
+
+  const copyLink = async () => {
     try {
-      await api(`/customers/${cust._id}`, { method: 'PATCH', body });
-      onSaved();
-      return true;
-    } catch (e) {
-      toast.error(`${failMsg}. ${e.message}`);
-      return false;
+      await navigator.clipboard.writeText(order.paymentMethod === 'bank_transfer' ? order.bankTransfer?.accountNumber || '' : order.paymentUrl || '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked — nothing to do */
     }
   };
 
-  const saveNotes = async () => {
-    if (notes === (cust.notes || '')) return setNoteState('');
-    setNoteState('saving');
-    if (await save({ notes }, "Couldn't save notes")) {
-      setNoteState('saved');
-      setTimeout(() => setNoteState(''), 1500);
-    } else setNoteState('editing');
-  };
-
-  const contact = formatPhone(cust.phone) || (cust.identities?.instagram ? 'Instagram' : '');
-
   return (
-    <>
-      <div className="border-b border-border p-5">
-        <div className="flex items-center gap-3">
-          <Avatar name={name} seed={cust._id} channel={conversation.channel} />
-          <div className="min-w-0">
-            <h2 className="truncate text-body font-semibold">{name}</h2>
-            {contact && <p className="truncate text-meta text-tertiary">{contact}</p>}
+    <div className="divide-y divide-border">
+      {/* ── Product ── */}
+      <section aria-labelledby="panel-product" className="p-5">
+        <Heading id="panel-product">Product</Heading>
+        {product ? (
+          <>
+            <div className="flex items-center gap-3">
+              <ProductPhoto product={product} />
+              <div className="min-w-0">
+                <div className="truncate text-body font-semibold text-primary">{product.name}</div>
+                <div className="truncate text-meta text-tertiary tabular-nums">
+                  {money(product.price)}
+                  {product.category && ` · ${product.category}`}
+                </div>
+              </div>
+            </div>
+            <Stock stock={product.stock} />
+          </>
+        ) : (
+          <p className="text-meta text-tertiary">No product mentioned yet.</p>
+        )}
+      </section>
+
+      {/* ── Order ── */}
+      <section aria-labelledby="panel-order" className="p-5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <Heading id="panel-order" className="mb-0">
+            Order
+          </Heading>
+          {order && <OrderStatus status={order.status} />}
+        </div>
+        {order ? (
+          <>
+            <dl className="text-meta">
+              <Line label="Item" value={item} />
+              <Line label="Delivery" value={deliveryText} />
+              {order.paymentMethod === 'bank_transfer' && <Line label="Bank" value={order.bankTransfer?.bankName} />}
+              {order.paymentMethod === 'bank_transfer' && <Line label="Account no." value={order.bankTransfer?.accountNumber} />}
+              <div className="mt-1 flex min-h-8 items-center justify-between gap-3 border-t border-border pt-2">
+                <dt className="text-body font-semibold text-primary">Total</dt>
+                <dd className="text-body font-semibold text-primary tabular-nums">{money(order.total, order.currency)}</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-caption text-tertiary">
+              {order.paymentReference}
+              {(order.paymentUrl || order.paymentMethod === 'bank_transfer') && (
+                <>
+                  {' · '}
+                  <button type="button" onClick={copyLink} className="focus-ring rounded-chip font-semibold text-accent-text hover:underline">
+                    {copied ? 'Copied' : order.paymentMethod === 'bank_transfer' ? 'Copy account number' : 'Copy link'}
+                  </button>
+                </>
+              )}
+            </p>
+          </>
+        ) : (
+          <p className="text-meta text-tertiary">No order yet. Request payment when they're ready.</p>
+        )}
+      </section>
+
+      {/* ── Customer ── */}
+      <section aria-labelledby="panel-customer" className="p-5">
+        <Heading id="panel-customer">Customer</Heading>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-body-lg font-bold text-primary tabular-nums">{money(spent)}</p>
+            <p className="text-caption text-tertiary">Spent</p>
+          </div>
+          <div>
+            <p className="text-body-lg font-bold text-primary tabular-nums">{orderCount}</p>
+            <p className="text-caption text-tertiary">Orders</p>
           </div>
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-border bg-surface-sunken px-3 py-2">
-            <dt className="text-caption text-tertiary">Spent</dt>
-            <dd className="mt-0.5 text-body-lg font-semibold tabular-nums">{money(cust.totalSpent)}</dd>
-          </div>
-          <div className="rounded-lg border border-border bg-surface-sunken px-3 py-2">
-            <dt className="text-caption text-tertiary">Orders</dt>
-            <dd className="mt-0.5 text-body-lg font-semibold tabular-nums">{cust.ordersCount || 0}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="space-y-7 p-5">
-        <section>
-          <div className="mb-2 flex h-7 items-center justify-between">
-            <Heading>What we know</Heading>
-            <button type="button" onClick={() => setAdding(true)} className="icon-btn-sm -mr-1" aria-label="Add a detail" title="Add a detail">
-              <Plus size={14} />
-            </button>
-          </div>
-          {cust.facts?.length ? (
-            <dl className="space-y-0.5">
-              {cust.facts.map((f) => (
-                <div key={f.key} className="group flex min-h-7 items-center justify-between gap-3 text-meta">
-                  <dt className="text-tertiary first-letter:uppercase">{f.key.replace(/_/g, ' ')}</dt>
-                  <dd className="flex items-center gap-1 text-right font-medium text-primary">
-                    {f.value}
-                    <button
-                      type="button"
-                      onClick={() => save({ removeFacts: [f.key] }, "Couldn't remove that detail")}
-                      className="icon-btn-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-                      aria-label={`Remove ${f.key.replace(/_/g, ' ')}`}
-                    >
-                      <X size={12} />
-                    </button>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-meta text-tertiary">{agentName} will save details here as they come up in chat.</p>
-          )}
-        </section>
-
-        <section>
-          <div className="mb-2 flex h-7 items-center justify-between">
-            <Heading>
-              <label htmlFor="customer-notes">Notes</label>
-            </Heading>
-            <span className="text-caption text-tertiary" aria-live="polite">
-              {noteState === 'saving' ? 'Saving…' : noteState === 'saved' ? 'Saved' : ''}
-            </span>
-          </div>
-          <Textarea
-            id="customer-notes"
-            className="min-h-20 resize-none border-border-strong bg-surface text-meta"
-            rows={3}
-            placeholder="Only your team sees this"
-            value={notes}
-            onChange={(e) => {
-              setNotes(e.target.value);
-              setNoteState('editing');
-            }}
-            onBlur={saveNotes}
-          />
-        </section>
-
-        <section>
-          <div className="mb-2 flex h-7 items-center">
-            <Heading>Orders</Heading>
-          </div>
-          {orders.length ? (
-            <ul className="-mx-2 space-y-0.5">
-              {orders.map((o) => (
-                <li key={o._id}>
-                  <button type="button" onClick={() => onOpenOrder?.(o)} className="focus-ring group w-full rounded-lg px-2 py-2 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-meta font-semibold tabular-nums">{money(o.total, o.currency)}</span>
-                      <OrderStatus status={o.status} />
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 text-caption text-tertiary">
-                      <span className="truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span>
-                      <ChevronRight size={14} aria-hidden="true" className="ml-auto shrink-0 text-icon-muted opacity-0 transition-opacity duration-(--dur-fast) group-hover:opacity-100" />
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-meta text-tertiary">No orders yet.</p>
-          )}
-        </section>
-      </div>
-
-      {adding && <AddDetailModal existing={cust.facts || []} onClose={() => setAdding(false)} onSave={(f) => save({ setFacts: [f] }, "Couldn't save that detail")} />}
-    </>
+        <p className="mt-4 mb-2 text-caption font-medium text-secondary">What {agentName} knows</p>
+        {chips.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {chips.map((c) => (
+              <li key={c} className="rounded-full border border-border bg-bg px-2.5 py-1 text-caption text-primary">
+                {c}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-caption text-tertiary">Nothing saved yet. {agentName} remembers sizes, cities and preferences as they come up.</p>
+        )}
+      </section>
+    </div>
   );
 }
 
-const SUGGESTIONS = ['Dress size', 'Shoe size', 'City', 'Birthday', 'Occasion', 'Favourite colour'];
-
-function AddDetailModal({ existing, onClose, onSave }) {
-  const [key, setKey] = useState('');
-  const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
-  const taken = new Set(existing.map((f) => f.key.replace(/_/g, ' ').toLowerCase()));
-  const replaces = taken.has(key.trim().toLowerCase());
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!key.trim() || !value.trim()) return;
-    setBusy(true);
-    if (await onSave({ key: key.trim(), value: value.trim() })) {
-      toast.success('Detail saved');
-      onClose();
-    } else setBusy(false);
-  };
-
+function Heading({ id, children, className }) {
   return (
-    <Modal title="Add a detail" onClose={onClose} width="max-w-sm">
-      <form onSubmit={submit} className="space-y-5">
-        <Field label="Detail">
-          <input autoFocus className="input" placeholder="e.g. Dress size" value={key} onChange={(e) => setKey(e.target.value)} />
-        </Field>
-        <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggestions">
-          {SUGGESTIONS.filter((s) => !taken.has(s.toLowerCase())).map((s) => (
-            <Toggle
-              key={s}
-              variant="outline"
-              size="sm"
-              pressed={key === s}
-              onPressedChange={() => setKey(s)}
-              className="tap h-7 min-w-0 rounded-full px-3 text-caption text-secondary data-[state=on]:border-accent data-[state=on]:bg-accent data-[state=on]:text-on-accent"
-            >
-              {s}
-            </Toggle>
-          ))}
+    <h3 id={id} className={cn('mb-3 text-caption font-semibold tracking-wide text-tertiary uppercase', className)}>
+      {children}
+    </h3>
+  );
+}
+
+function Line({ label, value }) {
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-3">
+      <dt className="text-secondary">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-primary">{value || '—'}</dd>
+    </div>
+  );
+}
+
+function ProductPhoto({ product }) {
+  const src = product.image || product.imageUrl || product.images?.[0];
+  return src ? (
+    <img src={src} alt="" className="size-12 shrink-0 rounded-control border border-border object-cover" />
+  ) : (
+    <span className="grid size-12 shrink-0 place-items-center rounded-control border border-border bg-surface-active text-icon" aria-hidden="true">
+      <Package size={20} />
+    </span>
+  );
+}
+
+function Stock({ stock }) {
+  const counted = typeof stock === 'number';
+  const low = counted && stock > 0 && stock <= LOW_STOCK;
+  const label = !counted ? 'Made to order' : stock > 0 ? 'In stock' : 'Out of stock';
+  const pct = counted ? Math.min(stock, STOCK_BAR_FULL) / STOCK_BAR_FULL : 0;
+  return (
+    <div className="mt-4">
+      <div className="flex items-center justify-between text-meta">
+        <span className="text-secondary">{label}</span>
+        {counted && stock > 0 && (
+          <span className={cn('tabular-nums', low ? 'text-warning-text' : 'text-primary')}>
+            <span className="font-semibold">{stock}</span> left
+          </span>
+        )}
+      </div>
+      {counted && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active" role="meter" aria-label="Stock level" aria-valuemin={0} aria-valuemax={STOCK_BAR_FULL} aria-valuenow={Math.min(stock, STOCK_BAR_FULL)}>
+          <div className={cn('h-full rounded-full', low ? 'bg-warning' : 'bg-accent-text')} style={{ width: `${pct * 100}%` }} />
         </div>
-        <Field label="Value" hint={replaces ? `This replaces the saved value for “${key.trim()}”.` : 'The AI uses these details when chatting with this customer.'}>
-          <input className="input" placeholder="e.g. 12" value={value} onChange={(e) => setValue(e.target.value)} />
-        </Field>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button variant="tertiary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" loading={busy} disabled={!key.trim() || !value.trim()}>
-            Save detail
-          </Button>
-        </div>
-      </form>
-    </Modal>
+      )}
+    </div>
   );
 }

@@ -58,6 +58,11 @@
   html, body { height: 100%; }
   /* dvh tracks the visible viewport, so the reply box stays above the phone keyboard. */
   #root { height: 100%; height: 100dvh; }
+  /* Geist Variable everywhere: the page, form controls (browsers give these their own font), pop-ups
+     rendered outside #root, keyboard hints, code and chart labels. No monospace or serif anywhere. */
+  html, body, button, input, select, textarea, optgroup, kbd, code, pre, samp, svg text {
+    @apply font-sans;
+  }
   body {
     @apply bg-bg text-primary text-body;
     font-feature-settings: var(--font-feature-settings);
@@ -132,6 +137,13 @@
   background-size: 16px 16px;
 }
 
+/* Keep the app's content at a readable desktop width and centre it on very wide monitors. */
+@utility page-wrap {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
 /* Phone layout: keep content clear of the iPhone home bar and the bottom tab bar (56px + 1px border). */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
@@ -143,7 +155,7 @@
 /* ── Buttons ── shadcn new-york look. base = md (36px). btn-sm 32px, btn-lg 40px.
    The `tap` utility keeps a 44px hit area on touch screens. */
 @utility btn {
-  @apply tap focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap select-none;
+  @apply tap focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xs px-5 text-sm font-medium whitespace-nowrap select-none;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -152,10 +164,10 @@
   &:disabled, &[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
 }
 @utility btn-sm {
-  @apply h-8 gap-1.5 px-3;
+  @apply h-9 gap-1.5 px-4;
 }
 @utility btn-lg {
-  @apply h-10 px-6;
+  @apply h-11 px-7;
 }
 @utility btn-primary {
   @apply btn bg-accent text-on-accent shadow-xs;
@@ -223,11 +235,24 @@
 
 /* ── Surfaces ── */
 @utility card {
-  @apply rounded-xl border border-border bg-surface shadow-sm;
+  @apply border border-border bg-surface shadow-sm;
 }
 @utility skeleton {
   @apply animate-pulse rounded-md bg-surface-active;
 }
 @utility kbd {
   @apply inline-grid h-5 min-w-5 place-items-center rounded-sm bg-surface-active px-1 font-sans text-xs font-medium text-tertiary;
+}
+
+@layer utilities {
+  /* Table copy is ink black and 14px; status pills keep their semantic colours. */
+  .app-data-table tbody td,
+  .app-data-table tbody td :not([data-status-pill]):not([data-status-pill] *) {
+    color: var(--text-primary);
+  }
+  .app-data-table tbody td,
+  .app-data-table tbody td * {
+    font-size: 14px;
+    line-height: 20px;
+  }
 }

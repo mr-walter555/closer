@@ -50,15 +50,27 @@ export default function SimulatorModal({ onClose, onSent, viewSearch }) {
                 <SelectItem value="instagram" className="focus:bg-surface-active">
                   <ChannelLogo channel="instagram" size={14} /> Instagram
                 </SelectItem>
+                <SelectItem value="messenger" className="focus:bg-surface-active">
+                  <ChannelLogo channel="messenger" size={14} /> Messenger
+                </SelectItem>
+                <SelectItem value="tiktok" className="focus:bg-surface-active">
+                  <ChannelLogo channel="tiktok" size={14} /> TikTok
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <Field label={form.channel === 'whatsapp' ? 'Phone number' : 'Instagram ID'}>
-            <input className="input" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} required />
+          <Field label={{ whatsapp: 'Phone number', instagram: 'Instagram ID', messenger: 'Messenger ID', tiktok: 'TikTok user ID' }[form.channel]}>
+            <input
+              className="input"
+              value={form.from}
+              onChange={(e) => setForm({ ...form, from: e.target.value })}
+              placeholder={{ whatsapp: '2348012345678', instagram: '17841400000001', messenger: '24680135791113', tiktok: 'tt_user_1' }[form.channel]}
+              required
+            />
           </Field>
         </div>
         <Field label="Customer name">
-          <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Chioma Obi" />
         </Field>
         <Field label="Message" error={error}>
           <textarea autoFocus className="input resize-none" rows={3} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="Hi, is this still available?" required />

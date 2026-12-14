@@ -20,8 +20,11 @@ const customerSchema = new Schema(
     identities: {
       whatsapp: String, // wa_id (phone in international format, no +)
       instagram: String, // IGSID (Instagram-scoped user id)
+      messenger: String, // PSID (Page-scoped user id)
+      tiktok: String, // TikTok user id (from_user.id)
     },
-    birthday: String, // "MM-DD" or "YYYY-MM-DD"
+    birthday: String, // "MM-DD", "YYYY-MM-DD" or "14 Mar"
+    lastBirthdayGreetedYear: Number, // prevents sending the same customer two greetings in one year
     facts: { type: [factSchema], default: [] },
     tags: { type: [String], default: [] },
     notes: String,
@@ -40,6 +43,14 @@ customerSchema.index(
 customerSchema.index(
   { business: 1, 'identities.instagram': 1 },
   { unique: true, partialFilterExpression: { 'identities.instagram': { $type: 'string' } } }
+);
+customerSchema.index(
+  { business: 1, 'identities.messenger': 1 },
+  { unique: true, partialFilterExpression: { 'identities.messenger': { $type: 'string' } } }
+);
+customerSchema.index(
+  { business: 1, 'identities.tiktok': 1 },
+  { unique: true, partialFilterExpression: { 'identities.tiktok': { $type: 'string' } } }
 );
 
 customerSchema.methods.setFact = function setFact(key, value, source = 'ai') {

@@ -1,9 +1,10 @@
-import { Business, Conversation, Customer, Order, Product } from '../models/index.js';
+import { Business, Conversation, Customer, DeliveryZone, Order, Product } from '../models/index.js';
 import { HttpError } from '../utils/http.js';
 import { formatMoney, toMinor } from '../utils/money.js';
 import { config } from '../config.js';
 import { customerEmail, initializePayment, newReference } from './paystack.js';
 import { addSystemNote, sendOutbound } from './messaging.js';
+import { publishEvent } from './events.js';
 
 export async function paystackKeyFor(businessId) {
   const b = await Business.findById(businessId).select('+paystack.secretKey');
@@ -11,13 +12,42 @@ export async function paystackKeyFor(businessId) {
 }
 
 /**
+ * Price a basket from catalog lines. Pure, so the discount + delivery maths is unit-tested.
+ * The delivery fee is added after the discount and is never discounted.
+ */
+export function priceOrder({ lines, discountPercent = 0, maxDiscountPercent = 100, deliveryFee = 0, currency = 'NGN', maxTotal }) {
+  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
+  const discountPct = Math.min(Math.max(Number(discountPercent) || 0, 0), maxDiscountPercent);
+  const discount = Math.round((subtotal * discountPct) / 100);
+  const fee = Math.max(0, Math.round(Number(deliveryFee) || 0));
+  const total = subtotal - discount + fee;
+  if (toMinor(total) < 100) throw new HttpError(400, 'Order total is too small to charge');
+  if (maxTotal != null && total > maxTotal) {
+    const err = new HttpError(409, `Order total is ${formatMoney(total, currency)}, over the ${formatMoney(maxTotal, currency)} handoff limit`);
+    err.code = 'BIG_ORDER';
+    throw err;
+  }
+  return { subtotal, discount, deliveryFee: fee, total };
+}
+
+/**
  * Build an order from catalog items and create a Paystack link.
  * items: [{ productId, quantity }]. Prices always come from the catalog, never from the AI.
  */
-export async function createPaymentLink({ business, customer, conversation, items, discountPercent = 0, note, createdBy = 'ai' }) {
+export async function createPaymentRequest({
+  business,
+  customer,
+  conversation,
+  items,
+  discountPercent = 0,
+  deliveryZoneId,
+  maxTotal,
+  note,
+  createdBy = 'ai',
+}) {
   if (!items?.length) throw new HttpError(400, 'At least one item is required');
   const maxDiscount = createdBy === 'ai' ? business.agent?.maxDiscountPercent || 0 : 100;
-  const discountPct = Math.min(Math.max(Number(discountPercent) || 0, 0), maxDiscount);
+  const currency = business.currency || 'NGN';
 
   const lines = [];
   for (const { productId, quantity = 1 } of items) {
@@ -30,22 +60,38 @@ export async function createPaymentLink({ business, customer, conversation, item
     lines.push({ product: product._id, name: product.name, unitPrice: product.price, quantity: qty });
   }
 
-  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-  const discount = Math.round((subtotal * discountPct) / 100);
-  const total = subtotal - discount;
-  if (toMinor(total) < 100) throw new HttpError(400, 'Order total is too small to charge');
+  const zone = deliveryZoneId
+    ? await DeliveryZone.findOne({ _id: deliveryZoneId, business: business._id, active: true }).catch(() => null)
+    : null;
+  if (deliveryZoneId && !zone) throw new HttpError(400, 'Delivery zone not found or switched off');
+
+  const { subtotal, discount, deliveryFee, total } = priceOrder({
+    lines,
+    discountPercent,
+    maxDiscountPercent: maxDiscount,
+    deliveryFee: zone?.fee || 0,
+    currency,
+    maxTotal,
+  });
 
   const reference = newReference();
-  const secretKey = await paystackKeyFor(business._id);
-  const payment = await initializePayment({
-    secretKey,
-    email: customerEmail(customer),
-    amount: total,
-    currency: business.currency || 'NGN',
-    reference,
-    callbackUrl: business.paystack?.callbackUrl,
-    metadata: { businessId: String(business._id), customerId: String(customer._id), conversationId: conversation ? String(conversation._id) : undefined },
-  });
+  const bank = business.bankTransfer || {};
+  const hasBankDetails = Boolean(bank.bankName?.trim() && bank.accountName?.trim() && bank.accountNumber?.trim());
+  const paymentMethod = hasBankDetails ? 'bank_transfer' : 'paystack';
+  let paymentUrl;
+  if (paymentMethod === 'paystack') {
+    const secretKey = await paystackKeyFor(business._id);
+    const payment = await initializePayment({
+      secretKey,
+      email: customerEmail(customer),
+      amount: total,
+      currency,
+      reference,
+      callbackUrl: business.paystack?.callbackUrl,
+      metadata: { businessId: String(business._id), customerId: String(customer._id), conversationId: conversation ? String(conversation._id) : undefined },
+    });
+    paymentUrl = payment.url;
+  }
 
   const order = await Order.create({
     business: business._id,
@@ -54,17 +100,23 @@ export async function createPaymentLink({ business, customer, conversation, item
     items: lines,
     subtotal,
     discount,
+    deliveryFee,
+    deliveryZone: zone?._id,
+    deliveryZoneName: zone?.name,
     total,
-    currency: business.currency || 'NGN',
+    currency,
+    paymentMethod,
     paymentReference: reference,
-    paymentUrl: payment.url,
+    paymentUrl,
+    ...(paymentMethod === 'bank_transfer' && { bankTransfer: { bankName: bank.bankName, accountName: bank.accountName, accountNumber: bank.accountNumber } }),
     createdBy,
     note,
   });
 
   if (conversation) {
-    await addSystemNote(conversation, `Payment link created: ${formatMoney(total, order.currency)} (${reference})`, { orderId: order._id });
+    await addSystemNote(conversation, `${paymentMethod === 'bank_transfer' ? 'Bank transfer requested' : 'Payment link created'}: ${formatMoney(total, order.currency)} (${reference})`, { orderId: order._id });
   }
+  publishEvent(business._id, { type: 'order', id: String(order._id), conversationId: conversation?._id ? String(conversation._id) : undefined });
   return order;
 }
 
@@ -72,7 +124,7 @@ export async function createPaymentLink({ business, customer, conversation, item
  * Mark an order paid (idempotent). Called from the Paystack webhook after verification,
  * or from the dev payment page. Sends the customer a confirmation if the window is open.
  */
-export async function markOrderPaid(reference, { paidAmountMinor } = {}) {
+export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } = {}) {
   const order = await Order.findOne({ paymentReference: reference });
   if (!order) return null;
   if (order.status === 'paid' || order.status === 'fulfilled') return order;
@@ -85,12 +137,18 @@ export async function markOrderPaid(reference, { paidAmountMinor } = {}) {
 
   order.status = 'paid';
   order.paidAt = new Date();
+  if (confirmedBy) {
+    order.paymentConfirmedBy = String(confirmedBy);
+    order.paymentConfirmedAt = new Date();
+  }
   await order.save();
 
   await Customer.updateOne({ _id: order.customer }, { $inc: { totalSpent: order.total, ordersCount: 1 } });
   for (const line of order.items) {
     await Product.updateOne({ _id: line.product, stock: { $ne: null } }, { $inc: { stock: -line.quantity } });
   }
+  publishEvent(order.business, { type: 'order', id: String(order._id), conversationId: order.conversation ? String(order.conversation) : undefined });
+  publishEvent(order.business, { type: 'product' });
 
   if (order.conversation) {
     const conversation = await Conversation.findById(order.conversation);
@@ -99,7 +157,8 @@ export async function markOrderPaid(reference, { paidAmountMinor } = {}) {
       const itemsText = order.items.map((i) => `${i.quantity} x ${i.name}`).join(', ');
       await sendOutbound({
         conversationId: conversation._id,
-        sender: 'ai',
+        sender: confirmedBy ? 'agent' : 'ai',
+        agentId: confirmedBy,
         type: 'payment_confirmation',
         text: `Payment received, thank you! 🎉\nOrder ${reference}: ${itemsText}\nTotal: ${formatMoney(order.total, order.currency)}\nWe'll be in touch about delivery shortly.`,
       }).catch((err) => console.warn('[orders] confirmation not sent:', err.message));
