@@ -2,6 +2,9 @@ import { clerkClient, clerkMiddleware, getAuth } from '@clerk/express';
 import { config } from '../config.js';
 import { Business } from '../models/index.js';
 import { HttpError } from '../utils/http.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('auth');
 
 /**
  * Clerk session handling. For local testing without Clerk keys you can set
@@ -37,7 +40,7 @@ export async function getUserProfile(userId) {
     const email = u.primaryEmailAddress?.emailAddress || u.emailAddresses?.[0]?.emailAddress || '';
     return { name, email };
   } catch (err) {
-    console.error('Clerk profile lookup failed:', err.message);
+    log.error({ err }, 'Clerk profile lookup failed');
     return { name: '', email: '' };
   }
 }

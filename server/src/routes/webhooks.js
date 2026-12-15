@@ -12,6 +12,9 @@ import { markOrderPaid, paystackKeyFor } from '../services/orders.js';
 import { verifyPaystackSignature, verifyTransaction } from '../services/paystack.js';
 import { fetchMediaAsDataUrl } from '../services/media.js';
 import { processWebhookEvent, recordWebhook, registerWebhookHandler } from '../services/webhookInbox.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('webhooks');
 
 /**
  * Save the verified webhook, answer 200, then process it in the background. If saving fails the
@@ -20,7 +23,7 @@ import { processWebhookEvent, recordWebhook, registerWebhookHandler } from '../s
 async function acceptWebhook(source, body, res) {
   const id = await recordWebhook(source, body);
   res.sendStatus(200);
-  processWebhookEvent(id).catch((err) => console.error(`[webhook/${source}]`, err));
+  processWebhookEvent(id).catch((err) => log.error({ err, source, eventId: String(id) }, 'webhook processing failed'));
 }
 
 /** IG/Messenger attachments arrive with a CDN URL; keep a local copy (data URL) when it is small. */
@@ -50,7 +53,7 @@ webhooks.post('/meta', async (req, res) => {
     if (!verifyMetaSignature(req.rawBody, req.get('x-hub-signature-256'), secrets)) return res.sendStatus(401);
   } else if (!config.devMode) {
     // No app secret configured: only local development (DEV_MODE) may accept unsigned webhooks.
-    console.error('[webhook/meta] META_APP_SECRET is not set; refusing unsigned webhook');
+    log.error({ source: 'meta' }, 'META_APP_SECRET is not set; refusing unsigned webhook');
     return res.sendStatus(500);
   }
 
@@ -172,7 +175,7 @@ webhooks.post('/tiktok', async (req, res) => {
       return res.sendStatus(401);
   } else if (!config.devMode) {
     // No app secret configured: only local development (DEV_MODE) may accept unsigned webhooks.
-    console.error('[webhook/tiktok] TIKTOK_APP_SECRET is not set; refusing unsigned webhook');
+    log.error({ source: 'tiktok' }, 'TIKTOK_APP_SECRET is not set; refusing unsigned webhook');
     return res.sendStatus(500);
   }
   await acceptWebhook('tiktok', req.body, res);

@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import { config } from '../../config.js';
 import { Business } from '../../models/index.js';
 import { HttpError } from '../../utils/http.js';
+import { moduleLogger } from '../../logger.js';
+
+const log = moduleLogger('tiktok');
 
 /*
   TikTok Business Messaging API (DMs to a TikTok Business account).
@@ -176,7 +179,7 @@ export async function connectTikTok({ state, code }) {
   Object.assign(tt, { businessId: accountId, ...profile, status: 'connected', enabled: true, connectedAt: new Date() });
   await business.save();
 
-  ensureTikTokWebhook().catch((err) => console.error('[tiktok] webhook registration failed:', err.message));
+  ensureTikTokWebhook().catch((err) => log.error({ err }, 'webhook registration failed'));
   return business;
 }
 

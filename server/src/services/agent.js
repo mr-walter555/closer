@@ -7,6 +7,9 @@ import { createPaymentRequest } from './orders.js';
 import { imageBlockFromMedia } from './media.js';
 import { createAIClient, aiKeyName } from './llm.js';
 import { setAgentRunner } from './agentQueue.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('agent');
 
 let client = null;
 /** Tests inject a fake client with the same `messages.create` shape. */
@@ -513,7 +516,7 @@ export async function runAgent(conversationId) {
   try {
     return await generateReply(conversationId);
   } catch (err) {
-    console.error(`[agent] conversation ${conversationId}:`, err.message);
+    log.error({ err, conversationId: String(conversationId) }, 'AI reply failed; handing the conversation to a human');
     const conversation = await Conversation.findById(conversationId).catch(() => null);
     if (conversation && conversation.mode === 'ai') {
       await addSystemNote(conversation, `AI stopped and needs you: ${err.message}`).catch(() => {});

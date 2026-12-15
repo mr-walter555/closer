@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
+process.env.LOG_LEVEL = 'silent';
 process.env.DEV_MODE = 'true';
 process.env.DEV_AUTH_USER_ID = 'test_user';
 process.env.ENABLE_SIMULATOR = 'true';

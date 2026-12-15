@@ -4,6 +4,9 @@ import { HttpError } from '../../utils/http.js';
 import { randomPin } from '../../utils/crypto.js';
 import { graphRequest } from './graph.js';
 import { sendWhatsAppTemplate } from './whatsapp.js';
+import { moduleLogger } from '../../logger.js';
+
+const log = moduleLogger('whatsapp');
 
 /**
  * Connecting channels through Meta's own popups, then finishing setup server-to-server.
@@ -266,9 +269,7 @@ export async function handleWhatsAppAccountUpdate(body) {
           at: new Date(),
         };
       } else if (change.field === 'phone_number_quality_update') {
-        await refreshWhatsApp(business._id).catch((err) =>
-          console.error('[whatsapp] quality refresh failed:', err.message)
-        );
+        await refreshWhatsApp(business._id).catch((err) => log.error({ err }, 'quality rating refresh failed'));
         continue;
       } else {
         continue;

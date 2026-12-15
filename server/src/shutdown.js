@@ -1,3 +1,5 @@
+import { moduleLogger } from './logger.js';
+
 /**
  * Graceful shutdown. Runs the given steps one after another (stop crons, stop taking requests,
  * finish AI replies, close Redis and MongoDB), then exits. A step that fails is logged and the
@@ -6,15 +8,20 @@
  *
  * Returns shutdown(reason, code): calling it again while it runs returns the same promise.
  */
-export function createShutdown({ steps, timeoutMs = 25_000, exit = (code) => process.exit(code), log = console }) {
+export function createShutdown({
+  steps,
+  timeoutMs = 25_000,
+  exit = (code) => process.exit(code),
+  log = moduleLogger('shutdown'),
+}) {
   let running = null;
 
   return function shutdown(reason = 'shutdown', code = 0) {
     if (running) return running;
-    log.log(`[shutdown] ${reason}: finishing work and closing connections…`);
+    log.info({ reason }, 'finishing work and closing connections');
 
     const force = setTimeout(() => {
-      log.error(`[shutdown] still busy after ${timeoutMs}ms, forcing exit`);
+      log.error({ timeoutMs }, 'still busy after the time limit, forcing exit');
       exit(1);
     }, timeoutMs);
 
@@ -25,11 +32,11 @@ export function createShutdown({ steps, timeoutMs = 25_000, exit = (code) => pro
           await step.run();
         } catch (err) {
           exitCode = 1;
-          log.error(`[shutdown] ${step.name} failed:`, err?.message || err);
+          log.error({ err, step: step.name }, 'shutdown step failed');
         }
       }
       clearTimeout(force);
-      log.log('[shutdown] done');
+      log.info('done');
       exit(exitCode);
     })();
     return running;

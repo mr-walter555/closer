@@ -5,6 +5,9 @@ import { config } from '../config.js';
 import { customerEmail, initializePayment, newReference } from './paystack.js';
 import { addSystemNote, sendOutbound } from './messaging.js';
 import { publishEvent } from './events.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('orders');
 
 export async function paystackKeyFor(businessId) {
   const b = await Business.findById(businessId).select('+paystack.secretKey');
@@ -199,7 +202,7 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
     if (before)
       shortages.push(`ordered ${line.quantity} × ${line.name}, only ${Math.max(0, before.stock || 0)} was left`);
   }
-  if (shortages.length) console.warn(`[orders] stock short for ${reference}: ${shortages.join('; ')}`);
+  if (shortages.length) log.warn({ reference, shortages }, 'stock short for a paid order');
   publishEvent(order.business, {
     type: 'order',
     id: String(order._id),
@@ -229,7 +232,7 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
         agentId: confirmedBy,
         type: 'payment_confirmation',
         text: `Payment received, thank you! 🎉\nOrder ${reference}: ${itemsText}\nTotal: ${formatMoney(order.total, order.currency)}\nWe'll be in touch about delivery shortly.`,
-      }).catch((err) => console.warn('[orders] confirmation not sent:', err.message));
+      }).catch((err) => log.warn({ err, reference }, 'payment confirmation not sent'));
     }
   }
   return order;

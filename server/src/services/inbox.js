@@ -4,6 +4,9 @@ import { addSystemNote } from './messaging.js';
 import { publishEvent } from './events.js';
 import { scheduleAgentReply } from './agentQueue.js';
 import { transcribeAudioDataUrl } from './transcribe.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('transcribe');
 
 /**
  * Store one inbound customer message and, if the conversation is in AI mode, queue a reply.
@@ -56,7 +59,7 @@ export async function handleInbound({
         messageMeta = { ...(meta || {}), transcript };
       }
     } catch (err) {
-      console.warn('[transcribe]', err.message);
+      log.warn({ err }, 'voice note transcription failed');
     }
   }
 

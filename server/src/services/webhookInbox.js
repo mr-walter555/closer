@@ -1,4 +1,7 @@
 import { WebhookEvent } from '../models/index.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('webhooks');
 
 /**
  * Durable webhook inbox. Routes save each verified webhook (recordWebhook) before answering 200,
@@ -49,9 +52,9 @@ async function runClaimed(event) {
     const giveUp = event.attempts >= MAX_WEBHOOK_ATTEMPTS;
     if (giveUp) await finish(event, 'failed', message);
     else await WebhookEvent.updateOne({ _id: event._id }, { $set: { status: 'pending', lastError: message } });
-    console.error(
-      `[webhooks] ${event.source} event ${event._id} ${giveUp ? 'failed for good' : `failed (attempt ${event.attempts}, will retry)`}:`,
-      message
+    log.error(
+      { err, source: event.source, eventId: String(event._id), attempt: event.attempts, giveUp },
+      giveUp ? 'webhook failed for good' : 'webhook failed, will retry'
     );
     return giveUp ? 'failed' : 'pending';
   }

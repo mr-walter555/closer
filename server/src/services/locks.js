@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('locks');
 
 /**
  * Redis locks for running several server instances. Without Redis (one instance) every helper
@@ -50,7 +53,7 @@ export async function runOncePerSlot(name, fn, { now = Date.now(), slotMs = 60_0
   try {
     claimed = await client.set(key, String(process.pid), 'PX', ttlMs, 'NX');
   } catch (err) {
-    console.error(`[locks] ${name}: Redis unavailable, skipping this run:`, err.message);
+    log.error({ err, job: name }, 'Redis unavailable, skipping this run');
     return { skipped: true };
   }
   if (!claimed) return { skipped: true };
@@ -71,7 +74,7 @@ export async function holdLock(
   const got = await redis.set(key, token, 'PX', ttlMs, 'NX');
   if (!got) return { acquired: false };
   const renew = setInterval(() => {
-    redis.eval(RENEW, 1, key, token, ttlMs).catch((err) => console.warn(`[locks] renew ${key}:`, err.message));
+    redis.eval(RENEW, 1, key, token, ttlMs).catch((err) => log.warn({ err, key }, 'lock renewal failed'));
   }, renewEveryMs);
   try {
     return { acquired: true, result: await fn() };

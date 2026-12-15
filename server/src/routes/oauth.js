@@ -22,7 +22,7 @@ oauth.get('/tiktok/callback', async (req, res) => {
     await connectTikTok({ state, code });
     res.redirect(backToChannels({ tiktok: 'connected' }));
   } catch (err) {
-    console.error('[oauth/tiktok]', err.message);
+    req.log.error({ err, module: 'oauth', channel: 'tiktok' }, 'TikTok connection failed');
     res.redirect(backToChannels({ tiktok: 'error', message: err.message }));
   }
 });
