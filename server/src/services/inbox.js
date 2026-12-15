@@ -22,7 +22,7 @@ export async function handleInbound({ business, channel, externalUserId, name, t
       $setOnInsert: { business: business._id, [identityKey]: externalUserId, ...(channel === 'whatsapp' ? { phone: `+${externalUserId}` } : {}) },
       $set: { lastSeenAt: new Date() },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   if (name && !customer.name) {
     customer.name = name;
@@ -53,7 +53,7 @@ export async function handleInbound({ business, channel, externalUserId, name, t
       $set: { lastMessageAt: at, lastInboundAt: at, lastMessagePreview: preview, ...(threadId ? { externalThreadId: threadId } : {}) },
       $inc: { unread: 1 },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   if (conversation.mode === 'closed') {
