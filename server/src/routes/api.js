@@ -329,14 +329,14 @@ api.post('/products', async (req, res) => {
 });
 api.patch('/products/:id', async (req, res) => {
   checkProduct(req.body);
-  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: pick(req.body, PRODUCT_FIELDS) }, { new: true, runValidators: true });
+  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: pick(req.body, PRODUCT_FIELDS) }, { returnDocument: 'after', runValidators: true });
   if (!p) throw new HttpError(404, 'Product not found');
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
   res.json(p);
 });
 api.delete('/products/:id', async (req, res) => {
   // Soft delete keeps old orders readable.
-  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: { active: false } }, { new: true });
+  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: { active: false } }, { returnDocument: 'after' });
   if (!p) throw new HttpError(404, 'Product not found');
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
   res.json(p);

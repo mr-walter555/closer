@@ -79,7 +79,7 @@ export async function runBirthdayCampaigns({ now = new Date(), businessId } = {}
         const conversation = await Conversation.findOneAndUpdate(
           { business: business._id, customer: customer._id, channel: 'whatsapp' },
           { $setOnInsert: { business: business._id, customer: customer._id, channel: 'whatsapp' } },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         );
         await sendTemplate({
           conversationId: conversation._id,

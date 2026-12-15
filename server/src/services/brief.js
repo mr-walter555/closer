@@ -196,7 +196,7 @@ export async function generateBrief(business, day) {
   return Brief.findOneAndUpdate(
     { business: business._id, date: target },
     { $set: { stats, summary } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 }
 
