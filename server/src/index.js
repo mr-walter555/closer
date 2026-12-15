@@ -9,6 +9,7 @@ import { agentQueueMode, closeAgentQueue, initAgentQueue, waitForAgentReplies } 
 import { closeEventsBridge, initEventsBridge } from './services/events.js';
 import { endLiveStreams } from './routes/events.js';
 import { closeLocks, initLocks, runOncePerSlot } from './services/locks.js';
+import { retryPendingWebhooks } from './services/webhookInbox.js';
 import { createShutdown } from './shutdown.js';
 
 await mongoose.connect(config.mongoUri);
@@ -62,7 +63,17 @@ const cronTasks = [
         .catch(console.error),
     { timezone: config.timezone }
   ),
+
+  // Webhooks left behind by a crash, deploy or failed handler (every minute).
+  cron.schedule('* * * * *', () => runOncePerSlot('webhook-retry', () => retryPendingWebhooks()).then(logWebhookRetries).catch(console.error)),
 ];
+
+function logWebhookRetries(s) {
+  if (s?.retried) console.log(`[webhooks] retried ${s.retried}: ${s.done} done, ${s.failed} failed for good`);
+}
+
+// Pick up anything the previous process left unfinished. Claims are atomic, so several instances can do this at once.
+retryPendingWebhooks().then(logWebhookRetries).catch(console.error);
 
 /* ---------- Graceful shutdown (deploys, restarts, Ctrl+C) ---------- */
 

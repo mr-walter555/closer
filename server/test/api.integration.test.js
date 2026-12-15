@@ -399,6 +399,112 @@ test('Birthday campaign route greets matching customers once per year', async ()
   }
 });
 
+const postMeta = (body) =>
+  fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+test('Webhooks are saved before the 200 and marked done once processed', async () => {
+  const { WebhookEvent } = await import('../src/models/index.js');
+  const b = await Business.create({ ownerId: 'test_user', name: 'Inbox Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-SAVE' } } });
+
+  assert.equal((await postMeta(whatsappWebhook('PN-SAVE', 'wamid.save1', 'Saved first'))).status, 200);
+  const event = await waitFor(async () => {
+    const e = await WebhookEvent.findOne({ source: 'meta' });
+    return e?.status === 'done' ? e : null;
+  });
+  assert.equal(event.attempts, 1);
+  assert.ok(event.expireAt > new Date(), 'finished events expire later');
+  assert.equal(await Message.countDocuments({ business: b._id, externalId: 'wamid.save1' }), 1);
+});
+
+test('Webhooks answer 500 (so the platform retries) when they cannot be saved', async () => {
+  const { WebhookEvent } = await import('../src/models/index.js');
+  await Business.create({ ownerId: 'test_user', name: 'Down Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-DOWN' } } });
+  const original = WebhookEvent.create;
+  const quiet = console.error;
+  WebhookEvent.create = async () => {
+    throw new Error('database unavailable');
+  };
+  console.error = () => {};
+  try {
+    assert.equal((await postMeta(whatsappWebhook('PN-DOWN', 'wamid.down1', 'Lost?'))).status, 500);
+  } finally {
+    WebhookEvent.create = original;
+    console.error = quiet;
+  }
+  await sleep(100);
+  assert.equal(await Message.countDocuments({ externalId: 'wamid.down1' }), 0);
+});
+
+test('Webhook retries recover events left pending or stuck by a crash, and give up after 5 attempts', async () => {
+  const { WebhookEvent } = await import('../src/models/index.js');
+  const { retryPendingWebhooks, registerWebhookHandler, MAX_WEBHOOK_ATTEMPTS } = await import('../src/services/webhookInbox.js');
+  const { processTikTokEvent } = await import('../src/routes/webhooks.js');
+  const b = await Business.create({ ownerId: 'test_user', name: 'Recover Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-REC' } } });
+
+  // Saved but never processed (crash before processing), and claimed by a server that died mid-way.
+  await WebhookEvent.create({ source: 'meta', body: whatsappWebhook('PN-REC', 'wamid.rec1', 'left pending') });
+  await WebhookEvent.create({ source: 'meta', body: whatsappWebhook('PN-REC', 'wamid.rec2', 'stuck'), status: 'processing', attempts: 1, claimedAt: new Date() });
+
+  const later = Date.now() + 10 * 60_000; // past both the pending and the stuck thresholds
+  assert.deepEqual(await retryPendingWebhooks({ now: later }), { retried: 2, done: 2, failed: 0 });
+  assert.equal(await Message.countDocuments({ business: b._id, externalId: { $in: ['wamid.rec1', 'wamid.rec2'] } }), 2);
+  assert.equal(await WebhookEvent.countDocuments({ status: 'done' }), 2);
+
+  // Re-running finds nothing left to do.
+  assert.deepEqual(await retryPendingWebhooks({ now: later }), { retried: 0, done: 0, failed: 0 });
+
+  // A handler that keeps failing: retried until the limit, then marked failed with the error.
+  const quiet = console.error;
+  console.error = () => {};
+  registerWebhookHandler('tiktok', async () => {
+    throw new Error('handler broke');
+  });
+  try {
+    const bad = await WebhookEvent.create({ source: 'tiktok', body: { event: 'im_receive_msg' } });
+    for (let i = 1; i <= MAX_WEBHOOK_ATTEMPTS + 1; i++) await retryPendingWebhooks({ now: Date.now() + i * 10 * 60_000 });
+    const failed = await WebhookEvent.findById(bad._id);
+    assert.equal(failed.status, 'failed');
+    assert.equal(failed.attempts, MAX_WEBHOOK_ATTEMPTS);
+    assert.equal(failed.lastError, 'handler broke');
+  } finally {
+    registerWebhookHandler('tiktok', (body) => processTikTokEvent(body));
+    console.error = quiet;
+  }
+});
+
+test('Paystack webhook goes through the saved inbox and marks the order paid', async () => {
+  const crypto = await import('node:crypto');
+  const { WebhookEvent } = await import('../src/models/index.js');
+  const b = await Business.create({ ownerId: 'test_user', name: 'Pay Shop', agent: { enabled: false }, paystack: { secretKey: 'sk_test_inbox' } });
+  const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011118888' } });
+  await Order.create({ business: b._id, customer: customer._id, items: [{ name: 'Dress', unitPrice: 1000, quantity: 1 }], total: 1000, paymentReference: 'CLS-INBOX-1', status: 'pending_payment' });
+
+  const verifyCalls = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://api.paystack.co/transaction/verify/')) {
+      verifyCalls.push(String(url));
+      return json({ status: true, data: { status: 'success', amount: 100_000, reference: 'CLS-INBOX-1' } });
+    }
+    return realFetch(url, init);
+  };
+  try {
+    const raw = JSON.stringify({ event: 'charge.success', data: { reference: 'CLS-INBOX-1' } });
+    const signature = crypto.createHmac('sha512', 'sk_test_inbox').update(raw).digest('hex');
+    const res = await fetch(`${base}/webhooks/paystack`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-paystack-signature': signature }, body: raw });
+    assert.equal(res.status, 200);
+
+    const order = await waitFor(async () => {
+      const o = await Order.findOne({ paymentReference: 'CLS-INBOX-1' });
+      return o?.status === 'paid' ? o : null;
+    });
+    assert.ok(order.paidAt);
+    assert.equal(verifyCalls.length, 1, 'confirmed with Paystack before trusting the webhook');
+    await waitFor(async () => (await WebhookEvent.findOne({ source: 'paystack' }))?.status === 'done');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle the order exactly once', async () => {
   const { Product } = await import('../src/models/index.js');
   const { markOrderPaid } = await import('../src/services/orders.js');

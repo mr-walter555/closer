@@ -11,6 +11,17 @@ import { handleEcho, handleInbound } from '../services/inbox.js';
 import { markOrderPaid, paystackKeyFor } from '../services/orders.js';
 import { verifyPaystackSignature, verifyTransaction } from '../services/paystack.js';
 import { fetchMediaAsDataUrl } from '../services/media.js';
+import { processWebhookEvent, recordWebhook, registerWebhookHandler } from '../services/webhookInbox.js';
+
+/**
+ * Save the verified webhook, answer 200, then process it in the background. If saving fails the
+ * error handler answers 500, so the platform retries instead of the event being lost.
+ */
+async function acceptWebhook(source, body, res) {
+  const id = await recordWebhook(source, body);
+  res.sendStatus(200);
+  processWebhookEvent(id).catch((err) => console.error(`[webhook/${source}]`, err));
+}
 
 /** IG/Messenger attachments arrive with a CDN URL; keep a local copy (data URL) when it is small. */
 async function resolveInboundMedia(mediaUrl) {
@@ -39,10 +50,10 @@ webhooks.post('/meta', async (req, res) => {
     return res.sendStatus(500); // refuse unsigned traffic in production
   }
 
-  // Acknowledge immediately; Meta retries if we take too long.
-  res.sendStatus(200);
-  processMetaEvent(req.body).catch((err) => console.error('[webhook/meta]', err));
+  // Saved first, then acknowledged quickly; Meta retries if we take too long or answer an error.
+  await acceptWebhook('meta', req.body, res);
 });
+registerWebhookHandler('meta', (body) => processMetaEvent(body));
 
 export async function processMetaEvent(body) {
   if (body?.object === 'whatsapp_business_account') {
@@ -112,15 +123,15 @@ export async function processMetaEvent(body) {
 
 /* ---------- TikTok (Business Messaging) ---------- */
 
-webhooks.post('/tiktok', (req, res) => {
+webhooks.post('/tiktok', async (req, res) => {
   if (config.tiktok.appSecret) {
     if (!verifyTikTokSignature(req.rawBody, req.get('tiktok-signature'), config.tiktok.appSecret)) return res.sendStatus(401);
   } else if (config.isProd) {
     return res.sendStatus(500);
   }
-  res.sendStatus(200);
-  processTikTokEvent(req.body).catch((err) => console.error('[webhook/tiktok]', err));
+  await acceptWebhook('tiktok', req.body, res);
 });
+registerWebhookHandler('tiktok', (body) => processTikTokEvent(body));
 
 export async function processTikTokEvent(body, { echoDelayMs = 2000 } = {}) {
   const ev = parseTikTokWebhook(body);
@@ -147,14 +158,20 @@ webhooks.post('/paystack', async (req, res) => {
   const secretKey = order ? await paystackKeyFor(order.business) : config.paystackSecretKey;
 
   if (!verifyPaystackSignature(req.rawBody, req.get('x-paystack-signature'), secretKey)) return res.sendStatus(401);
-  res.sendStatus(200);
-
-  if (event.event !== 'charge.success' || !order) return;
-  try {
-    // Double-check with Paystack before trusting the webhook.
-    const tx = await verifyTransaction({ secretKey, reference });
-    if (tx.status === 'success') await markOrderPaid(reference, { paidAmountMinor: tx.amount });
-  } catch (err) {
-    console.error('[webhook/paystack]', err.message);
-  }
+  // Only successful charges for our orders need work; acknowledge the rest without storing them.
+  if (event.event !== 'charge.success' || !order) return res.sendStatus(200);
+  await acceptWebhook('paystack', event, res);
 });
+registerWebhookHandler('paystack', (body) => processPaystackEvent(body));
+
+/** A verified charge.success: confirm it with Paystack, then mark the order paid (idempotent). Throws to be retried. */
+export async function processPaystackEvent(body) {
+  const reference = body?.data?.reference;
+  if (body?.event !== 'charge.success' || !reference) return;
+  const order = await Order.findOne({ paymentReference: reference });
+  if (!order) return;
+  const secretKey = await paystackKeyFor(order.business);
+  // Double-check with Paystack before trusting the webhook.
+  const tx = await verifyTransaction({ secretKey, reference });
+  if (tx.status === 'success') await markOrderPaid(reference, { paidAmountMinor: tx.amount });
+}
