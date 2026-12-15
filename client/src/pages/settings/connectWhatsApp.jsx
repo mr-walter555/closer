@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react';
-import { Check, ExternalLink, Flag, Info, Link2, Loader2, RefreshCw, Smartphone, ToggleRight, TriangleAlert, User } from 'lucide-react';
+import { useState } from 'react';
+import { ExternalLink, Smartphone, TriangleAlert, User } from 'lucide-react';
 import { DEMO, useApi } from '../../lib/api';
 import { fakeMetaWindow, launchWhatsAppSignup } from '../../lib/meta';
 import { FlowModal } from '../../components/ui';
 import { ChannelLogo } from '../../components/ChannelBadge';
 import { Input } from '@/components/shadcn/input';
 import { toast } from '../../components/Toast';
-import { Stepper, SectionTitle, Need, Note, ChoiceCard, Pill, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
+import { Stepper, SectionTitle, Need, Note, ChoiceCard, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
 
 /* ── WhatsApp ─────────────────────────────────────────────────────── */
 

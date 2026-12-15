@@ -43,7 +43,9 @@ function toCsv(columns, rows) {
 }
 
 function download(filename, text) {
-  const url = URL.createObjectURL(new Blob([`﻿${text}`], { type: 'text/csv;charset=utf-8' })); // BOM so Excel reads ₦ correctly
+  // Start with a byte-order mark (U+FEFF) so Excel reads ₦ correctly.
+  const bom = String.fromCharCode(0xfeff);
+  const url = URL.createObjectURL(new Blob([bom, text], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
   document.body.appendChild(a);
   a.click();

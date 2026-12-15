@@ -1,18 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronsUpDown, Copy, Lock, Monitor, Moon, Sun } from '@/lib/icons';
+import { useEffect, useState } from 'react';
+import { Lock } from '@/lib/icons';
 import { PLANS, PLANS_ARE_PLACEHOLDERS, TRIAL_DAYS, planById } from '../../lib/plans';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/shadcn/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/shadcn/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/shadcn/command';
 import { Input } from '@/components/shadcn/input';
-import { Textarea } from '@/components/shadcn/textarea';
-import { Label } from '@/components/shadcn/label';
 import { Button } from '@/components/shadcn/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/shadcn/avatar';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/shadcn/tooltip';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Send, Settings2, Trash2, TriangleAlert, X } from 'lucide-react';
-import { Switch as ShadSwitch } from '@/components/shadcn/switch';
+import { Avatar, AvatarFallback } from '@/components/shadcn/avatar';
+import { useSearchParams } from 'react-router-dom';
+import { Send, Settings2, TriangleAlert } from 'lucide-react';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/shadcn/card';
 import { API_URL, useApi } from '../../lib/api';
 import { ConnectMeta, ConnectWhatsApp } from './connect';
@@ -24,7 +18,7 @@ import { toast } from '../../components/Toast';
 import { Badge } from '@/components/shadcn/badge';
 import { cn } from '@/lib/utils';
 
-import { SettingsCard, SettingsRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
+import { SettingsRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
 export { SettingsCard, SettingsRow } from './parts';
 export { AgentSection } from './AgentSection';
 
@@ -122,7 +116,7 @@ function ChannelCard({ channel, logo, name, connected, subline, agentName, enabl
   );
 }
 
-export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, agentName, saving, applyBusiness }) {
+export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, agentName, applyBusiness }) {
   const api = useApi();
   const wa = form.channels?.whatsapp || {};
   const ig = form.channels?.instagram || {};
@@ -472,11 +466,6 @@ function Stat({ label, children }) {
       <dd className="mt-0.5 text-meta font-medium text-primary">{children}</dd>
     </div>
   );
-}
-
-/** The connection details behind Manage / Reconnect — saved with the page's save bar. */
-function ManagePanel({ children }) {
-  return <div className="max-w-xl space-y-4 border-t border-border bg-bg/50 px-5 py-4 [&_[data-slot=label].mb-2]:mb-1.5">{children}</div>;
 }
 
 /* ── Payments ─────────────────────────────────────────────────────── */

@@ -192,7 +192,7 @@ export async function tiktokAccessToken(business, now = Date.now()) {
   } catch (err) {
     tt.status = 'needs_reauth';
     await business.save();
-    throw new Error(`The TikTok login has expired (${err.message}). Reconnect TikTok in Settings.`);
+    throw new Error(`The TikTok login has expired (${err.message}). Reconnect TikTok in Settings.`, { cause: err });
   }
 }
 

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { SignedIn, SignedOut, SignIn, useClerk, useUser } from '@clerk/clerk-react';
-import { ChartColumn, ChevronDown, FlaskConical, Keyboard, LogOut, Package, RotateCw, Users, WifiOff } from '@/lib/icons';
+import { SignedIn, SignedOut, SignIn } from '@clerk/clerk-react';
+import { ChartColumn, ChevronDown, Package, RotateCw, Users, WifiOff } from '@/lib/icons';
 // The side nav uses Lucide (matching the Maritime design); the rest of the app uses Hugeicons
 // from '@/lib/icons'. The "Lu" prefix keeps the two sets apart in this file.
 import {
@@ -10,47 +10,17 @@ import {
   Inbox as LuInbox,
   Layers as LuLayers,
   LayoutDashboard as LuDashboard,
-  Package as LuPackage,
-  PanelLeft as LuPanelLeft,
   Settings as LuSettings,
   ShoppingBag as LuShoppingBag,
   Truck as LuTruck,
-  Users as LuUsers,
 } from 'lucide-react';
-import { ChannelLogo } from './components/ChannelBadge';
-import { Button, Menu, Skeleton, initials } from './components/ui';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/shadcn/dropdown-menu';
-import { Badge } from '@/components/shadcn/badge';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  useSidebar,
-} from '@/components/shadcn/sidebar';
+import { Button, Menu, Skeleton } from './components/ui';
+import { SidebarProvider } from '@/components/shadcn/sidebar';
 import { cn } from '@/lib/utils';
 import PagePlaceholder from './components/PagePlaceholder';
 import ShortcutsModal from './pages/inbox/ShortcutsModal';
-import { planById, planLabel } from './lib/plans';
-import { API_URL, CLERK_ENABLED, DEMO, businessStore, useApi, useLiveStream } from './lib/api';
+import { API_URL, CLERK_ENABLED, businessStore, useApi, useLiveStream } from './lib/api';
 import { useFetch } from './lib/hooks';
-import { isLowStock } from './lib/stock';
 import Onboarding from './pages/Onboarding';
 import Logo from './components/Logo';
 import { AppSidebar, URGENT_PILL, useSearchShortcut } from './components/AppSidebar';

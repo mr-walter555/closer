@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { ExternalLink, Flag, Link2, Loader2, RefreshCw, ToggleRight, TriangleAlert } from 'lucide-react';
+import { Flag, Link2, Loader2, RefreshCw, ToggleRight } from 'lucide-react';
 import { DEMO, useApi } from '../../lib/api';
 import { fakeMetaWindow, launchPagesLogin } from '../../lib/meta';
 import { FlowModal } from '../../components/ui';
 import { ChannelLogo } from '../../components/ChannelBadge';
 import { toast } from '../../components/Toast';
-import { Stepper, SectionTitle, Need, Note, ChoiceCard, Pill, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
+import { Stepper, SectionTitle, Need, Note, ChoiceCard, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
 
 /* ── Messenger + Instagram ────────────────────────────────────────── */
 

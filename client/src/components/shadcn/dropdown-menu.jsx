@@ -1,4 +1,3 @@
-import * as React from "react"
 import { cn } from "@/lib/utils"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "@/lib/icons"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"

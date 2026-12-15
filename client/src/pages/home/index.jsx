@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, BadgeCheck, Bot, ChevronDown, MessageCircle, PackageCheck, Plus, Search, Wallet } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bot, ChevronDown, MessageCircle, PackageCheck, Plus, Search, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Menu, Skeleton } from '@/components/ui';
 import Table from '@/components/Table';

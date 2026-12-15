@@ -75,7 +75,7 @@ export default function Orders() {
 
   const agentName = business.data?.agent?.displayName || 'AI';
   const ownerName = (me.data?.user?.name || 'You').split(' ')[0];
-  const all = orders.data || [];
+  const all = useMemo(() => orders.data || [], [orders.data]);
   const openOrder = all.find((o) => o._id === openOrderId) || null;
 
   const stats = useMemo(() => {
