@@ -548,3 +548,128 @@ test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle th
     graph.restore();
   }
 });
+
+/* ---------- Medium review fixes ---------- */
+
+test('Paying for more than is left never makes stock negative, and tells the team', async () => {
+  const { Product } = await import('../src/models/index.js');
+  const { markOrderPaid } = await import('../src/services/orders.js');
+  const b = await Business.create({ ownerId: 'test_user', name: 'Last One Shop', agent: { enabled: false } });
+  const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011119999' } });
+  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const product = await Product.create({ business: b._id, name: 'Red Bag', price: 5000, stock: 1 });
+  for (const ref of ['CLS-LAST-1', 'CLS-LAST-2']) {
+    await Order.create({
+      business: b._id,
+      customer: customer._id,
+      conversation: conversation._id,
+      items: [{ product: product._id, name: 'Red Bag', unitPrice: 5000, quantity: 1 }],
+      total: 5000,
+      paymentReference: ref,
+      status: 'pending_payment',
+    });
+  }
+
+  const quiet = console.warn;
+  console.warn = () => {};
+  try {
+    await markOrderPaid('CLS-LAST-1');
+    await markOrderPaid('CLS-LAST-2');
+  } finally {
+    console.warn = quiet;
+  }
+
+  assert.equal((await Product.findById(product._id)).stock, 0);
+  assert.equal(await Order.countDocuments({ business: b._id, status: 'paid' }), 2, 'both payments still count');
+  const shortNotes = await Message.find({ conversation: conversation._id, type: 'note', text: /Stock short/ });
+  assert.equal(shortNotes.length, 1);
+  assert.match(shortNotes[0].text, /CLS-LAST-2: ordered 1 × Red Bag, only 0 was left/);
+});
+
+const statusWebhook = (phoneNumberId, id, status) => ({
+  object: 'whatsapp_business_account',
+  entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: phoneNumberId }, statuses: [{ id, status }] } }] }],
+});
+
+test('WhatsApp delivery statuses only touch the owning business and never go backwards', async () => {
+  const { WebhookEvent } = await import('../src/models/index.js');
+  const outbound = async (phoneNumberId, wa) => {
+    const b = await Business.create({ ownerId: 'test_user', name: `Shop ${phoneNumberId}`, agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId } } });
+    const customer = await Customer.create({ business: b._id, identities: { whatsapp: wa } });
+    const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp' });
+    return Message.create({ business: b._id, conversation: conversation._id, direction: 'outbound', sender: 'agent', text: 'Hi', externalId: 'wamid.shared', status: 'sent' });
+  };
+  const mine = await outbound('PN-MINE', '2348011110001');
+  const theirs = await outbound('PN-THEIRS', '2348011110002');
+
+  const send = async (status, n) => {
+    await postMeta(statusWebhook('PN-MINE', 'wamid.shared', status));
+    await waitFor(async () => (await WebhookEvent.countDocuments({ status: 'done' })) >= n);
+  };
+  await send('read', 1);
+  assert.equal((await Message.findById(mine._id)).status, 'read');
+  assert.equal((await Message.findById(theirs._id)).status, 'sent', "another business's message is untouched");
+
+  await send('delivered', 2); // arrives late
+  assert.equal((await Message.findById(mine._id)).status, 'read', 'a late "delivered" does not undo "read"');
+});
+
+test('Bad input gets a clear 400 instead of a crash or bad data', async () => {
+  const b = await Business.create({ ownerId: 'test_user', name: 'Strict Shop', agent: { enabled: false } });
+  const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011110003' } });
+  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const call = (path, method, body) => api(path, { method, body, businessId: b._id });
+  const expect400 = async (path, method, body, pattern) => {
+    const r = await call(path, method, body);
+    assert.equal(r.status, 400, `${method} ${path} ${JSON.stringify(body).slice(0, 80)}`);
+    if (pattern) assert.match(r.data.error, pattern);
+  };
+
+  // Products
+  await expect400('/products', 'POST', { name: 'Bag', price: -5 }, /price/);
+  await expect400('/products', 'POST', { name: 'Bag', price: 'abc' }, /price must be a number/);
+  await expect400('/products', 'POST', { name: 'Bag', price: 100, stock: 2.5 }, /whole number/);
+  await expect400('/products', 'POST', { name: 'Bag', price: 100, imageUrl: 'javascript:alert(1)' }, /imageUrl/);
+  const made = await call('/products', 'POST', { name: 'Bag', price: 100, stock: null, imageUrl: 'https://cdn.example/bag.jpg', active: true });
+  assert.equal(made.status, 201);
+  await expect400(`/products/${made.data._id}`, 'PATCH', { stock: -1 }, /stock/);
+
+  // Customers
+  await expect400(`/customers/${customer._id}`, 'PATCH', { setFacts: 'size 42' }, /setFacts/);
+  await expect400(`/customers/${customer._id}`, 'PATCH', { removeFacts: 'size' }, /removeFacts/);
+  await expect400(`/customers/${customer._id}`, 'PATCH', { notes: 'x'.repeat(2001) }, /notes is too long/);
+  const ok = await call(`/customers/${customer._id}`, 'PATCH', { setFacts: [{ key: 'size', value: '42' }] });
+  assert.equal(ok.status, 200);
+
+  // Business settings
+  await expect400('/business', 'PATCH', { paystack: { callbackUrl: 'javascript:alert(1)' } }, /Paystack callback URL/);
+  await expect400('/business', 'PATCH', { memberIds: [123] }, /memberIds/);
+  await expect400('/business', 'PATCH', { agent: { instructions: 'x'.repeat(8001) } }, /instructions is too long/);
+  assert.equal((await call('/business', 'PATCH', { paystack: { callbackUrl: 'https://shop.example/thanks' } })).status, 200);
+
+  // Messages
+  await expect400(`/conversations/${conversation._id}/messages`, 'POST', { text: 'x'.repeat(4097) }, /text is too long/);
+});
+
+test('Unsigned webhooks are refused outside DEV_MODE, and an unset verify token never matches', async () => {
+  const { config } = await import('../src/config.js');
+  const { WebhookEvent } = await import('../src/models/index.js');
+  const savedToken = config.meta.verifyToken;
+  const quiet = console.error;
+  config.devMode = false;
+  config.meta.verifyToken = '';
+  console.error = () => {};
+  try {
+    assert.equal((await postMeta(whatsappWebhook('PN-NOPE', 'wamid.nope', 'unsigned'))).status, 500);
+    const tiktok = await fetch(`${base}/webhooks/tiktok`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.notEqual(tiktok.status, 200);
+    assert.equal(await WebhookEvent.countDocuments(), 0, 'nothing unsigned was stored');
+
+    const handshake = await fetch(`${base}/webhooks/meta?hub.mode=subscribe&hub.verify_token=&hub.challenge=42`);
+    assert.equal(handshake.status, 403);
+  } finally {
+    config.devMode = true;
+    config.meta.verifyToken = savedToken;
+    console.error = quiet;
+  }
+});

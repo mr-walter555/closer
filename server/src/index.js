@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import cron from 'node-cron';
-import { config } from './config.js';
+import { config, productionConfigProblems } from './config.js';
 import { createApp } from './app.js';
 import { generateAllBriefs } from './services/brief.js';
 import { runFollowUps } from './services/followups.js';
@@ -11,6 +11,15 @@ import { endLiveStreams } from './routes/events.js';
 import { closeLocks, initLocks, runOncePerSlot } from './services/locks.js';
 import { retryPendingWebhooks } from './services/webhookInbox.js';
 import { createShutdown } from './shutdown.js';
+
+if (config.isProd) {
+  const problems = productionConfigProblems();
+  if (problems.length) {
+    for (const p of problems) console.error(`[config] ${p}`);
+    console.error('[config] Refusing to start in production until these are fixed.');
+    process.exit(1);
+  }
+}
 
 await mongoose.connect(config.mongoUri);
 console.log('MongoDB connected');

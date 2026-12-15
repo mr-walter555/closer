@@ -47,7 +47,7 @@ test('parses WhatsApp text + image + status', () => {
   assert.equal(messages[0].name, 'Chioma');
   assert.equal(messages[0].text, 'How much is the red bag?');
   assert.equal(messages[1].text, '[image: this one]');
-  assert.deepEqual(statuses[0], { externalId: 'wamid.out', status: 'read', error: undefined });
+  assert.deepEqual(statuses[0], { phoneNumberId: 'PN1', externalId: 'wamid.out', status: 'read', error: undefined });
 });
 
 test('parses Instagram messages and echoes', () => {
