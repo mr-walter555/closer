@@ -3,6 +3,9 @@ import { Brief, Business, Conversation, Customer, Message, Order } from '../mode
 import { dayKey, formatMoney } from '../utils/money.js';
 import { createAIClient } from './llm.js';
 import { sendBriefToWhatsApp } from './briefWhatsApp.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('brief');
 
 let client = null;
 export function setBriefClient(c) {
@@ -253,7 +256,7 @@ export async function generateBrief(business, day) {
   try {
     summary = await aiSummary(business, stats, prev);
   } catch (err) {
-    console.warn('[brief] AI summary failed, using template:', err.message);
+    log.warn({ err }, 'AI summary failed, using the template');
   }
   summary ||= templateSummary(business, stats, prev);
   return Brief.findOneAndUpdate(
@@ -270,10 +273,12 @@ export async function generateAllBriefs({ sendWhatsApp = false } = {}) {
       const brief = await generateBrief(b);
       if (sendWhatsApp && brief) {
         const result = await sendBriefToWhatsApp(b, brief);
-        if (!result.sent) console.warn(`[brief] WhatsApp for ${b.name} skipped: ${result.reason}`);
+        if (!result.sent) {
+          log.warn({ businessId: String(b._id), reason: result.reason }, 'brief not sent to WhatsApp');
+        }
       }
     } catch (err) {
-      console.error(`[brief] ${b.name}:`, err.message);
+      log.error({ err, businessId: String(b._id) }, 'brief failed');
     }
   }
 }

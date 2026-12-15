@@ -11,7 +11,8 @@ export const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)
 
 export function errorHandler(err, _req, res, _next) {
   const status = err.status || (err.name === 'ValidationError' ? 400 : err.name === 'CastError' ? 400 : 500);
-  if (status >= 500) console.error(err);
+  // The request logger (pino-http) writes this error, with its stack and request id, when the response ends.
+  if (status >= 500) res.err = err;
   res.status(status).json({ error: status >= 500 ? 'Something went wrong' : err.message, details: err.details });
 }
 

@@ -46,6 +46,8 @@ docker run --env-file server/.env.production -p 4000:4000 closer-server
 ```
 The image runs with `NODE_ENV=production`, so `DEV_MODE` is ignored and the server refuses to start without a real `META_VERIFY_TOKEN` and `META_APP_SECRET`. Put the production settings in an env file (or your host's environment settings); `.env` files are never copied into the image. `MONGODB_URI` (and `REDIS_URL`, if used) must be reachable from the container, so use Atlas or a hosted database rather than `127.0.0.1`. Point health checks at `/health` and load balancers at `/ready`.
 
+Logs are JSON, one object per line, ready for any log tool: filter by `level`, `module` (`agent`, `webhooks`, `orders`…) or `reqId`. Every response carries an `X-Request-Id` header that matches the `reqId` in its log lines. Set `LOG_LEVEL` (default `info`) to change the detail.
+
 The dashboard is a static build (`cd client && npm run build`, output in `client/dist`). Host it on any static host, with `VITE_API_URL` and `VITE_CLERK_PUBLISHABLE_KEY` set at build time.
 
 ### Clerk

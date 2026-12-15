@@ -1,6 +1,9 @@
 import { config } from '../config.js';
 import { Business, Conversation, Customer } from '../models/index.js';
 import { loadBusinessWithTokens, sendTemplate } from './messaging.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('birthdays');
 
 const MONTHS = {
   jan: 1,
@@ -122,7 +125,10 @@ export async function runBirthdayCampaigns({ now = new Date(), businessId } = {}
         summary.sent++;
       } catch (err) {
         summary.failed++;
-        console.warn(`[birthdays] ${business.name} -> ${customer.name || customer._id}:`, err.message);
+        log.warn(
+          { err, businessId: String(business._id), customerId: String(customer._id) },
+          'birthday greeting not sent'
+        );
       }
     }
   }

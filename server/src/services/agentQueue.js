@@ -1,5 +1,8 @@
 import { config } from '../config.js';
 import { holdLock } from './locks.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('agent');
 
 /**
  * Per-conversation queue for AI replies.
@@ -66,7 +69,7 @@ export async function initAgentQueue({ url } = {}) {
     },
     { connection: workerConnection, concurrency: 5 }
   );
-  worker.on('failed', (job, err) => console.error(`[agent] job ${job?.id} failed:`, err.message));
+  worker.on('failed', (job, err) => log.error({ err, jobId: job?.id }, 'reply job failed'));
   mode = 'redis';
   return mode;
 }
@@ -95,7 +98,7 @@ export function scheduleAgentReply(conversationId) {
           { delay: debounceMs(), jobId: `agent-${id}-${stamp}`, removeOnComplete: true, removeOnFail: 50 }
         )
       )
-      .catch((err) => console.error(`[agent] enqueue ${id}:`, err.message));
+      .catch((err) => log.error({ err, conversationId: id }, 'could not queue the AI reply'));
     return;
   }
 
@@ -108,7 +111,7 @@ export function scheduleAgentReply(conversationId) {
       const next = prev
         .catch(() => {})
         .then(() => runner?.(id))
-        .catch((err) => console.error(`[agent] conversation ${id}:`, err.message))
+        .catch((err) => log.error({ err, conversationId: id }, 'AI reply failed'))
         .finally(() => {
           if (running.get(id) === next) running.delete(id);
         });

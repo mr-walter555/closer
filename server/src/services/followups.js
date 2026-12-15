@@ -2,6 +2,9 @@ import { Business, Conversation, Order } from '../models/index.js';
 import { formatMoney } from '../utils/money.js';
 import { addSystemNote, sendOutbound } from './messaging.js';
 import { publishEvent } from './events.js';
+import { moduleLogger } from '../logger.js';
+
+const log = moduleLogger('followups');
 
 /** One automatic reminder per unpaid link; a team member can still send more by hand. */
 export const MAX_AUTO_FOLLOW_UPS = 1;
@@ -114,7 +117,7 @@ export async function runFollowUps({ now = new Date() } = {}) {
       summary.sent++;
     } catch (err) {
       summary.failed++;
-      console.warn(`[followups] order ${order._id}:`, err.message);
+      log.warn({ err, orderId: String(order._id) }, 'follow-up not sent');
     }
   }
   return summary;

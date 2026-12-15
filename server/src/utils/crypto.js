@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { moduleLogger } from '../logger.js';
 
 /**
  * Field-level encryption for secrets stored in MongoDB (Meta tokens, the WhatsApp PIN, Paystack
@@ -29,7 +30,9 @@ export function encryptSecret(value) {
   if (!key) {
     if (process.env.NODE_ENV === 'production') throw new Error('TOKEN_ENCRYPTION_KEY is required in production');
     if (!warned) {
-      console.warn('[crypto] TOKEN_ENCRYPTION_KEY is not set: secrets are stored unencrypted (development only).');
+      moduleLogger('crypto').warn(
+        'TOKEN_ENCRYPTION_KEY is not set: secrets are stored unencrypted (development only).'
+      );
       warned = true;
     }
     return text;

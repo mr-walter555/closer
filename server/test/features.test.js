@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+process.env.LOG_LEVEL = 'silent';
 process.env.META_VERIFY_TOKEN = 'verify_me';
 process.env.AGENT_DEBOUNCE_MS = '0';
 process.env.TRANSCRIPTION_API_KEY = 'tr_test';
@@ -49,7 +50,7 @@ function fakeRedis() {
 const HOUR = 60 * 60 * 1000;
 
 test('graceful shutdown runs its steps in order once, and forces exit when a step hangs', async () => {
-  const quiet = { log() {}, error() {} };
+  const quiet = { info() {}, error() {} };
 
   // Normal run: every step in order, then exit 0; a second signal is ignored.
   const order = [];
