@@ -551,6 +551,12 @@ test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle th
 
 /* ---------- Medium review fixes ---------- */
 
+test('Readiness check reports the database connection', async () => {
+  const r = await fetch(`${base}/ready`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: true, mongo: 'connected' });
+});
+
 test('Paying for more than is left never makes stock negative, and tells the team', async () => {
   const { Product } = await import('../src/models/index.js');
   const { markOrderPaid } = await import('../src/services/orders.js');

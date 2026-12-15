@@ -9,7 +9,8 @@ import { HttpError } from '../utils/http.js';
  */
 const devUser = config.devMode ? process.env.DEV_AUTH_USER_ID : undefined;
 
-export const clerk = devUser ? (_req, _res, next) => next() : clerkMiddleware();
+// authorizedParties: only accept session tokens issued for our own dashboard address(es).
+export const clerk = devUser ? (_req, _res, next) => next() : clerkMiddleware({ authorizedParties: config.clientOrigins });
 
 export function requireUser(req, _res, next) {
   if (devUser) {

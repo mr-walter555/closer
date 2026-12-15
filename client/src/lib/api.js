@@ -1,6 +1,7 @@
 // Where data comes from:
-//  - Demo (default): every request is answered by the in-memory demo data in ./mock.js.
-//  - Real server: set VITE_DEMO=false in client/.env. Sign-in uses Clerk when
+//  - Demo: every request is answered by the in-memory demo data in ./mock.js. Default for
+//    `npm run dev`; a production build needs VITE_DEMO=true to use it (e.g. a public demo site).
+//  - Real server: set VITE_DEMO=false in client/.env (the default for production builds). Sign-in uses Clerk when
 //    VITE_CLERK_PUBLISHABLE_KEY is set; otherwise the server's DEV_AUTH_USER_ID is used.
 import { useAuth } from '@clerk/clerk-react';
 import { useCallback, useEffect } from 'react';
@@ -9,7 +10,10 @@ import { startLive } from './live';
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
-export const DEMO = import.meta.env.VITE_DEMO !== 'false';
+// VITE_DEMO=true/false decides. Unset: the dev server (npm run dev) uses demo data, a production
+// build uses the real server, so a forgotten setting can't make a live site show fake data.
+const demoSetting = import.meta.env.VITE_DEMO;
+export const DEMO = demoSetting === undefined || demoSetting === '' ? Boolean(import.meta.env.DEV) : demoSetting !== 'false';
 
 // Clear the old saved choice, from when demo mode was remembered between visits.
 try {

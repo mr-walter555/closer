@@ -249,6 +249,10 @@ test('webhook endpoints: verify handshake and reject bad signatures', async () =
     assert.equal(r.status, 401);
     r = await fetch(`${base}/health`);
     assert.equal(r.status, 200);
+    // No database in these unit tests: alive, but not ready for traffic.
+    r = await fetch(`${base}/ready`);
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { ok: false, mongo: 'disconnected' });
   } finally {
     server.close();
   }

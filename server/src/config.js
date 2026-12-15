@@ -25,6 +25,11 @@ export const config = {
   isProd: env.NODE_ENV === 'production',
   mongoUri: env.MONGODB_URI || 'mongodb://127.0.0.1:27017/closer',
   clientOrigin: env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // CLIENT_ORIGIN may list several dashboard addresses, comma-separated (CORS + Clerk authorized parties).
+  clientOrigins: (env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((s) => s.trim().replace(/\/$/, ''))
+    .filter(Boolean),
   publicUrl: env.PUBLIC_URL || 'http://localhost:4000',
 
   // AI provider. DeepSeek speaks the Anthropic Messages API, so the same SDK and tools work.

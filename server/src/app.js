@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -26,11 +27,17 @@ export function createApp() {
     })
   );
 
+  // Liveness: the process is up (use for restarts). Readiness: it can serve traffic (use for load balancers).
   app.get('/health', (_req, res) => res.json({ ok: true }));
+  app.get('/ready', (_req, res) => {
+    const connected = mongoose.connection.readyState === 1;
+    res.status(connected ? 200 : 503).json({ ok: connected, mongo: connected ? 'connected' : 'disconnected' });
+  });
   app.use('/webhooks', rateLimit({ windowMs: 60_000, limit: 1200 }), webhooks);
   app.use('/oauth', rateLimit({ windowMs: 60_000, limit: 60 }), oauth);
 
-  app.use('/api', cors({ origin: config.clientOrigin.split(','), credentials: true }));
+  // The dashboard authenticates with a Bearer token, not cookies, so cross-site credentials stay off.
+  app.use('/api', cors({ origin: config.clientOrigins }));
   if (config.enableSimulator) app.use('/api/dev', clerk, dev);
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 600 }), clerk, api);
 

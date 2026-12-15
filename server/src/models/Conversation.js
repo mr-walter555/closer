@@ -22,6 +22,7 @@ const conversationSchema = new Schema(
 );
 
 conversationSchema.index({ business: 1, customer: 1, channel: 1 }, { unique: true });
+conversationSchema.index({ business: 1, lastMessageAt: -1 }); // the inbox list
 
 const DAY = 24 * 60 * 60 * 1000;
 
