@@ -1,9 +1,12 @@
 import crypto from 'node:crypto';
 
-/** Small fetch wrapper for Meta Graph endpoints that surfaces Meta's error message. */
-export async function graphRequest(url, { method = 'GET', token, body } = {}) {
+export const GRAPH_TIMEOUT_MS = 15_000;
+
+/** Small fetch wrapper for Meta Graph endpoints that surfaces Meta's error message. Gives up after timeoutMs. */
+export async function graphRequest(url, { method = 'GET', token, body, timeoutMs = GRAPH_TIMEOUT_MS } = {}) {
   const res = await fetch(url, {
     method,
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),

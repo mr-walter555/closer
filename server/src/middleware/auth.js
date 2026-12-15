@@ -5,9 +5,9 @@ import { HttpError } from '../utils/http.js';
 
 /**
  * Clerk session handling. For local testing without Clerk keys you can set
- * DEV_AUTH_USER_ID (ignored in production) and every request is treated as that user.
+ * DEV_MODE=true plus DEV_AUTH_USER_ID (both ignored in production) and every request is treated as that user.
  */
-const devUser = !config.isProd ? process.env.DEV_AUTH_USER_ID : undefined;
+const devUser = config.devMode ? process.env.DEV_AUTH_USER_ID : undefined;
 
 export const clerk = devUser ? (_req, _res, next) => next() : clerkMiddleware();
 

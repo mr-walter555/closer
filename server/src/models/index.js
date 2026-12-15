@@ -6,3 +6,4 @@ export { Product } from './Product.js';
 export { Order } from './Order.js';
 export { Brief } from './Brief.js';
 export { DeliveryZone } from './DeliveryZone.js';
+export { WebhookEvent } from './WebhookEvent.js';

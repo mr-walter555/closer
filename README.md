@@ -22,7 +22,7 @@ closer/
 2. Server:
    ```bash
    cd server
-   cp .env.example .env      # set DEEPSEEK_API_KEY (or ANTHROPIC_API_KEY); keep DEV_AUTH_USER_ID for now
+   cp .env.example .env      # set DEEPSEEK_API_KEY (or ANTHROPIC_API_KEY) and DEV_MODE=true; keep DEV_AUTH_USER_ID for now
    npm install
    npm run dev
    ```
@@ -40,7 +40,7 @@ closer/
 ## Going live
 
 ### Clerk
-Create an application and put the keys in `server/.env` (`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`) and `client/.env` (`VITE_CLERK_PUBLISHABLE_KEY`). Remove `DEV_AUTH_USER_ID`.
+Create an application and put the keys in `server/.env` (`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`) and `client/.env` (`VITE_CLERK_PUBLISHABLE_KEY`). Remove `DEV_MODE` and `DEV_AUTH_USER_ID`.
 
 ### Meta app (one app serves every business)
 1. developers.facebook.com: create a **Business** app, then add **WhatsApp** and **Instagram** (choose "Instagram API with Instagram Login").

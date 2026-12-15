@@ -21,5 +21,14 @@ const messageSchema = new Schema(
 );
 
 messageSchema.index({ conversation: 1, createdAt: 1 });
+// One stored copy per platform message id per business: webhook retries that race past the
+// early duplicate check are refused here (see handleInbound / handleEcho).
+messageSchema.index(
+  { business: 1, externalId: 1 },
+  { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } }
+);
+
+/** True for MongoDB's duplicate-key error (E11000). */
+export const isDuplicateKeyError = (err) => err?.code === 11000;
 
 export const Message = mongoose.model('Message', messageSchema);

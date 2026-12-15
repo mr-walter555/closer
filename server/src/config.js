@@ -75,6 +75,10 @@ export const config = {
   // Optional Redis for multi-instance reply queue + live events (e.g. redis://127.0.0.1:6379).
   redisUrl: env.REDIS_URL || '',
 
-  // Lets you test the whole flow without Meta: POST /api/dev/simulate
-  enableSimulator: env.ENABLE_SIMULATOR === 'true' || env.NODE_ENV !== 'production',
+  // Dev conveniences (DEV_AUTH_USER_ID login bypass, simulator, fake checkout) are off unless
+  // DEV_MODE=true is set explicitly, and never on when NODE_ENV=production. Fails closed.
+  devMode: env.DEV_MODE === 'true' && env.NODE_ENV !== 'production',
+
+  // Lets you test the whole flow without Meta: POST /api/dev/simulate. Needs DEV_MODE=true.
+  enableSimulator: env.DEV_MODE === 'true' && env.NODE_ENV !== 'production' && env.ENABLE_SIMULATOR !== 'false',
 };

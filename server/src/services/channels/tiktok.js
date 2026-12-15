@@ -39,11 +39,12 @@ function requireTikTokApp() {
 /**
  * TikTok's API for Business answers HTTP 200 with { code, message, data }; code 0 means success.
  */
-export async function tiktokRequest(path, { method = 'GET', token, body, query } = {}) {
+export async function tiktokRequest(path, { method = 'GET', token, body, query, timeoutMs = 15_000 } = {}) {
   const url = new URL(`${apiBase()}${path}`);
   for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, v);
   const res = await fetch(url, {
     method,
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: 'application/json',
       ...(token ? { 'Access-Token': token } : {}),

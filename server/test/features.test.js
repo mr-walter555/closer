@@ -15,7 +15,148 @@ const { birthdayMonthDay, todayPartsInTz, birthdayMatches, birthdayParams } = aw
 const { normalizePhoneNumber, briefTemplateParams } = await import('../src/services/briefWhatsApp.js');
 const { setAgentRunner, scheduleAgentReply, drainAgentQueue } = await import('../src/services/agentQueue.js');
 
+const { createShutdown } = await import('../src/shutdown.js');
+const { runOncePerSlot, holdLock, setLockClient } = await import('../src/services/locks.js');
+
+/** Just enough of Redis for the lock helpers: SET NX with expiry, and the two Lua scripts. */
+function fakeRedis() {
+  const store = new Map();
+  const calls = { renew: 0, release: 0 };
+  return {
+    store,
+    calls,
+    async set(key, value, _px, _ttl, nx) {
+      if (nx === 'NX' && store.has(key)) return null;
+      store.set(key, value);
+      return 'OK';
+    },
+    async eval(script, _n, key, token) {
+      const mine = store.get(key) === token;
+      if (script.includes('pexpire')) {
+        calls.renew++;
+        return mine ? 1 : 0;
+      }
+      calls.release++;
+      if (mine) store.delete(key);
+      return mine ? 1 : 0;
+    },
+  };
+}
+
 const HOUR = 60 * 60 * 1000;
+
+test('graceful shutdown runs its steps in order once, and forces exit when a step hangs', async () => {
+  const quiet = { log() {}, error() {} };
+
+  // Normal run: every step in order, then exit 0; a second signal is ignored.
+  const order = [];
+  const exits = [];
+  const shutdown = createShutdown({
+    steps: ['crons', 'http', 'agent', 'redis', 'mongo'].map((name) => ({ name, run: async () => order.push(name) })),
+    exit: (code) => exits.push(code),
+    log: quiet,
+  });
+  const first = shutdown('SIGTERM');
+  const second = shutdown('SIGINT');
+  assert.equal(first, second, 'a second signal joins the shutdown already running');
+  await first;
+  assert.deepEqual(order, ['crons', 'http', 'agent', 'redis', 'mongo']);
+  assert.deepEqual(exits, [0]);
+
+  // A failing step is logged, later steps still run, and the exit code is 1.
+  const ran = [];
+  const failExits = [];
+  await createShutdown({
+    steps: [
+      { name: 'boom', run: async () => { throw new Error('nope'); } },
+      { name: 'after', run: async () => ran.push('after') },
+    ],
+    exit: (code) => failExits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  assert.deepEqual(ran, ['after']);
+  assert.deepEqual(failExits, [1]);
+
+  // A step that never finishes: the time limit forces exit 1.
+  const hangExits = [];
+  createShutdown({
+    steps: [{ name: 'stuck', run: () => new Promise(() => {}) }],
+    timeoutMs: 30,
+    exit: (code) => hangExits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepEqual(hangExits, [1]);
+});
+
+test('scheduled jobs run on one instance per tick when Redis is shared', async () => {
+  const minute = Date.UTC(2026, 11, 15, 7, 0, 0);
+  let runs = 0;
+  const job = async () => ++runs;
+  try {
+    // No Redis: a single server just runs the job.
+    setLockClient(null);
+    await runOncePerSlot('brief', job, { now: minute });
+    await runOncePerSlot('brief', job, { now: minute });
+    assert.equal(runs, 2);
+
+    // Three instances fire the same tick: only one runs it.
+    runs = 0;
+    setLockClient(fakeRedis());
+    const results = await Promise.all([0, 15, 900].map((ms) => runOncePerSlot('brief', job, { now: minute + ms })));
+    assert.equal(runs, 1);
+    assert.equal(results.filter((r) => r?.skipped).length, 2);
+
+    // The next tick runs again; a different job in the same minute is independent.
+    await runOncePerSlot('brief', job, { now: minute + 60_000 });
+    await runOncePerSlot('followups', job, { now: minute });
+    assert.equal(runs, 3);
+
+    // Redis unreachable: skip rather than risk a duplicate send.
+    setLockClient({ set: async () => { throw new Error('connection refused'); } });
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      assert.deepEqual(await runOncePerSlot('brief', job, { now: minute + 120_000 }), { skipped: true });
+    } finally {
+      console.error = quiet;
+    }
+    assert.equal(runs, 3);
+  } finally {
+    setLockClient(null);
+  }
+});
+
+test('holdLock renews while work runs, releases after, and never frees a lock it lost', async () => {
+  const redis = fakeRedis();
+  const opts = { redis, ttlMs: 1000, renewEveryMs: 20 };
+
+  // Long work: renewed several times, then released.
+  const held = await holdLock('closer:agent-lock:c1', async () => {
+    await new Promise((r) => setTimeout(r, 90));
+    return 'done';
+  }, opts);
+  assert.deepEqual(held, { acquired: true, result: 'done' });
+  assert.ok(redis.calls.renew >= 2, `renewed ${redis.calls.renew} times`);
+  assert.equal(redis.store.has('closer:agent-lock:c1'), false);
+
+  // Someone else holds it: we don't run.
+  redis.store.set('closer:agent-lock:c2', 'other-worker');
+  let ran = false;
+  assert.deepEqual(await holdLock('closer:agent-lock:c2', async () => { ran = true; }, opts), { acquired: false });
+  assert.equal(ran, false);
+  assert.equal(redis.store.get('closer:agent-lock:c2'), 'other-worker');
+
+  // Our lock was taken over mid-work: we must not delete the new owner's lock.
+  await holdLock('closer:agent-lock:c3', async () => {
+    redis.store.set('closer:agent-lock:c3', 'new-owner');
+  }, opts);
+  assert.equal(redis.store.get('closer:agent-lock:c3'), 'new-owner');
+
+  // Work that throws still releases the lock.
+  await assert.rejects(holdLock('closer:agent-lock:c4', async () => { throw new Error('boom'); }, opts), /boom/);
+  assert.equal(redis.store.has('closer:agent-lock:c4'), false);
+});
 
 test('live events are scoped to one business and survive broken listeners', () => {
   const a = [];

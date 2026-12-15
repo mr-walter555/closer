@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { holdLock } from './locks.js';
 
 /**
  * Per-conversation queue for AI replies.
@@ -48,22 +49,12 @@ export async function initAgentQueue({ url } = {}) {
       const current = await lockConnection.get(`closer:agent-stamp:${id}`);
       if (current && stamp && current !== stamp) return;
 
-      const lockKey = `closer:agent-lock:${id}`;
-      const got = await lockConnection.set(lockKey, workerId, 'PX', 120_000, 'NX');
-      if (!got) {
+      // One reply per conversation at a time across all instances. The lock is renewed while the
+      // reply is being written, so a slow reply can't outlive it and let a second one start.
+      const { acquired } = await holdLock(`closer:agent-lock:${id}`, () => runner?.(id), { redis: lockConnection, token: workerId });
+      if (!acquired) {
         // Another worker is replying for this conversation; try again shortly.
         await queue.add('reply', { conversationId: id, stamp }, { delay: debounceMs(), removeOnComplete: true, removeOnFail: 50 });
-        return;
-      }
-      try {
-        await runner?.(id);
-      } finally {
-        await lockConnection.eval(
-          "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
-          1,
-          lockKey,
-          workerId
-        );
       }
     },
     { connection: workerConnection, concurrency: 5 }
@@ -117,6 +108,16 @@ export function scheduleAgentReply(conversationId) {
       running.set(id, next);
     }, debounceMs())
   );
+}
+
+/**
+ * Shutdown (memory driver): cancel replies that haven't started yet and wait for the ones already
+ * running. A cancelled reply's message is saved; the AI answers on the customer's next message.
+ */
+export async function waitForAgentReplies() {
+  for (const t of timers.values()) clearTimeout(t);
+  timers.clear();
+  await Promise.allSettled([...running.values()]);
 }
 
 /** For tests: wait until nothing is pending (memory driver). */
