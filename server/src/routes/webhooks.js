@@ -38,7 +38,8 @@ webhooks.get('/meta', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  if (mode === 'subscribe' && token === config.meta.verifyToken) return res.status(200).send(challenge);
+  // An unset verify token must never match an empty one.
+  if (mode === 'subscribe' && config.meta.verifyToken && token === config.meta.verifyToken) return res.status(200).send(challenge);
   res.sendStatus(403);
 });
 
@@ -46,14 +47,34 @@ webhooks.post('/meta', async (req, res) => {
   const secrets = [config.meta.appSecret, process.env.INSTAGRAM_APP_SECRET];
   if (secrets.some(Boolean)) {
     if (!verifyMetaSignature(req.rawBody, req.get('x-hub-signature-256'), secrets)) return res.sendStatus(401);
-  } else if (config.isProd) {
-    return res.sendStatus(500); // refuse unsigned traffic in production
+  } else if (!config.devMode) {
+    // No app secret configured: only local development (DEV_MODE) may accept unsigned webhooks.
+    console.error('[webhook/meta] META_APP_SECRET is not set; refusing unsigned webhook');
+    return res.sendStatus(500);
   }
 
   // Saved first, then acknowledged quickly; Meta retries if we take too long or answer an error.
   await acceptWebhook('meta', req.body, res);
 });
 registerWebhookHandler('meta', (body) => processMetaEvent(body));
+
+// A message's delivery status only moves forward; a late "delivered" must not undo "read".
+const STATUS_ORDER = ['queued', 'sent', 'delivered', 'read'];
+
+/** Apply a WhatsApp delivery status to the matching message of the business that owns the number. */
+async function applyWhatsAppStatus({ phoneNumberId, externalId, status, error }) {
+  if (!phoneNumberId || !externalId) return;
+  const business = await Business.findOne({ 'channels.whatsapp.phoneNumberId': phoneNumberId }).select('_id');
+  if (!business) return;
+  const filter = { business: business._id, externalId };
+  if (status === 'failed') {
+    await Message.updateOne(filter, { $set: { status: 'failed', ...(error ? { error } : {}) } });
+    return;
+  }
+  const rank = STATUS_ORDER.indexOf(status);
+  if (rank < 0) return;
+  await Message.updateOne({ ...filter, status: { $in: STATUS_ORDER.slice(0, rank) } }, { $set: { status } });
+}
 
 export async function processMetaEvent(body) {
   if (body?.object === 'whatsapp_business_account') {
@@ -77,9 +98,7 @@ export async function processMetaEvent(body) {
         markWhatsAppRead({ phoneNumberId: m.phoneNumberId, accessToken, messageId: m.externalId });
       }
     }
-    for (const s of statuses) {
-      await Message.updateOne({ externalId: s.externalId }, { $set: { status: s.status === 'failed' ? 'failed' : s.status, ...(s.error ? { error: s.error } : {}) } });
-    }
+    for (const s of statuses) await applyWhatsAppStatus(s);
     // Account events: signup finished, number quality changed, account banned or restricted.
     await handleWhatsAppAccountUpdate(body);
   }
@@ -126,7 +145,9 @@ export async function processMetaEvent(body) {
 webhooks.post('/tiktok', async (req, res) => {
   if (config.tiktok.appSecret) {
     if (!verifyTikTokSignature(req.rawBody, req.get('tiktok-signature'), config.tiktok.appSecret)) return res.sendStatus(401);
-  } else if (config.isProd) {
+  } else if (!config.devMode) {
+    // No app secret configured: only local development (DEV_MODE) may accept unsigned webhooks.
+    console.error('[webhook/tiktok] TIKTOK_APP_SECRET is not set; refusing unsigned webhook');
     return res.sendStatus(500);
   }
   await acceptWebhook('tiktok', req.body, res);

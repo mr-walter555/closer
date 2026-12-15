@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Brief, Business, Conversation, Customer, DeliveryZone, Message, Order, Product } from '../models/index.js';
 import { getUserProfile, loadBusiness, requireUser } from '../middleware/auth.js';
 import { HttpError, pick } from '../utils/http.js';
+import { checkBoolean, checkNumber, checkStringList, checkText, checkUrl } from '../utils/validate.js';
 import { sendOutbound, sendPolicy, addSystemNote, sendTemplate } from '../services/messaging.js';
 import { scheduleAgentReply } from '../services/agentQueue.js';
 import { createPaymentRequest, markOrderPaid } from '../services/orders.js';
@@ -32,6 +33,7 @@ api.get('/me', async (req, res) => {
 });
 
 api.post('/businesses', async (req, res) => {
+  checkText(req.body, { name: 120, currency: 8, timezone: 64 });
   const name = String(req.body?.name || '').trim();
   if (!name) throw new HttpError(400, 'Business name is required');
   const business = await Business.create({ ownerId: req.userId, name, ...pick(req.body, ['currency', 'timezone']) });
@@ -71,6 +73,21 @@ api.patch('/business', async (req, res) => {
   const b = await Business.findById(req.business._id).select(SECRET_SELECT);
   if (b.ownerId !== req.userId) throw new HttpError(403, 'Only the owner can change settings');
   const body = req.body || {};
+  checkText(body, { name: 120, currency: 8, timezone: 64, ownerWhatsApp: 32, briefTemplateName: 128 });
+  if (body.agent) {
+    checkText(body.agent, { displayName: 60, persona: 2000, instructions: 8000, birthdayTemplate: 128 });
+    checkStringList(body.agent.handoffKeywords, 'handoffKeywords', { maxItems: 50, maxLength: 60 });
+    checkNumber(body.agent.maxDiscountPercent, 'maxDiscountPercent', { min: 0, max: 100 });
+    checkNumber(body.agent.handoffOrderOver, 'handoffOrderOver', { min: 0 });
+    checkNumber(body.agent.followUpAfterHours, 'followUpAfterHours', { min: 1, max: 168 });
+  }
+  if (body.paystack) {
+    // https only, except plain http while developing locally (DEV_MODE).
+    checkUrl(body.paystack.callbackUrl, 'Paystack callback URL', { allowHttp: config.devMode });
+    checkText(body.paystack, { secretKey: 200 });
+  }
+  if (body.bankTransfer) checkText(body.bankTransfer, { bankName: 100, accountName: 100, accountNumber: 20 });
+  checkStringList(body.memberIds, 'memberIds', { maxItems: 50, maxLength: 100 });
   Object.assign(b, pick(body, ['name', 'currency', 'timezone', 'ownerWhatsApp', 'briefTemplateName']));
   // Logo: a PNG/JPG/WebP data URL, or null / '' to remove it.
   if (body.logo !== undefined) {
@@ -168,6 +185,7 @@ api.post('/conversations/:id/messages', async (req, res) => {
     c.assignedTo = req.userId;
     await c.save();
   }
+  checkText(req.body, { text: 4096 });
   // A manual reply supersedes any pending AI draft.
   await Message.deleteMany({ conversation: c._id, status: 'draft' });
   const message = await sendOutbound({ conversationId: c._id, text: req.body?.text, sender: 'agent', agentId: req.userId });
@@ -177,6 +195,7 @@ api.post('/conversations/:id/messages', async (req, res) => {
 // Switch between AI and human (or close).
 api.post('/conversations/:id/mode', async (req, res) => {
   const c = await findConversation(req);
+  checkText(req.body, { reason: 200 });
   const mode = req.body?.mode;
   if (!['ai', 'human', 'closed'].includes(mode)) throw new HttpError(400, 'mode must be ai, human or closed');
   c.mode = mode;
@@ -200,9 +219,11 @@ api.post('/conversations/:id/mode', async (req, res) => {
 api.post('/conversations/:id/template', async (req, res) => {
   const c = await findConversation(req);
   const { name, language, bodyParams, body } = req.body || {};
+  checkText(req.body, { name: 512, language: 16, body: 1024 });
   if (!String(name || '').trim()) throw new HttpError(400, 'Template name is required');
   const params = Array.isArray(bodyParams) ? bodyParams.map(String) : [];
   if (params.length > 10) throw new HttpError(400, 'A template can take at most 10 variables');
+  if (params.some((p) => p.length > 1024)) throw new HttpError(400, 'Each template variable must be at most 1024 characters');
   const message = await sendTemplate({
     conversationId: c._id,
     name: String(name).trim(),
@@ -267,9 +288,17 @@ api.get('/customers/:id', async (req, res) => {
 api.patch('/customers/:id', async (req, res) => {
   const customer = await Customer.findOne({ _id: req.params.id, business: req.business._id });
   if (!customer) throw new HttpError(404, 'Customer not found');
-  Object.assign(customer, pick(req.body, ['name', 'email', 'phone', 'birthday', 'notes', 'tags']));
-  for (const f of req.body?.setFacts || []) if (f?.key && f?.value) customer.setFact(f.key, f.value, 'agent');
-  if (req.body?.removeFacts?.length) customer.facts = customer.facts.filter((f) => !req.body.removeFacts.includes(f.key));
+  const body = req.body || {};
+  checkText(body, { name: 120, email: 200, phone: 32, birthday: 20, notes: 2000 });
+  checkStringList(body.tags, 'tags', { maxItems: 50, maxLength: 50 });
+  checkStringList(body.removeFacts, 'removeFacts', { maxItems: 100, maxLength: 60 });
+  if (body.setFacts !== undefined) {
+    if (!Array.isArray(body.setFacts) || body.setFacts.length > 50) throw new HttpError(400, 'setFacts must be a list of at most 50 items');
+    for (const f of body.setFacts) checkText(f, { key: 60, value: 500 });
+  }
+  Object.assign(customer, pick(body, ['name', 'email', 'phone', 'birthday', 'notes', 'tags']));
+  for (const f of body.setFacts || []) if (f?.key && f?.value) customer.setFact(f.key, f.value, 'agent');
+  if (body.removeFacts?.length) customer.facts = customer.facts.filter((f) => !body.removeFacts.includes(f.key));
   await customer.save();
   publishEvent(req.business._id, { type: 'customer', id: String(customer._id) });
   res.json(customer);
@@ -279,15 +308,27 @@ api.patch('/customers/:id', async (req, res) => {
 
 const PRODUCT_FIELDS = ['name', 'sku', 'description', 'price', 'stock', 'leadTimeDays', 'category', 'imageUrl', 'active'];
 
+/** Checks the product fields that were sent (create and edit). */
+function checkProduct(body = {}) {
+  checkText(body, { name: 200, sku: 100, description: 4000, category: 100 });
+  checkNumber(body.price, 'price', { min: 0 });
+  checkNumber(body.stock, 'stock', { min: 0, integer: true, nullable: true });
+  checkNumber(body.leadTimeDays, 'leadTimeDays', { min: 0, max: 365, integer: true, nullable: true });
+  checkUrl(body.imageUrl, 'imageUrl');
+  checkBoolean(body.active, 'active');
+}
+
 api.get('/products', async (req, res) => {
   res.json(await Product.find({ business: req.business._id }).sort({ name: 1 }));
 });
 api.post('/products', async (req, res) => {
+  checkProduct(req.body);
   const p = await Product.create({ ...pick(req.body, PRODUCT_FIELDS), business: req.business._id });
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
   res.status(201).json(p);
 });
 api.patch('/products/:id', async (req, res) => {
+  checkProduct(req.body);
   const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: pick(req.body, PRODUCT_FIELDS) }, { new: true, runValidators: true });
   if (!p) throw new HttpError(404, 'Product not found');
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
@@ -368,6 +409,7 @@ api.get('/orders', async (req, res) => {
 // A team member creates a payment link from the inbox and sends it.
 api.post('/conversations/:id/payment-link', async (req, res) => {
   const c = await findConversation(req);
+  checkText(req.body, { note: 2000 });
   const order = await createPaymentRequest({
     business: req.business,
     customer: c.customer,

@@ -136,7 +136,7 @@ function normalizeMessage(msg, contactsById) {
 
 /**
  * Parse a WhatsApp Cloud API webhook body.
- * Returns { messages: [{phoneNumberId, ...normalized}], statuses: [{externalId, status, error}] }.
+ * Returns { messages: [{phoneNumberId, ...normalized}], statuses: [{phoneNumberId, externalId, status, error}] }.
  */
 export function parseWhatsAppWebhook(body) {
   const messages = [];
@@ -151,7 +151,7 @@ export function parseWhatsAppWebhook(body) {
         messages.push({ phoneNumberId, ...normalizeMessage(msg, contactsById) });
       }
       for (const st of value.statuses || []) {
-        statuses.push({ externalId: st.id, status: st.status, error: st.errors?.[0]?.title });
+        statuses.push({ phoneNumberId, externalId: st.id, status: st.status, error: st.errors?.[0]?.title });
       }
     }
   }

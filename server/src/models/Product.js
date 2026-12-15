@@ -8,8 +8,8 @@ const productSchema = new Schema(
     name: { type: String, required: true },
     sku: String,
     description: String,
-    price: { type: Number, required: true }, // major units (naira)
-    stock: { type: Number, default: null }, // null = not tracked
+    price: { type: Number, required: true, min: 0 }, // major units (naira)
+    stock: { type: Number, default: null, min: 0 }, // null = not tracked
     leadTimeDays: { type: Number, min: 0 }, // made to order: days to make it
     category: String,
     imageUrl: String,

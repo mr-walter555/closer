@@ -110,7 +110,7 @@ export async function createPaymentRequest({
     paymentUrl,
     ...(paymentMethod === 'bank_transfer' && { bankTransfer: { bankName: bank.bankName, accountName: bank.accountName, accountNumber: bank.accountNumber } }),
     createdBy,
-    note,
+    note: note ? String(note).slice(0, 2000) : undefined,
   });
 
   if (conversation) {
@@ -155,9 +155,17 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
   if (!order) return Order.findOne({ paymentReference: reference });
 
   await Customer.updateOne({ _id: order.customer }, { $inc: { totalSpent: order.total, ordersCount: 1 } });
+  // Take paid items out of stock, never below zero. If two buyers paid for the last one, the money
+  // is in either way: record the shortfall for the team instead of storing negative stock.
+  const shortages = [];
   for (const line of order.items) {
-    await Product.updateOne({ _id: line.product, stock: { $ne: null } }, { $inc: { stock: -line.quantity } });
+    if (!line.product) continue;
+    const taken = await Product.updateOne({ _id: line.product, stock: { $gte: line.quantity } }, { $inc: { stock: -line.quantity } });
+    if (taken.modifiedCount) continue;
+    const before = await Product.findOneAndUpdate({ _id: line.product, stock: { $ne: null } }, { $set: { stock: 0 } });
+    if (before) shortages.push(`ordered ${line.quantity} × ${line.name}, only ${Math.max(0, before.stock || 0)} was left`);
   }
+  if (shortages.length) console.warn(`[orders] stock short for ${reference}: ${shortages.join('; ')}`);
   publishEvent(order.business, { type: 'order', id: String(order._id), conversationId: order.conversation ? String(order.conversation) : undefined });
   publishEvent(order.business, { type: 'product' });
 
@@ -165,6 +173,9 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
     const conversation = await Conversation.findById(order.conversation);
     if (conversation) {
       await addSystemNote(conversation, `Payment received: ${formatMoney(order.total, order.currency)} (${reference})`, { orderId: order._id });
+      if (shortages.length) {
+        await addSystemNote(conversation, `Stock short for ${reference}: ${shortages.join('; ')}. Check before delivery.`, { orderId: order._id });
+      }
       const itemsText = order.items.map((i) => `${i.quantity} x ${i.name}`).join(', ');
       await sendOutbound({
         conversationId: conversation._id,

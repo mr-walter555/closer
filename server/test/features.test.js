@@ -89,6 +89,20 @@ test('graceful shutdown runs its steps in order once, and forces exit when a ste
   assert.deepEqual(hangExits, [1]);
 });
 
+test('production refuses to start with a placeholder verify token or no Meta app secret', async () => {
+  const { productionConfigProblems } = await import('../src/config.js');
+  // Obviously fake values (long enough to pass, no randomness for secret scanners to flag).
+  const good = { META_VERIFY_TOKEN: 'test-verify-token-not-real', META_APP_SECRET: 'app_secret' };
+  assert.deepEqual(productionConfigProblems(good), []);
+  assert.equal(productionConfigProblems({}).length, 2);
+  for (const token of ['closer-verify-token', 'pick-a-long-random-string', 'short']) {
+    const problems = productionConfigProblems({ ...good, META_VERIFY_TOKEN: token });
+    assert.equal(problems.length, 1, token);
+    assert.match(problems[0], /META_VERIFY_TOKEN/);
+  }
+  assert.match(productionConfigProblems({ ...good, META_APP_SECRET: '' })[0], /META_APP_SECRET/);
+});
+
 test('scheduled jobs run on one instance per tick when Redis is shared', async () => {
   const minute = Date.UTC(2026, 11, 15, 7, 0, 0);
   let runs = 0;

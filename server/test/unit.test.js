@@ -47,7 +47,7 @@ test('parses WhatsApp text + image + status', () => {
   assert.equal(messages[0].name, 'Chioma');
   assert.equal(messages[0].text, 'How much is the red bag?');
   assert.equal(messages[1].text, '[image: this one]');
-  assert.deepEqual(statuses[0], { externalId: 'wamid.out', status: 'read', error: undefined });
+  assert.deepEqual(statuses[0], { phoneNumberId: 'PN1', externalId: 'wamid.out', status: 'read', error: undefined });
 });
 
 test('parses Instagram messages and echoes', () => {
@@ -249,6 +249,10 @@ test('webhook endpoints: verify handshake and reject bad signatures', async () =
     assert.equal(r.status, 401);
     r = await fetch(`${base}/health`);
     assert.equal(r.status, 200);
+    // No database in these unit tests: alive, but not ready for traffic.
+    r = await fetch(`${base}/ready`);
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { ok: false, mongo: 'disconnected' });
   } finally {
     server.close();
   }
@@ -501,6 +505,9 @@ test('outside calls give up after their timeout instead of hanging', async () =>
   const { graphRequest } = await import('../src/services/channels/graph.js');
   const realFetch = globalThis.fetch;
   let sawSignal = false;
+  // AbortSignal.timeout() doesn't keep Node's event loop alive (in the app, the server does).
+  // Hold it open for this test, or Node may end the file before the abort fires.
+  const keepAlive = setInterval(() => {}, 1000);
   // A server that never answers: the request only ends when its signal aborts.
   globalThis.fetch = (_url, init = {}) =>
     new Promise((_resolve, reject) => {
@@ -513,6 +520,7 @@ test('outside calls give up after their timeout instead of hanging', async () =>
     assert.ok(sawSignal, 'fetch receives an abort signal');
     assert.ok(Date.now() - started < 2000, 'gives up promptly');
   } finally {
+    clearInterval(keepAlive);
     globalThis.fetch = realFetch;
   }
 });

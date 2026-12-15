@@ -1,6 +1,23 @@
 import 'dotenv/config';
 
 const env = process.env;
+const DEV_VERIFY_TOKEN = 'closer-verify-token';
+// Values that are placeholders, not secrets (the old default and the .env.example one).
+const PLACEHOLDER_VERIFY_TOKENS = [DEV_VERIFY_TOKEN, 'pick-a-long-random-string'];
+
+/**
+ * Settings production must not run without. Returns a list of problems (empty = fine);
+ * index.js refuses to start in production when there are any.
+ */
+export function productionConfigProblems(e = process.env) {
+  const problems = [];
+  const token = e.META_VERIFY_TOKEN || '';
+  if (!token || PLACEHOLDER_VERIFY_TOKENS.includes(token) || token.length < 16) {
+    problems.push('META_VERIFY_TOKEN must be set to a long random string (at least 16 characters, not the example value).');
+  }
+  if (!e.META_APP_SECRET) problems.push('META_APP_SECRET must be set, or Meta webhooks cannot be verified.');
+  return problems;
+}
 
 export const config = {
   port: Number(env.PORT || 4000),
@@ -8,6 +25,11 @@ export const config = {
   isProd: env.NODE_ENV === 'production',
   mongoUri: env.MONGODB_URI || 'mongodb://127.0.0.1:27017/closer',
   clientOrigin: env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // CLIENT_ORIGIN may list several dashboard addresses, comma-separated (CORS + Clerk authorized parties).
+  clientOrigins: (env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((s) => s.trim().replace(/\/$/, ''))
+    .filter(Boolean),
   publicUrl: env.PUBLIC_URL || 'http://localhost:4000',
 
   // AI provider. DeepSeek speaks the Anthropic Messages API, so the same SDK and tools work.
@@ -37,7 +59,8 @@ export const config = {
     // One Meta app serves every business; per-business tokens live in the DB.
     appId: env.META_APP_ID,
     appSecret: env.META_APP_SECRET,
-    verifyToken: env.META_VERIFY_TOKEN || 'closer-verify-token',
+    // Required outside DEV_MODE (production refuses to start without a real one; see productionConfigProblems).
+    verifyToken: env.META_VERIFY_TOKEN || (env.DEV_MODE === 'true' ? DEV_VERIFY_TOKEN : ''),
     graphVersion: env.META_GRAPH_VERSION || 'v27.0',
     // Facebook Login for Business configuration ids (App Dashboard → Facebook Login for Business → Configurations)
     whatsappConfigId: env.META_WHATSAPP_CONFIG_ID, // login variation "Embedded Signup" with WhatsApp products

@@ -43,4 +43,6 @@ const orderSchema = new Schema(
   { timestamps: true }
 );
 
+orderSchema.index({ business: 1, createdAt: -1 }); // orders page, stats, briefs
+
 export const Order = mongoose.model('Order', orderSchema);
