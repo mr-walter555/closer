@@ -119,6 +119,16 @@ export function scheduleAgentReply(conversationId) {
   );
 }
 
+/**
+ * Shutdown (memory driver): cancel replies that haven't started yet and wait for the ones already
+ * running. A cancelled reply's message is saved; the AI answers on the customer's next message.
+ */
+export async function waitForAgentReplies() {
+  for (const t of timers.values()) clearTimeout(t);
+  timers.clear();
+  await Promise.allSettled([...running.values()]);
+}
+
 /** For tests: wait until nothing is pending (memory driver). */
 export async function drainAgentQueue() {
   for (let i = 0; i < 50 && (timers.size || running.size); i++) {

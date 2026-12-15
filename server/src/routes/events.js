@@ -7,6 +7,15 @@ import { subscribeEvents } from '../services/events.js';
  */
 export const events = Router();
 
+// Open streams, so shutdown can end them instead of waiting for browsers to disconnect.
+const openStreams = new Set();
+
+/** End every open live stream (graceful shutdown). Browsers reconnect to the next server. */
+export function endLiveStreams() {
+  for (const res of openStreams) res.end();
+  openStreams.clear();
+}
+
 events.get('/', (req, res) => {
   res.set({
     'Content-Type': 'text/event-stream',
@@ -22,9 +31,11 @@ events.get('/', (req, res) => {
   const unsubscribe = subscribeEvents(req.business._id, write);
   // Keeps proxies from closing an idle stream.
   const heartbeat = setInterval(() => res.write(': ping\n\n'), 25_000);
+  openStreams.add(res);
   const cleanup = () => {
     clearInterval(heartbeat);
     unsubscribe();
+    openStreams.delete(res);
   };
   req.on('close', cleanup);
   req.on('error', cleanup);

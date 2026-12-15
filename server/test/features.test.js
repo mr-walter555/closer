@@ -15,7 +15,53 @@ const { birthdayMonthDay, todayPartsInTz, birthdayMatches, birthdayParams } = aw
 const { normalizePhoneNumber, briefTemplateParams } = await import('../src/services/briefWhatsApp.js');
 const { setAgentRunner, scheduleAgentReply, drainAgentQueue } = await import('../src/services/agentQueue.js');
 
+const { createShutdown } = await import('../src/shutdown.js');
+
 const HOUR = 60 * 60 * 1000;
+
+test('graceful shutdown runs its steps in order once, and forces exit when a step hangs', async () => {
+  const quiet = { log() {}, error() {} };
+
+  // Normal run: every step in order, then exit 0; a second signal is ignored.
+  const order = [];
+  const exits = [];
+  const shutdown = createShutdown({
+    steps: ['crons', 'http', 'agent', 'redis', 'mongo'].map((name) => ({ name, run: async () => order.push(name) })),
+    exit: (code) => exits.push(code),
+    log: quiet,
+  });
+  const first = shutdown('SIGTERM');
+  const second = shutdown('SIGINT');
+  assert.equal(first, second, 'a second signal joins the shutdown already running');
+  await first;
+  assert.deepEqual(order, ['crons', 'http', 'agent', 'redis', 'mongo']);
+  assert.deepEqual(exits, [0]);
+
+  // A failing step is logged, later steps still run, and the exit code is 1.
+  const ran = [];
+  const failExits = [];
+  await createShutdown({
+    steps: [
+      { name: 'boom', run: async () => { throw new Error('nope'); } },
+      { name: 'after', run: async () => ran.push('after') },
+    ],
+    exit: (code) => failExits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  assert.deepEqual(ran, ['after']);
+  assert.deepEqual(failExits, [1]);
+
+  // A step that never finishes: the time limit forces exit 1.
+  const hangExits = [];
+  createShutdown({
+    steps: [{ name: 'stuck', run: () => new Promise(() => {}) }],
+    timeoutMs: 30,
+    exit: (code) => hangExits.push(code),
+    log: quiet,
+  })('SIGTERM');
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepEqual(hangExits, [1]);
+});
 
 test('live events are scoped to one business and survive broken listeners', () => {
   const a = [];
