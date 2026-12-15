@@ -8,14 +8,15 @@ import { runBirthdayCampaigns } from './services/campaigns.js';
 import { agentQueueMode, closeAgentQueue, initAgentQueue, waitForAgentReplies } from './services/agentQueue.js';
 import { closeEventsBridge, initEventsBridge } from './services/events.js';
 import { endLiveStreams } from './routes/events.js';
+import { closeLocks, initLocks, runOncePerSlot } from './services/locks.js';
 import { createShutdown } from './shutdown.js';
 
 await mongoose.connect(config.mongoUri);
 console.log('MongoDB connected');
 
 if (config.redisUrl) {
-  const [queueDriver, eventsDriver] = await Promise.all([initAgentQueue(), initEventsBridge()]);
-  console.log(`Redis connected: reply queue=${queueDriver}, live events=${eventsDriver}`);
+  const [queueDriver, eventsDriver] = await Promise.all([initAgentQueue(), initEventsBridge(), initLocks()]);
+  console.log(`Redis connected: reply queue=${queueDriver}, live events=${eventsDriver}, scheduled jobs run once across instances`);
 }
 
 const app = createApp();
@@ -33,15 +34,20 @@ const server = app.listen(config.port, () => {
   }
 });
 
+// With Redis, each job runs on one instance per tick (runOncePerSlot); without Redis it just runs.
 const cronTasks = [
   // Money Brief every morning (default 07:00 Lagos time) for yesterday, also sent to the owner's WhatsApp when configured.
-  cron.schedule(config.briefCron, () => generateAllBriefs({ sendWhatsApp: true }).catch(console.error), { timezone: config.timezone }),
+  cron.schedule(
+    config.briefCron,
+    () => runOncePerSlot('brief', () => generateAllBriefs({ sendWhatsApp: true })).catch(console.error),
+    { timezone: config.timezone }
+  ),
 
   // Birthday greetings (default 09:00 Lagos time) for businesses that switched them on.
   cron.schedule(
     config.birthdayCron,
     () =>
-      runBirthdayCampaigns()
+      runOncePerSlot('birthdays', () => runBirthdayCampaigns())
         .then((s) => s.sent && console.log(`[birthdays] sent ${s.sent}, failed ${s.failed}`))
         .catch(console.error),
     { timezone: config.timezone }
@@ -51,7 +57,7 @@ const cronTasks = [
   cron.schedule(
     config.followUpCron,
     () =>
-      runFollowUps()
+      runOncePerSlot('followups', () => runFollowUps())
         .then((s) => s.sent && console.log(`[followups] sent ${s.sent}, failed ${s.failed}`))
         .catch(console.error),
     { timezone: config.timezone }
@@ -75,6 +81,7 @@ const shutdown = createShutdown({
     },
     { name: 'AI replies', run: () => (agentQueueMode() === 'redis' ? closeAgentQueue() : waitForAgentReplies()) },
     { name: 'live events bridge', run: () => closeEventsBridge() },
+    { name: 'locks', run: () => closeLocks() },
     { name: 'MongoDB', run: () => mongoose.disconnect() },
   ],
 });
