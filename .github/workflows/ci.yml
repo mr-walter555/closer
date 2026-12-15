@@ -42,6 +42,8 @@ jobs:
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
 
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm test
 
   client:
@@ -61,5 +63,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
 
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run build
