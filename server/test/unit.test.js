@@ -505,6 +505,9 @@ test('outside calls give up after their timeout instead of hanging', async () =>
   const { graphRequest } = await import('../src/services/channels/graph.js');
   const realFetch = globalThis.fetch;
   let sawSignal = false;
+  // AbortSignal.timeout() doesn't keep Node's event loop alive (in the app, the server does).
+  // Hold it open for this test, or Node may end the file before the abort fires.
+  const keepAlive = setInterval(() => {}, 1000);
   // A server that never answers: the request only ends when its signal aborts.
   globalThis.fetch = (_url, init = {}) =>
     new Promise((_resolve, reject) => {
@@ -517,6 +520,7 @@ test('outside calls give up after their timeout instead of hanging', async () =>
     assert.ok(sawSignal, 'fetch receives an abort signal');
     assert.ok(Date.now() - started < 2000, 'gives up promptly');
   } finally {
+    clearInterval(keepAlive);
     globalThis.fetch = realFetch;
   }
 });
