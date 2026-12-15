@@ -67,3 +67,12 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Build only, to prove the image still builds; nothing is pushed anywhere.
+      - run: docker build -t closer-server server

@@ -1,0 +1,13 @@
+# Keep secrets, dev tooling and tests out of the image. Only package*.json and src/ are needed.
+.env
+.env.*
+node_modules
+npm-debug.log*
+test
+scripts
+coverage
+server
+eslint.config.js
+*.md
+Dockerfile
+.dockerignore
