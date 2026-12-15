@@ -37,5 +37,7 @@ export function aiTypingFromList(c, agentOn) {
 export function aiTypingFromThread(mode, messages, agentOn) {
   if (!agentOn || mode !== 'ai') return false;
   const last = messages.filter((m) => m.direction !== 'system' && m.sender !== 'system').at(-1);
-  return Boolean(last && last.direction === 'inbound' && Date.now() - new Date(last.createdAt).getTime() < TYPING_WINDOW);
+  return Boolean(
+    last && last.direction === 'inbound' && Date.now() - new Date(last.createdAt).getTime() < TYPING_WINDOW
+  );
 }

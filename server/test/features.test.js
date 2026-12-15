@@ -5,13 +5,16 @@ process.env.META_VERIFY_TOKEN = 'verify_me';
 process.env.AGENT_DEBOUNCE_MS = '0';
 process.env.TRANSCRIPTION_API_KEY = 'tr_test';
 
-const { publishEvent, subscribeEvents, eventSubscriberCount, encodeBridgeMessage, decodeBridgeMessage } = await import('../src/services/events.js');
+const { publishEvent, subscribeEvents, eventSubscriberCount, encodeBridgeMessage, decodeBridgeMessage } =
+  await import('../src/services/events.js');
 const { buildFollowUpText, followUpSkipReason, MAX_AUTO_FOLLOW_UPS } = await import('../src/services/followups.js');
-const { templateBody, templateVariableCount, listWhatsAppTemplates, sendWhatsAppTemplate } = await import('../src/services/channels/whatsapp.js');
+const { templateBody, templateVariableCount, listWhatsAppTemplates, sendWhatsAppTemplate } =
+  await import('../src/services/channels/whatsapp.js');
 const { templateComponents } = await import('../src/services/messaging.js');
 const { Conversation } = await import('../src/models/index.js');
 const { parseDataUrl, transcribeAudioDataUrl } = await import('../src/services/transcribe.js');
-const { birthdayMonthDay, todayPartsInTz, birthdayMatches, birthdayParams } = await import('../src/services/campaigns.js');
+const { birthdayMonthDay, todayPartsInTz, birthdayMatches, birthdayParams } =
+  await import('../src/services/campaigns.js');
 const { normalizePhoneNumber, briefTemplateParams } = await import('../src/services/briefWhatsApp.js');
 const { setAgentRunner, scheduleAgentReply, drainAgentQueue } = await import('../src/services/agentQueue.js');
 
@@ -68,7 +71,12 @@ test('graceful shutdown runs its steps in order once, and forces exit when a ste
   const failExits = [];
   await createShutdown({
     steps: [
-      { name: 'boom', run: async () => { throw new Error('nope'); } },
+      {
+        name: 'boom',
+        run: async () => {
+          throw new Error('nope');
+        },
+      },
       { name: 'after', run: async () => ran.push('after') },
     ],
     exit: (code) => failExits.push(code),
@@ -127,7 +135,11 @@ test('scheduled jobs run on one instance per tick when Redis is shared', async (
     assert.equal(runs, 3);
 
     // Redis unreachable: skip rather than risk a duplicate send.
-    setLockClient({ set: async () => { throw new Error('connection refused'); } });
+    setLockClient({
+      set: async () => {
+        throw new Error('connection refused');
+      },
+    });
     const quiet = console.error;
     console.error = () => {};
     try {
@@ -146,10 +158,14 @@ test('holdLock renews while work runs, releases after, and never frees a lock it
   const opts = { redis, ttlMs: 1000, renewEveryMs: 20 };
 
   // Long work: renewed several times, then released.
-  const held = await holdLock('closer:agent-lock:c1', async () => {
-    await new Promise((r) => setTimeout(r, 90));
-    return 'done';
-  }, opts);
+  const held = await holdLock(
+    'closer:agent-lock:c1',
+    async () => {
+      await new Promise((r) => setTimeout(r, 90));
+      return 'done';
+    },
+    opts
+  );
   assert.deepEqual(held, { acquired: true, result: 'done' });
   assert.ok(redis.calls.renew >= 2, `renewed ${redis.calls.renew} times`);
   assert.equal(redis.store.has('closer:agent-lock:c1'), false);
@@ -157,18 +173,40 @@ test('holdLock renews while work runs, releases after, and never frees a lock it
   // Someone else holds it: we don't run.
   redis.store.set('closer:agent-lock:c2', 'other-worker');
   let ran = false;
-  assert.deepEqual(await holdLock('closer:agent-lock:c2', async () => { ran = true; }, opts), { acquired: false });
+  assert.deepEqual(
+    await holdLock(
+      'closer:agent-lock:c2',
+      async () => {
+        ran = true;
+      },
+      opts
+    ),
+    { acquired: false }
+  );
   assert.equal(ran, false);
   assert.equal(redis.store.get('closer:agent-lock:c2'), 'other-worker');
 
   // Our lock was taken over mid-work: we must not delete the new owner's lock.
-  await holdLock('closer:agent-lock:c3', async () => {
-    redis.store.set('closer:agent-lock:c3', 'new-owner');
-  }, opts);
+  await holdLock(
+    'closer:agent-lock:c3',
+    async () => {
+      redis.store.set('closer:agent-lock:c3', 'new-owner');
+    },
+    opts
+  );
   assert.equal(redis.store.get('closer:agent-lock:c3'), 'new-owner');
 
   // Work that throws still releases the lock.
-  await assert.rejects(holdLock('closer:agent-lock:c4', async () => { throw new Error('boom'); }, opts), /boom/);
+  await assert.rejects(
+    holdLock(
+      'closer:agent-lock:c4',
+      async () => {
+        throw new Error('boom');
+      },
+      opts
+    ),
+    /boom/
+  );
   assert.equal(redis.store.has('closer:agent-lock:c4'), false);
 });
 
@@ -214,10 +252,19 @@ test('follow-up eligibility: due only for unpaid links past the delay in an open
   assert.equal(followUpSkipReason(order(), convOf(), business, now), null);
   assert.equal(followUpSkipReason(order({ createdAt: hoursAgo(2) }), convOf(), business, now), 'not due yet');
   assert.equal(followUpSkipReason(order({ status: 'paid' }), convOf(), business, now), 'not pending');
-  assert.equal(followUpSkipReason(order({ followUpsSent: MAX_AUTO_FOLLOW_UPS }), convOf(), business, now), 'already followed up');
+  assert.equal(
+    followUpSkipReason(order({ followUpsSent: MAX_AUTO_FOLLOW_UPS }), convOf(), business, now),
+    'already followed up'
+  );
   assert.equal(followUpSkipReason(order(), convOf({ mode: 'human' }), business, now), 'conversation is human');
-  assert.equal(followUpSkipReason(order(), convOf(), { agent: { ...business.agent, followUpsEnabled: false } }, now), 'follow-ups off');
-  assert.equal(followUpSkipReason(order(), convOf(), { agent: { ...business.agent, enabled: false } }, now), 'agent off');
+  assert.equal(
+    followUpSkipReason(order(), convOf(), { agent: { ...business.agent, followUpsEnabled: false } }, now),
+    'follow-ups off'
+  );
+  assert.equal(
+    followUpSkipReason(order(), convOf(), { agent: { ...business.agent, enabled: false } }, now),
+    'agent off'
+  );
   assert.equal(followUpSkipReason(order(), convOf({ lastInboundAt: hoursAgo(1) }), business, now), 'customer replied');
   assert.equal(followUpSkipReason(order(), convOf({ lastInboundAt: hoursAgo(30) }), business, now), 'window closed');
   assert.equal(followUpSkipReason(order(), null, business, now), 'no conversation');
@@ -262,10 +309,15 @@ test('WhatsApp template helpers: body, variable count, components', () => {
   assert.equal(templateVariableCount(templateBody(components)), 2);
   assert.equal(templateVariableCount('No variables here'), 0);
 
-  assert.deepEqual(templateComponents({ bodyParams: ['Ada', ' '] }), [{ type: 'body', parameters: [{ type: 'text', text: 'Ada' }] }]);
+  assert.deepEqual(templateComponents({ bodyParams: ['Ada', ' '] }), [
+    { type: 'body', parameters: [{ type: 'text', text: 'Ada' }] },
+  ]);
   const withImage = templateComponents({ bodyParams: ['Ada'], headerImageUrl: 'https://x/img.jpg' });
   assert.equal(withImage.length, 2);
-  assert.deepEqual(withImage[0], { type: 'header', parameters: [{ type: 'image', image: { link: 'https://x/img.jpg' } }] });
+  assert.deepEqual(withImage[0], {
+    type: 'header',
+    parameters: [{ type: 'image', image: { link: 'https://x/img.jpg' } }],
+  });
   assert.deepEqual(withImage[1], { type: 'body', parameters: [{ type: 'text', text: 'Ada' }] });
 });
 
@@ -288,9 +340,27 @@ test('lists only approved WhatsApp templates in picker shape', async () => {
       200,
       {
         data: [
-          { name: 'order_ready', status: 'APPROVED', language: 'en_US', category: 'UTILITY', components: [{ type: 'BODY', text: 'Hi {{1}}, ready!' }] },
-          { name: 'draft_one', status: 'PENDING', language: 'en_US', category: 'UTILITY', components: [{ type: 'BODY', text: 'Hi' }] },
-          { name: 'payment_reminder', status: 'APPROVED', language: 'en_GB', category: 'UTILITY', components: [{ type: 'BODY', text: 'Pay {{1}} for {{2}}' }] },
+          {
+            name: 'order_ready',
+            status: 'APPROVED',
+            language: 'en_US',
+            category: 'UTILITY',
+            components: [{ type: 'BODY', text: 'Hi {{1}}, ready!' }],
+          },
+          {
+            name: 'draft_one',
+            status: 'PENDING',
+            language: 'en_US',
+            category: 'UTILITY',
+            components: [{ type: 'BODY', text: 'Hi' }],
+          },
+          {
+            name: 'payment_reminder',
+            status: 'APPROVED',
+            language: 'en_GB',
+            category: 'UTILITY',
+            components: [{ type: 'BODY', text: 'Pay {{1}} for {{2}}' }],
+          },
         ],
       },
     ],
@@ -361,7 +431,11 @@ test('birthday campaign helpers match all saved birthday formats in the business
 
 test('Money Brief WhatsApp helpers: phone normalising and template parameters', () => {
   assert.equal(normalizePhoneNumber('+234 801 234 5678'), '2348012345678');
-  assert.deepEqual(briefTemplateParams({ name: 'Ada Bags' }, { date: '2026-03-14', summary: 'Good day' }), ['Ada Bags', '2026-03-14', 'Good day']);
+  assert.deepEqual(briefTemplateParams({ name: 'Ada Bags' }, { date: '2026-03-14', summary: 'Good day' }), [
+    'Ada Bags',
+    '2026-03-14',
+    'Good day',
+  ]);
 });
 
 test('reply queue (memory driver) debounces bursts into one run', async () => {

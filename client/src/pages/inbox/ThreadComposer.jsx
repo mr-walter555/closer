@@ -18,7 +18,18 @@ function windowLeft(lastInboundAt) {
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
-export default function Composer({ data, mode, channel, lastInboundAt, agentName, paymentLabel, onSend, onPaymentLink, onReload, inputRef }) {
+export default function Composer({
+  data,
+  mode,
+  channel,
+  lastInboundAt,
+  agentName,
+  paymentLabel,
+  onSend,
+  onPaymentLink,
+  onReload,
+  inputRef,
+}) {
   const [text, setText] = useState('');
   const [showTemplate, setShowTemplate] = useState(false);
   const localRef = useRef(null);
@@ -75,12 +86,17 @@ export default function Composer({ data, mode, channel, lastInboundAt, agentName
 
   const left = windowLeft(lastInboundAt);
   const channelName = CHANNEL_NAMES[channel] || 'Reply';
-  const hint = [left && `${channelName} reply window open for ${left}`, mode === 'ai' && 'Press T to take over'].filter(Boolean).join(' · ');
+  const hint = [left && `${channelName} reply window open for ${left}`, mode === 'ai' && 'Press T to take over']
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <footer className="border-t border-border bg-surface px-4 pt-3 pb-safe sm:px-6">
       <div className="mx-auto max-w-3xl pb-3">
-        <form onSubmit={submit} className="flex items-end gap-2 rounded-control border border-border bg-surface p-1.5 shadow-xs transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-subtle-border)]">
+        <form
+          onSubmit={submit}
+          className="flex items-end gap-2 rounded-control border border-border bg-surface p-1.5 shadow-xs transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-subtle-border)]"
+        >
           <label htmlFor="reply" className="sr-only">
             Reply to customer
           </label>
@@ -98,11 +114,21 @@ export default function Composer({ data, mode, channel, lastInboundAt, agentName
             className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1 text-body leading-6 text-primary outline-none placeholder:text-tertiary"
           />
           {channel === 'whatsapp' && (
-            <button type="button" onClick={() => setShowTemplate(true)} className="btn-secondary btn-sm shrink-0" title="Send an approved WhatsApp template">
+            <button
+              type="button"
+              onClick={() => setShowTemplate(true)}
+              className="btn-secondary btn-sm shrink-0"
+              title="Send an approved WhatsApp template"
+            >
               Template
             </button>
           )}
-          <button type="button" onClick={onPaymentLink} className="btn-secondary btn-sm shrink-0" title={paymentLabel === 'Send bank details' ? 'Send bank transfer details' : 'Request payment'}>
+          <button
+            type="button"
+            onClick={onPaymentLink}
+            className="btn-secondary btn-sm shrink-0"
+            title={paymentLabel === 'Send bank details' ? 'Send bank transfer details' : 'Request payment'}
+          >
             <Link2 size={14} aria-hidden="true" />
             {paymentLabel}
           </button>
@@ -111,7 +137,9 @@ export default function Composer({ data, mode, channel, lastInboundAt, agentName
           </button>
         </form>
         {data.humanAgentTag ? (
-          <p className="mt-2 px-1 text-caption text-secondary">It's been over 24 hours, so your reply will go out with Instagram's Human Agent tag (allowed up to 7 days).</p>
+          <p className="mt-2 px-1 text-caption text-secondary">
+            It's been over 24 hours, so your reply will go out with Instagram's Human Agent tag (allowed up to 7 days).
+          </p>
         ) : (
           hint && <p className="mt-2 px-1 text-caption text-tertiary">{hint}</p>
         )}
@@ -120,4 +148,3 @@ export default function Composer({ data, mode, channel, lastInboundAt, agentName
     </footer>
   );
 }
-

@@ -24,7 +24,10 @@ export default function PaymentLinkModal({ conversationId, onClose, onDone }) {
   const items = Object.entries(qty)
     .filter(([, q]) => q > 0)
     .map(([productId, quantity]) => ({ productId, quantity }));
-  const goodsTotal = items.reduce((s, i) => s + (active.find((p) => p._id === i.productId)?.price || 0) * i.quantity, 0);
+  const goodsTotal = items.reduce(
+    (s, i) => s + (active.find((p) => p._id === i.productId)?.price || 0) * i.quantity,
+    0
+  );
   const deliveryFee = zone?.fee || 0;
   const total = goodsTotal + deliveryFee;
   const bank = business?.bankTransfer;
@@ -136,14 +139,33 @@ export default function PaymentLinkModal({ conversationId, onClose, onDone }) {
                     {p.stock !== null && p.stock !== undefined && ` · ${out ? 'Out of stock' : `${p.stock} in stock`}`}
                   </div>
                 </div>
-                <div className="flex items-center rounded-md border border-border-strong shadow-xs" role="group" aria-label={`Quantity of ${p.name}`}>
-                  <button type="button" disabled={!n} onClick={() => change(p, -1)} className="icon-btn rounded-r-none" aria-label={`Remove one ${p.name}`}>
+                <div
+                  className="flex items-center rounded-md border border-border-strong shadow-xs"
+                  role="group"
+                  aria-label={`Quantity of ${p.name}`}
+                >
+                  <button
+                    type="button"
+                    disabled={!n}
+                    onClick={() => change(p, -1)}
+                    className="icon-btn rounded-r-none"
+                    aria-label={`Remove one ${p.name}`}
+                  >
                     <Minus size={14} />
                   </button>
-                  <span className="w-8 border-x border-border text-center text-body leading-8 font-medium tabular-nums" aria-live="polite">
+                  <span
+                    className="w-8 border-x border-border text-center text-body leading-8 font-medium tabular-nums"
+                    aria-live="polite"
+                  >
                     {n}
                   </span>
-                  <button type="button" disabled={out} onClick={() => change(p, 1)} className="icon-btn rounded-l-none" aria-label={`Add one ${p.name}`}>
+                  <button
+                    type="button"
+                    disabled={out}
+                    onClick={() => change(p, 1)}
+                    className="icon-btn rounded-l-none"
+                    aria-label={`Add one ${p.name}`}
+                  >
                     <Plus size={14} />
                   </button>
                 </div>

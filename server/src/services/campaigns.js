@@ -3,8 +3,30 @@ import { Business, Conversation, Customer } from '../models/index.js';
 import { loadBusinessWithTokens, sendTemplate } from './messaging.js';
 
 const MONTHS = {
-  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
-  jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
 };
 
 /** Parse a stored birthday ("14 Mar", "Mar 14", "MM-DD", "YYYY-MM-DD") into { month, day }. */
@@ -20,9 +42,11 @@ export function birthdayMonthDay(value) {
 
   // "14 Mar", "14 March 1990", "Mar 14", "March 14, 1990"
   const dayFirst = /^(\d{1,2})\s+([A-Za-z]+)(?:\s+\d{4})?$/.exec(s);
-  if (dayFirst && MONTHS[dayFirst[2].toLowerCase()]) return { month: MONTHS[dayFirst[2].toLowerCase()], day: Number(dayFirst[1]) };
+  if (dayFirst && MONTHS[dayFirst[2].toLowerCase()])
+    return { month: MONTHS[dayFirst[2].toLowerCase()], day: Number(dayFirst[1]) };
   const monthFirst = /^([A-Za-z]+)\s+(\d{1,2})(?:,?\s+\d{4})?$/.exec(s);
-  if (monthFirst && MONTHS[monthFirst[1].toLowerCase()]) return { month: MONTHS[monthFirst[1].toLowerCase()], day: Number(monthFirst[2]) };
+  if (monthFirst && MONTHS[monthFirst[1].toLowerCase()])
+    return { month: MONTHS[monthFirst[1].toLowerCase()], day: Number(monthFirst[2]) };
 
   return null;
 }
@@ -43,7 +67,11 @@ export function birthdayMatches(birthday, parts) {
 }
 
 export function birthdayParams(customer) {
-  return [String(customer?.name || 'there').trim().split(/\s+/)[0] || 'there'];
+  return [
+    String(customer?.name || 'there')
+      .trim()
+      .split(/\s+/)[0] || 'there',
+  ];
 }
 
 /**

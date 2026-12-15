@@ -1,12 +1,26 @@
-import { useRef, useState } from 'react';
-import { Check, ExternalLink, Flag, Info, Link2, Loader2, RefreshCw, Smartphone, ToggleRight, TriangleAlert, User } from 'lucide-react';
+import { useState } from 'react';
+import { ExternalLink, Smartphone, TriangleAlert, User } from 'lucide-react';
 import { DEMO, useApi } from '../../lib/api';
 import { fakeMetaWindow, launchWhatsAppSignup } from '../../lib/meta';
 import { FlowModal } from '../../components/ui';
 import { ChannelLogo } from '../../components/ChannelBadge';
 import { Input } from '@/components/shadcn/input';
 import { toast } from '../../components/Toast';
-import { Stepper, SectionTitle, Need, Note, ChoiceCard, Pill, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
+import {
+  Stepper,
+  SectionTitle,
+  Need,
+  Note,
+  ChoiceCard,
+  CheckRow,
+  CheckList,
+  FacebookButton,
+  WaitingForFacebook,
+  useTestMessage,
+  TestStatus,
+  errorText,
+  useMetaSdk,
+} from './connectParts';
 
 /* ── WhatsApp ─────────────────────────────────────────────────────── */
 
@@ -25,7 +39,14 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
   const api = useApi();
   const sdk = useMetaSdk();
   const wa = business.channels?.whatsapp || {};
-  const initial = wa.lastError?.step === 'on_app' ? 'on_app' : wa.status === 'needs_attention' ? 'setup' : wa.status === 'connected' ? 'test' : 'intro';
+  const initial =
+    wa.lastError?.step === 'on_app'
+      ? 'on_app'
+      : wa.status === 'needs_attention'
+        ? 'setup'
+        : wa.status === 'connected'
+          ? 'test'
+          : 'intro';
   const [step, setStep] = useState(initial);
   const [numberKind, setNumberKind] = useState('new');
   const [busy, setBusy] = useState(false);
@@ -96,7 +117,13 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
         </ul>
         <div className="space-y-2.5 pt-1" role="radiogroup" aria-label="Which number will you use?">
           <SectionTitle>Which number will you use?</SectionTitle>
-          <ChoiceCard checked={numberKind === 'new'} onClick={() => setNumberKind('new')} title="A new number" detail="A SIM or line that isn't on WhatsApp yet. Nothing to move." badge="Easiest" />
+          <ChoiceCard
+            checked={numberKind === 'new'}
+            onClick={() => setNumberKind('new')}
+            title="A new number"
+            detail="A SIM or line that isn't on WhatsApp yet. Nothing to move."
+            badge="Easiest"
+          />
           <ChoiceCard
             checked={numberKind === 'existing'}
             onClick={() => setNumberKind('existing')}
@@ -109,7 +136,10 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
         {numberKind === 'existing' ? (
           <MoveSteps />
         ) : (
-          <Note>Next, Facebook opens its own window. You'll verify the number and pick your business there, then come back here.</Note>
+          <Note>
+            Next, Facebook opens its own window. You'll verify the number and pick your business there, then come back
+            here.
+          </Note>
         )}
         {sdk.problem && <Note warn>{sdk.problem}</Note>}
       </>
@@ -124,7 +154,13 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
       </>
     );
   } else if (step === 'facebook') {
-    body = <WaitingForFacebook steps={WA_META_STEPS} onReopen={openFacebook} note="These screens belong to Meta, so Closer can't change them, and Meta sometimes changes their order. Closer never sees your Facebook password." />;
+    body = (
+      <WaitingForFacebook
+        steps={WA_META_STEPS}
+        onReopen={openFacebook}
+        note="These screens belong to Meta, so Closer can't change them, and Meta sometimes changes their order. Closer never sees your Facebook password."
+      />
+    );
     footer = (
       <>
         <span className="flex-1" />
@@ -135,23 +171,49 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
     );
   } else if (step === 'setup' || step === 'setup-done') {
     const failed = !busy && wa.status === 'needs_attention';
-    const numberState = busy ? 'busy' : failed && err.step === 'register' ? 'error' : wa.status === 'connected' ? 'done' : failed && err.step === 'subscribe' ? 'todo' : 'busy';
-    const listenState = busy ? 'todo' : wa.status === 'connected' ? 'done' : failed && err.step === 'subscribe' ? 'error' : 'done';
+    const numberState = busy
+      ? 'busy'
+      : failed && err.step === 'register'
+        ? 'error'
+        : wa.status === 'connected'
+          ? 'done'
+          : failed && err.step === 'subscribe'
+            ? 'todo'
+            : 'busy';
+    const listenState = busy
+      ? 'todo'
+      : wa.status === 'connected'
+        ? 'done'
+        : failed && err.step === 'subscribe'
+          ? 'error'
+          : 'done';
     const pinProblem = failed && err.step === 'register' && /PIN/i.test(err.message || '');
     body = (
       <>
         <div>
           <SectionTitle>Setting up {phone}</SectionTitle>
           <p className="mt-1 text-meta leading-[19px] text-secondary">
-            {failed ? 'Facebook is done, but one step needs you.' : 'Facebook is done. Closer is finishing the rest. This takes a few seconds.'}
+            {failed
+              ? 'Facebook is done, but one step needs you.'
+              : 'Facebook is done. Closer is finishing the rest. This takes a few seconds.'}
           </p>
         </div>
         <CheckList>
-          <CheckRow state="done" title="Meta gave Closer access" detail={wa.verifiedName ? `Business: ${wa.verifiedName}` : null} />
+          <CheckRow
+            state="done"
+            title="Meta gave Closer access"
+            detail={wa.verifiedName ? `Business: ${wa.verifiedName}` : null}
+          />
           <CheckRow
             state={numberState}
             title="Number turned on for messaging"
-            detail={numberState === 'error' ? err.message : numberState === 'done' ? 'We set a 6-digit PIN for two-step verification. You can see it in Settings.' : 'Connecting…'}
+            detail={
+              numberState === 'error'
+                ? err.message
+                : numberState === 'done'
+                  ? 'We set a 6-digit PIN for two-step verification. You can see it in Settings.'
+                  : 'Connecting…'
+            }
           />
           <CheckRow
             state={listenState}
@@ -162,7 +224,15 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
         {pinProblem && (
           <label className="block max-w-xs space-y-1.5">
             <span className="text-meta font-medium text-primary">Your existing two-step verification PIN</span>
-            <Input inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="6 digits" className="tabular-nums" />
+            <Input
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="6 digits"
+              className="tabular-nums"
+            />
           </label>
         )}
         {wa.status === 'connected' && (
@@ -170,7 +240,8 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
             <p className="text-meta leading-[18px] text-secondary">Name customers see</p>
             <p className="text-[15px] leading-5 font-semibold text-primary">{wa.verifiedName || business.name}</p>
             <p className="pt-1 text-meta leading-[19px] text-secondary">
-              Customers can message you now. Meta checks the name, usually within a few days. Until then, they may see only your number.
+              Customers can message you now. Meta checks the name, usually within a few days. Until then, they may see
+              only your number.
             </p>
           </div>
         )}
@@ -189,7 +260,12 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
             </button>
           </>
         ) : (
-          <button type="button" className="btn-primary" disabled={wa.status !== 'connected' || busy} onClick={() => setStep('test')}>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={wa.status !== 'connected' || busy}
+            onClick={() => setStep('test')}
+          >
             Continue
           </button>
         )}
@@ -201,7 +277,8 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
         <div>
           <SectionTitle>This number is still on WhatsApp</SectionTitle>
           <p className="mt-1 text-meta leading-[19px] text-secondary">
-            {wa.displayPhone || 'This number'} is active in the WhatsApp Business app on a phone, so it can't be connected yet. Move it in three steps:
+            {wa.displayPhone || 'This number'} is active in the WhatsApp Business app on a phone, so it can't be
+            connected yet. Move it in three steps:
           </p>
         </div>
         <MoveSteps withWarning />
@@ -231,7 +308,9 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
           <div className="min-w-0 flex-1 space-y-2.5">
             <div>
               <p className="text-meta leading-[18px] text-secondary">Your business number</p>
-              <p className="text-title leading-[26px] font-semibold tracking-tight text-primary tabular-nums">{wa.displayPhone || '—'}</p>
+              <p className="text-title leading-[26px] font-semibold tracking-tight text-primary tabular-nums">
+                {wa.displayPhone || '—'}
+              </p>
             </div>
             <TestStatus hit={hit} agentName={agentName} />
           </div>
@@ -242,8 +321,9 @@ export function ConnectWhatsApp({ business, agentName, onClose, onChange }) {
           )}
         </div>
         <Note>
-          <strong className="font-semibold text-primary">Good to know:</strong> {agentName} can reply freely for 24 hours after a customer's last message. To message customers first, like order
-          updates, Meta needs approved message templates and a payment method on your Meta account.
+          <strong className="font-semibold text-primary">Good to know:</strong> {agentName} can reply freely for 24
+          hours after a customer's last message. To message customers first, like order updates, Meta needs approved
+          message templates and a payment method on your Meta account.
         </Note>
       </>
     );
@@ -283,7 +363,9 @@ function MoveSteps({ withWarning = false }) {
       <ol className="rounded-xl border border-border bg-surface">
         {steps.map(([title, detail], i) => (
           <li key={title} className="flex items-start gap-3 border-b border-border px-4 py-3.5 last:border-b-0">
-            <span className="w-6 shrink-0 text-meta leading-5 font-semibold text-accent-text tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+            <span className="w-6 shrink-0 text-meta leading-5 font-semibold text-accent-text tabular-nums">
+              {String(i + 1).padStart(2, '0')}
+            </span>
             <div className="min-w-0 flex-1">
               <p className="text-body leading-5 font-semibold text-primary">{title}</p>
               <p className="mt-0.5 text-meta leading-[18px] text-secondary">{detail}</p>
@@ -291,8 +373,12 @@ function MoveSteps({ withWarning = false }) {
           </li>
         ))}
       </ol>
-      {withWarning && <Note warn>Deleting the account removes your chats from that phone and takes you out of your WhatsApp groups. It can't be undone.</Note>}
+      {withWarning && (
+        <Note warn>
+          Deleting the account removes your chats from that phone and takes you out of your WhatsApp groups. It can't be
+          undone.
+        </Note>
+      )}
     </>
   );
 }
-

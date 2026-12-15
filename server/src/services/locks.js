@@ -12,7 +12,8 @@ let client = null;
 let ownsClient = false;
 
 const RELEASE = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
-const RENEW = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
+const RENEW =
+  "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
 
 /** Connect when REDIS_URL is set. Returns true when locks are Redis-backed. */
 export async function initLocks({ url } = {}) {
@@ -61,7 +62,11 @@ export async function runOncePerSlot(name, fn, { now = Date.now(), slotMs = 60_0
  * process dies, renewal stops and the lock lapses after ttlMs. Released only by its own owner.
  * Returns { acquired: false } when someone else holds it, else { acquired: true, result }.
  */
-export async function holdLock(key, fn, { redis = client, ttlMs = 120_000, renewEveryMs = 40_000, token = crypto.randomUUID() } = {}) {
+export async function holdLock(
+  key,
+  fn,
+  { redis = client, ttlMs = 120_000, renewEveryMs = 40_000, token = crypto.randomUUID() } = {}
+) {
   if (!redis) return { acquired: true, result: await fn() };
   const got = await redis.set(key, token, 'PX', ttlMs, 'NX');
   if (!got) return { acquired: false };

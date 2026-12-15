@@ -9,7 +9,19 @@ import { transcribeAudioDataUrl } from './transcribe.js';
  * Store one inbound customer message and, if the conversation is in AI mode, queue a reply.
  * `business` is a Business document. Returns { message, conversation, customer, duplicate }.
  */
-export async function handleInbound({ business, channel, externalUserId, name, text, type = 'text', externalId, timestamp, mediaUrl, meta, threadId }) {
+export async function handleInbound({
+  business,
+  channel,
+  externalUserId,
+  name,
+  text,
+  type = 'text',
+  externalId,
+  timestamp,
+  mediaUrl,
+  meta,
+  threadId,
+}) {
   if (externalId) {
     const dup = await Message.findOne({ business: business._id, externalId });
     if (dup) return { duplicate: true, message: dup };
@@ -19,7 +31,11 @@ export async function handleInbound({ business, channel, externalUserId, name, t
   const customer = await Customer.findOneAndUpdate(
     { business: business._id, [identityKey]: externalUserId },
     {
-      $setOnInsert: { business: business._id, [identityKey]: externalUserId, ...(channel === 'whatsapp' ? { phone: `+${externalUserId}` } : {}) },
+      $setOnInsert: {
+        business: business._id,
+        [identityKey]: externalUserId,
+        ...(channel === 'whatsapp' ? { phone: `+${externalUserId}` } : {}),
+      },
       $set: { lastSeenAt: new Date() },
     },
     { upsert: true, returnDocument: 'after' }
@@ -50,7 +66,12 @@ export async function handleInbound({ business, channel, externalUserId, name, t
     { business: business._id, customer: customer._id, channel },
     {
       $setOnInsert: { business: business._id, customer: customer._id, channel },
-      $set: { lastMessageAt: at, lastInboundAt: at, lastMessagePreview: preview, ...(threadId ? { externalThreadId: threadId } : {}) },
+      $set: {
+        lastMessageAt: at,
+        lastInboundAt: at,
+        lastMessagePreview: preview,
+        ...(threadId ? { externalThreadId: threadId } : {}),
+      },
       $inc: { unread: 1 },
     },
     { upsert: true, returnDocument: 'after' }
@@ -85,7 +106,9 @@ export async function handleInbound({ business, channel, externalUserId, name, t
 
   // Keyword-based handoff before the AI even sees the message.
   const keywords = business.agent?.handoffKeywords || [];
-  const hit = conversation.mode === 'ai' && keywords.find((k) => k && new RegExp(`\\b${escapeRegex(k)}\\b`, 'i').test(bodyText || ''));
+  const hit =
+    conversation.mode === 'ai' &&
+    keywords.find((k) => k && new RegExp(`\\b${escapeRegex(k)}\\b`, 'i').test(bodyText || ''));
   if (hit) {
     conversation.mode = 'human';
     conversation.handoffReason = `Customer mentioned "${hit}"`;

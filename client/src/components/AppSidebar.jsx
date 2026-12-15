@@ -101,10 +101,31 @@ export function AppSidebar({ current, businesses, me, pathname, onShortcuts }) {
         <NavGroup label="Menu">
           <NavItem to="/home" icon={LuDashboard} label="Dashboard" active={isActive('/home')} />
           <NavItem to="/brief" icon={ChartColumn} label="Money Brief" active={isActive('/brief')} />
-          <NavItem to="/inbox" icon={LuInbox} label="Inbox" count={needsYou} countLabel="need you" urgent active={isActive('/inbox')} />
-          <NavItem to="/orders" icon={LuShoppingBag} label="Orders" count={pendingOrders.data?.length} countLabel="awaiting payment" active={isActive('/orders')} />
+          <NavItem
+            to="/inbox"
+            icon={LuInbox}
+            label="Inbox"
+            count={needsYou}
+            countLabel="need you"
+            urgent
+            active={isActive('/inbox')}
+          />
+          <NavItem
+            to="/orders"
+            icon={LuShoppingBag}
+            label="Orders"
+            count={pendingOrders.data?.length}
+            countLabel="awaiting payment"
+            active={isActive('/orders')}
+          />
           <NavItem to="/customers" icon={LuUsers} label="Customers" active={isActive('/customers')} />
-          <NavItem to="/products" icon={LuPackage} label="Products" tag={lowStock > 0 ? `${lowStock} low` : null} active={isActive('/products')} />
+          <NavItem
+            to="/products"
+            icon={LuPackage}
+            label="Products"
+            tag={lowStock > 0 ? `${lowStock} low` : null}
+            active={isActive('/products')}
+          />
           <NavItem to="/delivery" icon={LuTruck} label="Delivery zones" active={isActive('/delivery')} />
         </NavGroup>
 
@@ -117,7 +138,11 @@ export function AppSidebar({ current, businesses, me, pathname, onShortcuts }) {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-2">
-        {CLERK_ENABLED ? <ClerkAccount me={me} {...account} /> : <AccountFooter {...account} name={me?.user?.name || 'You'} email={me?.user?.email} />}
+        {CLERK_ENABLED ? (
+          <ClerkAccount me={me} {...account} />
+        ) : (
+          <AccountFooter {...account} name={me?.user?.name || 'You'} email={me?.user?.email} />
+        )}
       </SidebarFooter>
 
       <SidebarRail />
@@ -129,8 +154,13 @@ function NavGroup({ label, children }) {
   return (
     <SidebarGroup className="py-2">
       {/* Rail mode: labels fade away, so a short divider separates the groups instead. */}
-      <div aria-hidden="true" className="mx-auto mb-2 hidden h-px w-6 bg-border-strong group-data-[collapsible=icon]:block" />
-      <SidebarGroupLabel className="h-7 text-caption font-semibold tracking-wide text-sidebar-muted uppercase">{label}</SidebarGroupLabel>
+      <div
+        aria-hidden="true"
+        className="mx-auto mb-2 hidden h-px w-6 bg-border-strong group-data-[collapsible=icon]:block"
+      />
+      <SidebarGroupLabel className="h-7 text-caption font-semibold tracking-wide text-sidebar-muted uppercase">
+        {label}
+      </SidebarGroupLabel>
       <SidebarMenu className="gap-0.5">{children}</SidebarMenu>
     </SidebarGroup>
   );
@@ -139,12 +169,14 @@ function NavGroup({ label, children }) {
 // Active item = a soft navy tint with navy ink, in both rail and expanded mode.
 const ACTIVE_TILE =
   'h-9 text-body text-sidebar-text data-[active=true]:bg-sidebar-active data-[active=true]:font-semibold data-[active=true]:text-sidebar-strong data-[active=true]:hover:bg-sidebar-active';
-const PILL = 'grid h-5 min-w-5 place-items-center rounded-xs px-1.5 text-caption leading-none font-semibold tabular-nums';
+const PILL =
+  'grid h-5 min-w-5 place-items-center rounded-xs px-1.5 text-caption leading-none font-semibold tabular-nums';
 export const URGENT_PILL = cn(PILL, 'bg-warning-badge text-warning-on');
 const COUNT_PILL = cn(PILL, 'bg-accent-subtle text-primary');
 
 function NavItem({ to, icon: Icon, label, count, urgent, countLabel, tag, active }) {
-  const tipText = count > 0 ? `${label} · ${count}${countLabel ? ` ${countLabel}` : ''}` : tag ? `${label} · ${tag}` : label;
+  const tipText =
+    count > 0 ? `${label} · ${count}${countLabel ? ` ${countLabel}` : ''}` : tag ? `${label} · ${tag}` : label;
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={tipText} className={ACTIVE_TILE}>
@@ -160,11 +192,19 @@ function NavItem({ to, icon: Icon, label, count, urgent, countLabel, tag, active
       )}
       {/* A short status pill, e.g. "2 low" on Products. */}
       {tag && !(count > 0) && (
-        <SidebarMenuBadge className="top-2! h-5 rounded-xs bg-warning-subtle px-2 text-caption font-medium text-warning-text">{tag}</SidebarMenuBadge>
+        <SidebarMenuBadge className="top-2! h-5 rounded-xs bg-warning-subtle px-2 text-caption font-medium text-warning-text">
+          {tag}
+        </SidebarMenuBadge>
       )}
       {/* Rail mode hides the badge column, so urgent counts sit on the icon's corner instead. */}
       {urgent && count > 0 && (
-        <span aria-hidden="true" className={cn(URGENT_PILL, 'pointer-events-none absolute -top-1 -right-1 hidden h-4 min-w-4 px-1 ring-2 ring-sidebar group-data-[collapsible=icon]:grid')}>
+        <span
+          aria-hidden="true"
+          className={cn(
+            URGENT_PILL,
+            'pointer-events-none absolute -top-1 -right-1 hidden h-4 min-w-4 px-1 ring-2 ring-sidebar group-data-[collapsible=icon]:grid'
+          )}
+        >
           {count > 9 ? '9+' : count}
         </span>
       )}
@@ -176,7 +216,11 @@ function NavItem({ to, icon: Icon, label, count, urgent, countLabel, tag, active
 function ChannelRow({ channel, label, on }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={`${label} · ${on ? 'Connected' : 'Not connected'}`} className="h-9 text-body text-sidebar-text">
+      <SidebarMenuButton
+        asChild
+        tooltip={`${label} · ${on ? 'Connected' : 'Not connected'}`}
+        className="h-9 text-body text-sidebar-text"
+      >
         <Link to="/settings/channels" aria-label={`${label}: ${on ? 'connected' : 'not connected — connect'}`}>
           <ChannelLogo channel={channel} size={20} tile className={cn('shrink-0', !on && 'opacity-50 grayscale')} />
           <span className="flex-1 truncate">{label}</span>
@@ -280,7 +324,10 @@ function ClerkAccount({ me, ...props }) {
 /** People are round (businesses are square — see Logo). */
 function PersonAvatar({ name }) {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-primary" aria-hidden="true">
+    <span
+      className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-primary"
+      aria-hidden="true"
+    >
       {initials(name)}
     </span>
   );
@@ -299,7 +346,12 @@ function AccountFooter({ name, email, role, plan, onShortcuts, onSignOut, active
   const subtitle = [ROLE_LABELS[role], planPart].filter(Boolean).join(' · ') || 'Account';
 
   return (
-    <div className={cn('flex items-center gap-1 rounded-lg group-data-[collapsible=icon]:flex-col', active && 'bg-sidebar-active')}>
+    <div
+      className={cn(
+        'flex items-center gap-1 rounded-lg group-data-[collapsible=icon]:flex-col',
+        active && 'bg-sidebar-active'
+      )}
+    >
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button
@@ -371,4 +423,3 @@ function AccountFooter({ name, email, role, plan, onShortcuts, onSignOut, active
     </div>
   );
 }
-

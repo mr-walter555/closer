@@ -42,7 +42,16 @@ const BTN_ICON = { sm: 14, md: 16, lg: 18 };
  * size:    sm (36) | md (40) | lg (44)
  * loading: shows a spinner, disables the button and sets aria-busy
  */
-export function Button({ variant = 'secondary', size = 'md', loading = false, icon: Icon, children, className = '', disabled, ...rest }) {
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  loading = false,
+  icon: Icon,
+  children,
+  className = '',
+  disabled,
+  ...rest
+}) {
   return (
     <ShadButton
       type="button"
@@ -210,14 +219,16 @@ export function Avatar({ name, seed, channel, size = 'md' }) {
     // so the badge stays on the circle's corner instead of the row's.
     <span className="relative inline-flex h-fit w-fit shrink-0" aria-hidden="true">
       <ShadAvatar className={cls}>
-        <AvatarFallback className="font-semibold" style={{ background: `var(--avatar-${tint}-bg)`, color: `var(--avatar-${tint}-fg)` }}>
+        <AvatarFallback
+          className="font-semibold"
+          style={{ background: `var(--avatar-${tint}-bg)`, color: `var(--avatar-${tint}-fg)` }}
+        >
           {initials(name)}
         </AvatarFallback>
       </ShadAvatar>
       {channel && (
         // Sits on the circle's bottom-right edge (half in, half out), clear of the initials.
         <span className="absolute -right-1 -bottom-1 flex">
-
           <ChannelBadge channel={channel} size={badge} ring />
         </span>
       )}
@@ -232,21 +243,43 @@ export function Avatar({ name, seed, channel, size = 'md' }) {
  *   tone  'neutral' | 'good' (for "all caught up")
  *   size  'lg' (full area) | 'sm' (inline spots)
  */
-export function EmptyState({ icon: Icon, title, hint, action, secondary, tone = 'neutral', size = 'lg', className = '' }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  hint,
+  action,
+  secondary,
+  tone = 'neutral',
+  size = 'lg',
+  className = '',
+}) {
   const lg = size === 'lg';
   const iconTone = tone === 'good' ? 'text-success' : 'text-icon';
   return (
-    <div className={cn('flex animate-fade-in flex-col items-center justify-center text-center', lg ? 'px-6 py-16' : 'px-4 py-6', className)}>
+    <div
+      className={cn(
+        'flex animate-fade-in flex-col items-center justify-center text-center',
+        lg ? 'px-6 py-16' : 'px-4 py-6',
+        className
+      )}
+    >
       {Icon &&
         (lg ? (
-          <div className={cn('mb-4 grid size-12 place-items-center rounded-xl border border-border bg-surface shadow-xs', iconTone)}>
+          <div
+            className={cn(
+              'mb-4 grid size-12 place-items-center rounded-xl border border-border bg-surface shadow-xs',
+              iconTone
+            )}
+          >
             <Icon size={22} aria-hidden="true" />
           </div>
         ) : (
           <Icon size={20} aria-hidden="true" className={cn('mb-2', iconTone)} />
         ))}
       <h2 className={cn('font-semibold text-primary', lg ? 'text-body-lg' : 'text-body')}>{title}</h2>
-      {hint && <p className={cn('mt-1 max-w-xs', lg ? 'text-body text-tertiary' : 'text-meta text-tertiary')}>{hint}</p>}
+      {hint && (
+        <p className={cn('mt-1 max-w-xs', lg ? 'text-body text-tertiary' : 'text-meta text-tertiary')}>{hint}</p>
+      )}
       {(action || secondary) && (
         <div className={cn('flex flex-wrap items-center justify-center gap-2', lg ? 'mt-6' : 'mt-4')}>
           {action}
@@ -276,7 +309,11 @@ export function Menu({ trigger, items, align = 'right', side = 'bottom', classNa
       {/* modal={false}: items often open a Modal; a modal dropdown can leave pointer-events locked. */}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>{trigger({})}</DropdownMenuTrigger>
-        <DropdownMenuContent align={align === 'right' ? 'end' : 'start'} side={side} className="min-w-48 rounded-lg border-border">
+        <DropdownMenuContent
+          align={align === 'right' ? 'end' : 'start'}
+          side={side}
+          className="min-w-48 rounded-lg border-border"
+        >
           {visible.map((item, i) =>
             item.heading ? (
               <div key={`h-${item.heading}`}>
@@ -295,7 +332,9 @@ export function Menu({ trigger, items, align = 'right', side = 'bottom', classNa
                 {item.leading}
                 {item.icon && <item.icon size={16} aria-hidden="true" />}
                 <span className="flex-1">{item.label}</span>
-                {item.checked !== undefined && <Check aria-hidden="true" className={cn('text-primary!', !item.checked && 'invisible')} />}
+                {item.checked !== undefined && (
+                  <Check aria-hidden="true" className={cn('text-primary!', !item.checked && 'invisible')} />
+                )}
               </DropdownMenuItem>
             )
           )}
@@ -345,7 +384,10 @@ export function Modal({ title, onClose, children, footer, width = 'max-w-md' }) 
         showCloseButton={false}
         aria-describedby={undefined}
         onCloseAutoFocus={onAfterClose}
-        className={cn('gap-0 overflow-hidden rounded-none border-border bg-surface-raised p-0', MODAL_WIDTH[width] || 'sm:max-w-md')}
+        className={cn(
+          'gap-0 overflow-hidden rounded-none border-border bg-surface-raised p-0',
+          MODAL_WIDTH[width] || 'sm:max-w-md'
+        )}
       >
         <div className="flex h-14 items-center justify-between gap-4 px-5">
           <DialogTitle className="truncate text-body-lg font-semibold">{title}</DialogTitle>
@@ -371,7 +413,10 @@ export function FlowModal({ icon, title, subtitle, stepper, onClose, children, f
         aria-describedby={undefined}
         onCloseAutoFocus={onAfterClose}
         onInteractOutside={(e) => e.preventDefault()} // a stray click shouldn't lose a half-done connection
-        className={cn('max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-card border-border bg-surface p-0', MODAL_WIDTH[width] || 'sm:max-w-xl')}
+        className={cn(
+          'max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-card border-border bg-surface p-0',
+          MODAL_WIDTH[width] || 'sm:max-w-xl'
+        )}
       >
         <div className="flex items-center gap-3 px-6 pt-5 pb-4">
           {icon}

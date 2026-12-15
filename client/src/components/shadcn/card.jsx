@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /*
@@ -28,11 +27,19 @@ const PADDING = {
 };
 
 function Card({ as: Comp = 'div', variant = 'default', padding = 'md', className, ...props }) {
-  return <Comp data-slot="card" className={cn('rounded-card', VARIANTS[variant], PADDING[padding], className)} {...props} />;
+  return (
+    <Comp data-slot="card" className={cn('rounded-card', VARIANTS[variant], PADDING[padding], className)} {...props} />
+  );
 }
 
 function CardHeader({ className, ...props }) {
-  return <div data-slot="card-header" className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-1', className)} {...props} />;
+  return (
+    <div
+      data-slot="card-header"
+      className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-1', className)}
+      {...props}
+    />
+  );
 }
 
 function CardTitle({ as: Comp = 'h2', className, ...props }) {

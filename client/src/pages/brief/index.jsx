@@ -29,7 +29,12 @@ function yesterdayIn(timeZone = 'Africa/Lagos') {
 }
 
 function longDate(day) {
-  return new Date(`${day}T12:00:00`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(`${day}T12:00:00`).toLocaleDateString('en-NG', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 function shortDate(day) {
   return new Date(`${day}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
@@ -88,7 +93,11 @@ export default function Brief() {
       <div className="page-wrap px-4 pt-6 pb-16 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
           <div className="min-w-0">
-            <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-heading font-bold tracking-tight text-primary outline-none"
+            >
               Money Brief
             </h1>
             <p className="mt-0.5 text-meta text-tertiary">
@@ -112,7 +121,13 @@ export default function Brief() {
                 Send to WhatsApp
               </Button>
             )}
-            <Button variant="primary" icon={busy ? RotateCw : Sparkles} loading={busy} disabled={!genDate} onClick={generate}>
+            <Button
+              variant="primary"
+              icon={busy ? RotateCw : Sparkles}
+              loading={busy}
+              disabled={!genDate}
+              onClick={generate}
+            >
               {busy ? 'Writing…' : 'Generate brief'}
             </Button>
           </div>
@@ -161,7 +176,10 @@ export default function Brief() {
                   <Stat label="Paid orders" value={selected.stats?.ordersPaid ?? 0} />
                   <Stat label="Conversations" value={selected.stats?.conversations ?? 0} />
                   <Stat label="New customers" value={selected.stats?.newCustomers ?? 0} />
-                  <Stat label={`${business.data?.agent?.displayName || 'AI'} replies`} value={selected.stats?.aiReplies ?? 0} />
+                  <Stat
+                    label={`${business.data?.agent?.displayName || 'AI'} replies`}
+                    value={selected.stats?.aiReplies ?? 0}
+                  />
                   <Stat label="Team replies" value={selected.stats?.humanReplies ?? 0} />
                 </dl>
               </Card>
@@ -169,7 +187,8 @@ export default function Brief() {
               {selected.stats?.pendingPayments?.count > 0 && (
                 <Card variant="warning">
                   <p className="text-body font-semibold text-primary">
-                    {selected.stats.pendingPayments.count} unpaid payment request{selected.stats.pendingPayments.count === 1 ? '' : 's'} worth{' '}
+                    {selected.stats.pendingPayments.count} unpaid payment request
+                    {selected.stats.pendingPayments.count === 1 ? '' : 's'} worth{' '}
                     {money(selected.stats.pendingPayments.value, currency)}
                   </p>
                   <p className="mt-1 text-meta text-secondary">Open the Orders page to follow up on them.</p>
@@ -214,10 +233,16 @@ export default function Brief() {
                             )}
                           >
                             <span className="min-w-0">
-                              <span className={cn('block text-meta text-primary', active && 'font-semibold')}>{shortDate(b.date)}</span>
-                              <span className="block truncate text-caption text-tertiary">{(b.summary || '').slice(0, 60)}</span>
+                              <span className={cn('block text-meta text-primary', active && 'font-semibold')}>
+                                {shortDate(b.date)}
+                              </span>
+                              <span className="block truncate text-caption text-tertiary">
+                                {(b.summary || '').slice(0, 60)}
+                              </span>
                             </span>
-                            <span className="shrink-0 text-meta font-semibold tabular-nums text-primary">{money(b.stats?.revenue || 0, currency)}</span>
+                            <span className="shrink-0 text-meta font-semibold tabular-nums text-primary">
+                              {money(b.stats?.revenue || 0, currency)}
+                            </span>
                           </button>
                         </li>
                       );

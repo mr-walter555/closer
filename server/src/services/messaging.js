@@ -9,7 +9,8 @@ import { publishEvent } from './events.js';
 
 const TOKEN_FIELDS = `+channels.whatsapp.accessToken +channels.instagram.accessToken +channels.messenger.accessToken ${TIKTOK_SECRET_SELECT}`;
 const WINDOW_CLOSED = {
-  whatsapp: 'The 24-hour WhatsApp window has closed. Only an approved template message can be sent until the customer writes again.',
+  whatsapp:
+    'The 24-hour WhatsApp window has closed. Only an approved template message can be sent until the customer writes again.',
   instagram: 'The Instagram messaging window has closed (24h for automated replies, 7 days for human replies).',
   messenger: 'The Messenger messaging window has closed (24h for automated replies, 7 days for human replies).',
   tiktok: 'The 48-hour TikTok window has closed. You can reply again once the customer writes.',
@@ -55,7 +56,15 @@ export async function sendOutbound({ conversationId, text, sender = 'ai', agentI
   });
 
   try {
-    const result = await deliver({ business, conversation, customer, text, humanAgentTag: policy.humanAgentTag, type, meta });
+    const result = await deliver({
+      business,
+      conversation,
+      customer,
+      text,
+      humanAgentTag: policy.humanAgentTag,
+      type,
+      meta,
+    });
     message.status = 'sent';
     message.externalId = result.externalId;
     if (result.simulated) message.meta = { ...(message.meta || {}), simulated: true };
@@ -77,7 +86,8 @@ export async function sendOutbound({ conversationId, text, sender = 'ai', agentI
 /** Meta requires body parameters as text components, and a header image (if used) as its own component. */
 export function templateComponents({ bodyParams = [], headerImageUrl } = {}) {
   const components = [];
-  if (headerImageUrl) components.push({ type: 'header', parameters: [{ type: 'image', image: { link: headerImageUrl } }] });
+  if (headerImageUrl)
+    components.push({ type: 'header', parameters: [{ type: 'image', image: { link: headerImageUrl } }] });
   const params = (Array.isArray(bodyParams) ? bodyParams : []).map((p) => String(p ?? '').trim()).filter(Boolean);
   if (params.length) components.push({ type: 'body', parameters: params.map((text) => ({ type: 'text', text })) });
   return components;
@@ -87,11 +97,21 @@ export function templateComponents({ bodyParams = [], headerImageUrl } = {}) {
  * Send an approved WhatsApp template message. Templates can be sent outside the 24-hour window
  * (e.g. to follow up after the window closed), so they bypass sendPolicy; only WhatsApp supports them.
  */
-export async function sendTemplate({ conversationId, name, language = 'en_US', bodyParams = [], headerImageUrl, sender = 'agent', agentId, body }) {
+export async function sendTemplate({
+  conversationId,
+  name,
+  language = 'en_US',
+  bodyParams = [],
+  headerImageUrl,
+  sender = 'agent',
+  agentId,
+  body,
+}) {
   if (!name?.trim()) throw new HttpError(400, 'Template name is required');
   const conversation = await Conversation.findById(conversationId);
   if (!conversation) throw new HttpError(404, 'Conversation not found');
-  if (conversation.channel !== 'whatsapp') throw new HttpError(400, 'Templates are only available for WhatsApp conversations');
+  if (conversation.channel !== 'whatsapp')
+    throw new HttpError(400, 'Templates are only available for WhatsApp conversations');
   const [business, customer] = await Promise.all([
     loadBusinessWithTokens(conversation.business),
     Customer.findById(conversation.customer),
@@ -102,7 +122,9 @@ export async function sendTemplate({ conversationId, name, language = 'en_US', b
 
   const params = (Array.isArray(bodyParams) ? bodyParams : []).map(String);
   const components = templateComponents({ bodyParams: params, headerImageUrl });
-  const recordText = body?.trim() ? String(body).slice(0, 1024) : `[template: ${name}] ${params.filter(Boolean).join(' · ')}`.trim();
+  const recordText = body?.trim()
+    ? String(body).slice(0, 1024)
+    : `[template: ${name}] ${params.filter(Boolean).join(' · ')}`.trim();
   const meta = { template: { name, language, bodyParams: params } };
   const message = await Message.create({
     business: business._id,
@@ -194,12 +216,22 @@ async function deliver({ business, conversation, customer, text, humanAgentTag, 
     const fb = business.channels.messenger;
     if (!fb?.accessToken) return simulateOrFail('Facebook Messenger');
     if (imageUrl) {
-      return sendPageImage({ accessToken: fb.accessToken, recipientId: customer.identities.messenger, imageUrl, humanAgentTag });
+      return sendPageImage({
+        accessToken: fb.accessToken,
+        recipientId: customer.identities.messenger,
+        imageUrl,
+        humanAgentTag,
+      });
     }
     // Messenger caps a text message at 2000 characters.
     let last;
     for (const part of chunk(text, 2000)) {
-      last = await sendPageMessage({ accessToken: fb.accessToken, recipientId: customer.identities.messenger, text: part, humanAgentTag });
+      last = await sendPageMessage({
+        accessToken: fb.accessToken,
+        recipientId: customer.identities.messenger,
+        text: part,
+        humanAgentTag,
+      });
     }
     return last;
   }
@@ -211,7 +243,12 @@ async function deliver({ business, conversation, customer, text, humanAgentTag, 
     const accessToken = await tiktokAccessToken(business);
     let last;
     for (const part of chunk(text, 1000)) {
-      last = await sendTikTokText({ accessToken, businessId: tt.businessId, conversationId: conversation.externalThreadId, text: part });
+      last = await sendTikTokText({
+        accessToken,
+        businessId: tt.businessId,
+        conversationId: conversation.externalThreadId,
+        text: part,
+      });
     }
     return last;
   }

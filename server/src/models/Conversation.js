@@ -34,7 +34,11 @@ conversationSchema.methods.windowOpen = function windowOpen(now = Date.now()) {
 
 /** Instagram and Messenger allow a human (not the bot) to reply for 7 days using the HUMAN_AGENT tag. */
 conversationSchema.methods.humanAgentWindowOpen = function humanAgentWindowOpen(now = Date.now()) {
-  return ['instagram', 'messenger'].includes(this.channel) && Boolean(this.lastInboundAt) && now - this.lastInboundAt.getTime() < 7 * DAY;
+  return (
+    ['instagram', 'messenger'].includes(this.channel) &&
+    Boolean(this.lastInboundAt) &&
+    now - this.lastInboundAt.getTime() < 7 * DAY
+  );
 };
 
 export const Conversation = mongoose.model('Conversation', conversationSchema);

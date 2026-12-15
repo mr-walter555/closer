@@ -46,7 +46,8 @@ async function api(path, { method = 'GET', body, businessId } = {}) {
   return { status: res.status, data };
 }
 
-const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+const json = (body) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 
 /** Intercept Meta Graph calls; everything else (our own API) goes to the real fetch. */
 function installGraphStub({ templates = [] } = {}) {
@@ -82,7 +83,9 @@ const whatsappWebhook = (phoneNumberId, id, text, from = '2348011111111') => ({
           value: {
             metadata: { phone_number_id: phoneNumberId },
             contacts: [{ wa_id: from, profile: { name: 'Chioma' } }],
-            messages: [{ from, id, timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body: text } }],
+            messages: [
+              { from, id, timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body: text } },
+            ],
           },
         },
       ],
@@ -137,7 +140,12 @@ test('Meta webhook stores an inbound WhatsApp message once and dedupes retries',
   });
 
   const body = whatsappWebhook('PN-HOOK', 'wamid.dup1', 'How much is the dress?');
-  const post = () => fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const post = () =>
+    fetch(`${base}/webhooks/meta`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
   assert.equal((await post()).status, 200);
   await waitFor(async () => Message.countDocuments({ externalId: 'wamid.dup1' }));
@@ -168,7 +176,9 @@ test('Meta webhook: concurrent retries of one message store it once and count it
 
   const body = JSON.stringify(whatsappWebhook('PN-RACE-HOOK', 'wamid.race1', 'Is the dress available?'));
   const responses = await Promise.all(
-    Array.from({ length: 5 }, () => fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body }))
+    Array.from({ length: 5 }, () =>
+      fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+    )
   );
   assert.ok(responses.every((r) => r.status === 200));
 
@@ -182,7 +192,12 @@ test('Meta webhook: concurrent retries of one message store it once and count it
 test('Opening a long conversation returns its most recent 500 messages, oldest first', async () => {
   const b = await Business.create({ ownerId: 'test_user', name: 'Chatty Shop', agent: { enabled: false } });
   const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011117777' } });
-  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const conversation = await Conversation.create({
+    business: b._id,
+    customer: customer._id,
+    channel: 'whatsapp',
+    lastInboundAt: new Date(),
+  });
   const start = Date.now() - 1_000_000;
   await Message.insertMany(
     Array.from({ length: 505 }, (_, i) => ({
@@ -259,9 +274,19 @@ test('Live SSE stream receives conversation events for the business', async () =
 });
 
 test('Order follow-up route sends a reminder and records it on the order', async () => {
-  const b = await Business.create({ ownerId: 'test_user', name: 'Shop', agent: { enabled: false, followUpsEnabled: true } });
+  const b = await Business.create({
+    ownerId: 'test_user',
+    name: 'Shop',
+    agent: { enabled: false, followUpsEnabled: true },
+  });
   const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011112222' } });
-  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', mode: 'ai', lastInboundAt: new Date() });
+  const conversation = await Conversation.create({
+    business: b._id,
+    customer: customer._id,
+    channel: 'whatsapp',
+    mode: 'ai',
+    lastInboundAt: new Date(),
+  });
   const order = await Order.create({
     business: b._id,
     customer: customer._id,
@@ -289,8 +314,20 @@ test('Order follow-up route sends a reminder and records it on the order', async
 test('WhatsApp template routes: list approved templates and send one', async () => {
   const graph = installGraphStub({
     templates: [
-      { name: 'order_ready', status: 'APPROVED', language: 'en_US', category: 'UTILITY', components: [{ type: 'BODY', text: 'Hi {{1}}, ready!' }] },
-      { name: 'draft', status: 'PENDING', language: 'en_US', category: 'UTILITY', components: [{ type: 'BODY', text: 'No' }] },
+      {
+        name: 'order_ready',
+        status: 'APPROVED',
+        language: 'en_US',
+        category: 'UTILITY',
+        components: [{ type: 'BODY', text: 'Hi {{1}}, ready!' }],
+      },
+      {
+        name: 'draft',
+        status: 'PENDING',
+        language: 'en_US',
+        category: 'UTILITY',
+        components: [{ type: 'BODY', text: 'No' }],
+      },
     ],
   });
   try {
@@ -301,7 +338,13 @@ test('WhatsApp template routes: list approved templates and send one', async () 
       channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-T', businessAccountId: 'WABA1', accessToken: 'tok' } },
     });
     const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011113333' } });
-    const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', mode: 'ai', lastInboundAt: new Date(Date.now() - 48 * 3600e3) });
+    const conversation = await Conversation.create({
+      business: b._id,
+      customer: customer._id,
+      channel: 'whatsapp',
+      mode: 'ai',
+      lastInboundAt: new Date(Date.now() - 48 * 3600e3),
+    });
 
     const list = await api('/channels/whatsapp/templates', { businessId: b._id });
     assert.equal(list.status, 200);
@@ -327,7 +370,11 @@ test('WhatsApp template routes: list approved templates and send one', async () 
     assert.deepEqual(post.body.template.components, [{ type: 'body', parameters: [{ type: 'text', text: 'Ada' }] }]);
 
     const ig = await Conversation.create({ business: b._id, customer: customer._id, channel: 'instagram', mode: 'ai' });
-    const bad = await api(`/conversations/${ig._id}/template`, { method: 'POST', businessId: b._id, body: { name: 'order_ready' } });
+    const bad = await api(`/conversations/${ig._id}/template`, {
+      method: 'POST',
+      businessId: b._id,
+      body: { name: 'order_ready' },
+    });
     assert.equal(bad.status, 400);
   } finally {
     graph.restore();
@@ -354,7 +401,10 @@ test('Money Brief WhatsApp route sends the saved brief with an approved template
     const post = graph.calls.find((c) => c.method === 'POST' && c.path === '/PN-B/messages');
     assert.equal(post.body.to, '2348012345678');
     assert.equal(post.body.template.name, 'my_brief');
-    assert.deepEqual(post.body.template.components[0].parameters.map((p) => p.text), ['Ada Bags', '2026-03-14', 'Good day: ₦10,000']);
+    assert.deepEqual(
+      post.body.template.components[0].parameters.map((p) => p.text),
+      ['Ada Bags', '2026-03-14', 'Good day: ₦10,000']
+    );
 
     await Business.updateOne({ _id: b._id }, { $set: { ownerWhatsApp: '' } });
     const missing = await api(`/briefs/${brief._id}/whatsapp`, { method: 'POST', businessId: b._id });
@@ -375,8 +425,18 @@ test('Birthday campaign route greets matching customers once per year', async ()
     });
     const today = todayPartsInTz(new Date(), 'Africa/Lagos');
     const birthday = `${String(today.month).padStart(2, '0')}-${String(today.day).padStart(2, '0')}`;
-    const customer = await Customer.create({ business: b._id, name: 'Chioma Obi', birthday, identities: { whatsapp: '2348011114444' } });
-    await Customer.create({ business: b._id, name: 'Not Today', birthday: '01-01', identities: { whatsapp: '2348011115555' } });
+    const customer = await Customer.create({
+      business: b._id,
+      name: 'Chioma Obi',
+      birthday,
+      identities: { whatsapp: '2348011114444' },
+    });
+    await Customer.create({
+      business: b._id,
+      name: 'Not Today',
+      birthday: '01-01',
+      identities: { whatsapp: '2348011115555' },
+    });
 
     const first = await api('/campaigns/birthday/run', { method: 'POST', businessId: b._id });
     assert.equal(first.status, 200);
@@ -389,7 +449,10 @@ test('Birthday campaign route greets matching customers once per year', async ()
     assert.match(message.text, /Happy birthday/);
     const post = graph.calls.find((c) => c.method === 'POST' && c.path === '/PN-BD/messages');
     assert.equal(post.body.template.name, 'birthday_greeting');
-    assert.deepEqual(post.body.template.components[0].parameters.map((p) => p.text), ['Chioma']);
+    assert.deepEqual(
+      post.body.template.components[0].parameters.map((p) => p.text),
+      ['Chioma']
+    );
 
     const second = await api('/campaigns/birthday/run', { method: 'POST', businessId: b._id });
     assert.equal(second.status, 200);
@@ -400,11 +463,20 @@ test('Birthday campaign route greets matching customers once per year', async ()
 });
 
 const postMeta = (body) =>
-  fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  fetch(`${base}/webhooks/meta`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
 test('Webhooks are saved before the 200 and marked done once processed', async () => {
   const { WebhookEvent } = await import('../src/models/index.js');
-  const b = await Business.create({ ownerId: 'test_user', name: 'Inbox Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-SAVE' } } });
+  const b = await Business.create({
+    ownerId: 'test_user',
+    name: 'Inbox Shop',
+    agent: { enabled: false },
+    channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-SAVE' } },
+  });
 
   assert.equal((await postMeta(whatsappWebhook('PN-SAVE', 'wamid.save1', 'Saved first'))).status, 200);
   const event = await waitFor(async () => {
@@ -418,7 +490,12 @@ test('Webhooks are saved before the 200 and marked done once processed', async (
 
 test('Webhooks answer 500 (so the platform retries) when they cannot be saved', async () => {
   const { WebhookEvent } = await import('../src/models/index.js');
-  await Business.create({ ownerId: 'test_user', name: 'Down Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-DOWN' } } });
+  await Business.create({
+    ownerId: 'test_user',
+    name: 'Down Shop',
+    agent: { enabled: false },
+    channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-DOWN' } },
+  });
   const original = WebhookEvent.create;
   const quiet = console.error;
   WebhookEvent.create = async () => {
@@ -437,13 +514,25 @@ test('Webhooks answer 500 (so the platform retries) when they cannot be saved', 
 
 test('Webhook retries recover events left pending or stuck by a crash, and give up after 5 attempts', async () => {
   const { WebhookEvent } = await import('../src/models/index.js');
-  const { retryPendingWebhooks, registerWebhookHandler, MAX_WEBHOOK_ATTEMPTS } = await import('../src/services/webhookInbox.js');
+  const { retryPendingWebhooks, registerWebhookHandler, MAX_WEBHOOK_ATTEMPTS } =
+    await import('../src/services/webhookInbox.js');
   const { processTikTokEvent } = await import('../src/routes/webhooks.js');
-  const b = await Business.create({ ownerId: 'test_user', name: 'Recover Shop', agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-REC' } } });
+  const b = await Business.create({
+    ownerId: 'test_user',
+    name: 'Recover Shop',
+    agent: { enabled: false },
+    channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-REC' } },
+  });
 
   // Saved but never processed (crash before processing), and claimed by a server that died mid-way.
   await WebhookEvent.create({ source: 'meta', body: whatsappWebhook('PN-REC', 'wamid.rec1', 'left pending') });
-  await WebhookEvent.create({ source: 'meta', body: whatsappWebhook('PN-REC', 'wamid.rec2', 'stuck'), status: 'processing', attempts: 1, claimedAt: new Date() });
+  await WebhookEvent.create({
+    source: 'meta',
+    body: whatsappWebhook('PN-REC', 'wamid.rec2', 'stuck'),
+    status: 'processing',
+    attempts: 1,
+    claimedAt: new Date(),
+  });
 
   const later = Date.now() + 10 * 60_000; // past both the pending and the stuck thresholds
   assert.deepEqual(await retryPendingWebhooks({ now: later }), { retried: 2, done: 2, failed: 0 });
@@ -461,7 +550,8 @@ test('Webhook retries recover events left pending or stuck by a crash, and give 
   });
   try {
     const bad = await WebhookEvent.create({ source: 'tiktok', body: { event: 'im_receive_msg' } });
-    for (let i = 1; i <= MAX_WEBHOOK_ATTEMPTS + 1; i++) await retryPendingWebhooks({ now: Date.now() + i * 10 * 60_000 });
+    for (let i = 1; i <= MAX_WEBHOOK_ATTEMPTS + 1; i++)
+      await retryPendingWebhooks({ now: Date.now() + i * 10 * 60_000 });
     const failed = await WebhookEvent.findById(bad._id);
     assert.equal(failed.status, 'failed');
     assert.equal(failed.attempts, MAX_WEBHOOK_ATTEMPTS);
@@ -475,9 +565,21 @@ test('Webhook retries recover events left pending or stuck by a crash, and give 
 test('Paystack webhook goes through the saved inbox and marks the order paid', async () => {
   const crypto = await import('node:crypto');
   const { WebhookEvent } = await import('../src/models/index.js');
-  const b = await Business.create({ ownerId: 'test_user', name: 'Pay Shop', agent: { enabled: false }, paystack: { secretKey: 'sk_test_inbox' } });
+  const b = await Business.create({
+    ownerId: 'test_user',
+    name: 'Pay Shop',
+    agent: { enabled: false },
+    paystack: { secretKey: 'sk_test_inbox' },
+  });
   const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011118888' } });
-  await Order.create({ business: b._id, customer: customer._id, items: [{ name: 'Dress', unitPrice: 1000, quantity: 1 }], total: 1000, paymentReference: 'CLS-INBOX-1', status: 'pending_payment' });
+  await Order.create({
+    business: b._id,
+    customer: customer._id,
+    items: [{ name: 'Dress', unitPrice: 1000, quantity: 1 }],
+    total: 1000,
+    paymentReference: 'CLS-INBOX-1',
+    status: 'pending_payment',
+  });
 
   const verifyCalls = [];
   globalThis.fetch = async (url, init) => {
@@ -490,7 +592,11 @@ test('Paystack webhook goes through the saved inbox and marks the order paid', a
   try {
     const raw = JSON.stringify({ event: 'charge.success', data: { reference: 'CLS-INBOX-1' } });
     const signature = crypto.createHmac('sha512', 'sk_test_inbox').update(raw).digest('hex');
-    const res = await fetch(`${base}/webhooks/paystack`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-paystack-signature': signature }, body: raw });
+    const res = await fetch(`${base}/webhooks/paystack`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-paystack-signature': signature },
+      body: raw,
+    });
     assert.equal(res.status, 200);
 
     const order = await waitFor(async () => {
@@ -517,7 +623,13 @@ test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle th
       channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-RACE', accessToken: 'tok' } },
     });
     const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011116666' } });
-    const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', mode: 'ai', lastInboundAt: new Date() });
+    const conversation = await Conversation.create({
+      business: b._id,
+      customer: customer._id,
+      channel: 'whatsapp',
+      mode: 'ai',
+      lastInboundAt: new Date(),
+    });
     const product = await Product.create({ business: b._id, name: 'Ankara Wrap Dress', price: 18500, stock: 10 });
     await Order.create({
       business: b._id,
@@ -530,7 +642,9 @@ test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle th
       status: 'pending_payment',
     });
 
-    const results = await Promise.all(Array.from({ length: 5 }, () => markOrderPaid('CLS-RACE-1', { paidAmountMinor: 3_700_000 })));
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => markOrderPaid('CLS-RACE-1', { paidAmountMinor: 3_700_000 }))
+    );
     assert.ok(results.every((o) => o?.status === 'paid'));
 
     const order = await Order.findOne({ paymentReference: 'CLS-RACE-1' });
@@ -562,7 +676,12 @@ test('Paying for more than is left never makes stock negative, and tells the tea
   const { markOrderPaid } = await import('../src/services/orders.js');
   const b = await Business.create({ ownerId: 'test_user', name: 'Last One Shop', agent: { enabled: false } });
   const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011119999' } });
-  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const conversation = await Conversation.create({
+    business: b._id,
+    customer: customer._id,
+    channel: 'whatsapp',
+    lastInboundAt: new Date(),
+  });
   const product = await Product.create({ business: b._id, name: 'Red Bag', price: 5000, stock: 1 });
   for (const ref of ['CLS-LAST-1', 'CLS-LAST-2']) {
     await Order.create({
@@ -594,16 +713,35 @@ test('Paying for more than is left never makes stock negative, and tells the tea
 
 const statusWebhook = (phoneNumberId, id, status) => ({
   object: 'whatsapp_business_account',
-  entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: phoneNumberId }, statuses: [{ id, status }] } }] }],
+  entry: [
+    {
+      changes: [
+        { field: 'messages', value: { metadata: { phone_number_id: phoneNumberId }, statuses: [{ id, status }] } },
+      ],
+    },
+  ],
 });
 
 test('WhatsApp delivery statuses only touch the owning business and never go backwards', async () => {
   const { WebhookEvent } = await import('../src/models/index.js');
   const outbound = async (phoneNumberId, wa) => {
-    const b = await Business.create({ ownerId: 'test_user', name: `Shop ${phoneNumberId}`, agent: { enabled: false }, channels: { whatsapp: { enabled: true, phoneNumberId } } });
+    const b = await Business.create({
+      ownerId: 'test_user',
+      name: `Shop ${phoneNumberId}`,
+      agent: { enabled: false },
+      channels: { whatsapp: { enabled: true, phoneNumberId } },
+    });
     const customer = await Customer.create({ business: b._id, identities: { whatsapp: wa } });
     const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp' });
-    return Message.create({ business: b._id, conversation: conversation._id, direction: 'outbound', sender: 'agent', text: 'Hi', externalId: 'wamid.shared', status: 'sent' });
+    return Message.create({
+      business: b._id,
+      conversation: conversation._id,
+      direction: 'outbound',
+      sender: 'agent',
+      text: 'Hi',
+      externalId: 'wamid.shared',
+      status: 'sent',
+    });
   };
   const mine = await outbound('PN-MINE', '2348011110001');
   const theirs = await outbound('PN-THEIRS', '2348011110002');
@@ -623,7 +761,12 @@ test('WhatsApp delivery statuses only touch the owning business and never go bac
 test('Bad input gets a clear 400 instead of a crash or bad data', async () => {
   const b = await Business.create({ ownerId: 'test_user', name: 'Strict Shop', agent: { enabled: false } });
   const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011110003' } });
-  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const conversation = await Conversation.create({
+    business: b._id,
+    customer: customer._id,
+    channel: 'whatsapp',
+    lastInboundAt: new Date(),
+  });
   const call = (path, method, body) => api(path, { method, body, businessId: b._id });
   const expect400 = async (path, method, body, pattern) => {
     const r = await call(path, method, body);
@@ -636,7 +779,13 @@ test('Bad input gets a clear 400 instead of a crash or bad data', async () => {
   await expect400('/products', 'POST', { name: 'Bag', price: 'abc' }, /price must be a number/);
   await expect400('/products', 'POST', { name: 'Bag', price: 100, stock: 2.5 }, /whole number/);
   await expect400('/products', 'POST', { name: 'Bag', price: 100, imageUrl: 'javascript:alert(1)' }, /imageUrl/);
-  const made = await call('/products', 'POST', { name: 'Bag', price: 100, stock: null, imageUrl: 'https://cdn.example/bag.jpg', active: true });
+  const made = await call('/products', 'POST', {
+    name: 'Bag',
+    price: 100,
+    stock: null,
+    imageUrl: 'https://cdn.example/bag.jpg',
+    active: true,
+  });
   assert.equal(made.status, 201);
   await expect400(`/products/${made.data._id}`, 'PATCH', { stock: -1 }, /stock/);
 
@@ -651,10 +800,18 @@ test('Bad input gets a clear 400 instead of a crash or bad data', async () => {
   await expect400('/business', 'PATCH', { paystack: { callbackUrl: 'javascript:alert(1)' } }, /Paystack callback URL/);
   await expect400('/business', 'PATCH', { memberIds: [123] }, /memberIds/);
   await expect400('/business', 'PATCH', { agent: { instructions: 'x'.repeat(8001) } }, /instructions is too long/);
-  assert.equal((await call('/business', 'PATCH', { paystack: { callbackUrl: 'https://shop.example/thanks' } })).status, 200);
+  assert.equal(
+    (await call('/business', 'PATCH', { paystack: { callbackUrl: 'https://shop.example/thanks' } })).status,
+    200
+  );
 
   // Messages
-  await expect400(`/conversations/${conversation._id}/messages`, 'POST', { text: 'x'.repeat(4097) }, /text is too long/);
+  await expect400(
+    `/conversations/${conversation._id}/messages`,
+    'POST',
+    { text: 'x'.repeat(4097) },
+    /text is too long/
+  );
 });
 
 test('Unsigned webhooks are refused outside DEV_MODE, and an unset verify token never matches', async () => {
@@ -667,7 +824,11 @@ test('Unsigned webhooks are refused outside DEV_MODE, and an unset verify token 
   console.error = () => {};
   try {
     assert.equal((await postMeta(whatsappWebhook('PN-NOPE', 'wamid.nope', 'unsigned'))).status, 500);
-    const tiktok = await fetch(`${base}/webhooks/tiktok`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const tiktok = await fetch(`${base}/webhooks/tiktok`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
     assert.notEqual(tiktok.status, 200);
     assert.equal(await WebhookEvent.countDocuments(), 0, 'nothing unsigned was stored');
 

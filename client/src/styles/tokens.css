@@ -132,11 +132,16 @@
 
   /* Avatar tints — five soft pastels, picked per person so each customer keeps one colour.
      Text on each is a deep shade of the same hue (all ≥ 7:1). */
-  --avatar-1-bg: #f9d9c8; --avatar-1-fg: #7a3417; /* peach */
-  --avatar-2-bg: #d9e6d3; --avatar-2-fg: #2f4a26; /* sage */
-  --avatar-3-bg: #f6e6b4; --avatar-3-fg: #5c4508; /* butter */
-  --avatar-4-bg: #e2dcf0; --avatar-4-fg: #43356b; /* lilac */
-  --avatar-5-bg: #d4e5ea; --avatar-5-fg: #23495a; /* mist blue */
+  --avatar-1-bg: #f9d9c8;
+  --avatar-1-fg: #7a3417; /* peach */
+  --avatar-2-bg: #d9e6d3;
+  --avatar-2-fg: #2f4a26; /* sage */
+  --avatar-3-bg: #f6e6b4;
+  --avatar-3-fg: #5c4508; /* butter */
+  --avatar-4-bg: #e2dcf0;
+  --avatar-4-fg: #43356b; /* lilac */
+  --avatar-5-bg: #d4e5ea;
+  --avatar-5-fg: #23495a; /* mist blue */
 
   /* Inverse surfaces (toasts, tooltips). */
   --inverse: var(--n-900);
@@ -158,7 +163,7 @@
    it before first paint from the saved choice ('closer.theme': light | dark |
    system, default system) and follows the OS setting live.
    Raised surfaces get lighter, borders softer, the accent slightly desaturated. */
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
 
   --bg: var(--n-950);
@@ -215,11 +220,16 @@
   --sidebar-active: #1d2c3f;
   --sidebar-track: #2a3b50;
 
-  --avatar-1-bg: #3a2519; --avatar-1-fg: #f3c3a8;
-  --avatar-2-bg: #23301f; --avatar-2-fg: #c3d9b8;
-  --avatar-3-bg: #352c12; --avatar-3-fg: #ecd58f;
-  --avatar-4-bg: #2a2538; --avatar-4-fg: #cfc5ea;
-  --avatar-5-bg: #1c2d33; --avatar-5-fg: #b5d3dc;
+  --avatar-1-bg: #3a2519;
+  --avatar-1-fg: #f3c3a8;
+  --avatar-2-bg: #23301f;
+  --avatar-2-fg: #c3d9b8;
+  --avatar-3-bg: #352c12;
+  --avatar-3-fg: #ecd58f;
+  --avatar-4-bg: #2a2538;
+  --avatar-4-fg: #cfc5ea;
+  --avatar-5-bg: #1c2d33;
+  --avatar-5-fg: #b5d3dc;
 
   --inverse: #e8eef5;
   --inverse-text: var(--n-900);
@@ -248,7 +258,7 @@
 @theme inline {
   /* Typeface */
   /* One typeface everywhere, the logo tile included. */
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Colours */
   --color-bg: var(--bg);

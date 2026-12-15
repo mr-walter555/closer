@@ -53,7 +53,11 @@ async function recordFollowUp(order, conversation, message) {
   order.lastFollowUpAt = new Date();
   await order.save();
   await addSystemNote(conversation, `Follow-up sent for unpaid order ${order.paymentReference || order._id}`);
-  publishEvent(order.business, { type: 'order', id: String(order._id), conversationId: conversation?._id ? String(conversation._id) : undefined });
+  publishEvent(order.business, {
+    type: 'order',
+    id: String(order._id),
+    conversationId: conversation?._id ? String(conversation._id) : undefined,
+  });
   return message;
 }
 
@@ -87,7 +91,9 @@ export async function runFollowUps({ now = new Date() } = {}) {
     .limit(500);
 
   const businessIds = [...new Set(candidates.map((o) => String(o.business)))];
-  const conversations = await Conversation.find({ _id: { $in: candidates.map((o) => o.conversation).filter(Boolean) } });
+  const conversations = await Conversation.find({
+    _id: { $in: candidates.map((o) => o.conversation).filter(Boolean) },
+  });
   const conversationById = new Map(conversations.map((c) => [String(c._id), c]));
 
   const summary = { checked: candidates.length, sent: 0, skipped: 0, failed: 0 };

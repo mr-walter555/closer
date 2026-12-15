@@ -22,7 +22,12 @@ const STATUS_STYLE = {
   closed: ['border-border bg-surface text-tertiary', 'bg-icon-muted'],
 };
 const statusLabel = (key, agentName) =>
-  ({ replying: `${agentName} is replying`, ai: `${agentName} is handling this`, human: 'You are handling this', closed: 'Closed' })[key];
+  ({
+    replying: `${agentName} is replying`,
+    ai: `${agentName} is handling this`,
+    human: 'You are handling this',
+    closed: 'Closed',
+  })[key];
 
 /** City from the customer's saved facts, e.g. "Lekki, Lagos". */
 const cityOf = (customer) => customer?.facts?.find((f) => /city|location|area/i.test(f.key))?.value;
@@ -44,7 +49,9 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
   const keys = useRef({}); // latest shortcut handlers, filled in below once data has loaded
 
   useEffect(() => {
-    api(`/conversations/${id}/read`, { method: 'POST' }).then(onChange).catch(() => {});
+    api(`/conversations/${id}/read`, { method: 'POST' })
+      .then(onChange)
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -101,11 +108,19 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
       setBusy(false);
     }
   };
-  const setMode = (mode, extra, failMsg) => act(() => api(`/conversations/${id}/mode`, { method: 'POST', body: { mode, ...extra } }), failMsg);
+  const setMode = (mode, extra, failMsg) =>
+    act(() => api(`/conversations/${id}/mode`, { method: 'POST', body: { mode, ...extra } }), failMsg);
 
   // Optimistic send: show the bubble right away, confirm (or mark failed) when the server answers.
   const send = async (text) => {
-    const tmp = { _id: `tmp-${Date.now()}`, direction: 'outbound', sender: 'human', text, createdAt: new Date().toISOString(), status: 'sending' };
+    const tmp = {
+      _id: `tmp-${Date.now()}`,
+      direction: 'outbound',
+      sender: 'human',
+      text,
+      createdAt: new Date().toISOString(),
+      status: 'sending',
+    };
     setPending((p) => [...p, tmp]);
     try {
       await api(`/conversations/${id}/messages`, { method: 'POST', body: { text } });
@@ -156,14 +171,22 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
       setBusy(false);
     }
   };
-  keys.current = { ready: true, paused: shortcutsPaused || showPay || busy, mode: c.mode, toggle: c.mode === 'ai' ? takeOver : handBack, close };
+  keys.current = {
+    ready: true,
+    paused: shortcutsPaused || showPay || busy,
+    mode: c.mode,
+    toggle: c.mode === 'ai' ? takeOver : handBack,
+    close,
+  };
 
   const all = [...messages, ...pending];
   const typing = aiTypingFromThread(c.mode, all, agentOn);
   const statusKey = typing ? 'replying' : STATUS_STYLE[c.mode] ? c.mode : 'closed';
   const [statusPill, statusDot] = STATUS_STYLE[statusKey];
 
-  const subline = [CHANNEL_NAMES[c.channel] || c.channel, formatPhone(c.customer?.phone), cityOf(c.customer)].filter(Boolean).join(' · ');
+  const subline = [CHANNEL_NAMES[c.channel] || c.channel, formatPhone(c.customer?.phone), cityOf(c.customer)]
+    .filter(Boolean)
+    .join(' · ');
   const order = currentOrder(orders);
   const product = currentProduct(products, order, messages);
 
@@ -183,11 +206,23 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
             {subline && <p className="truncate text-caption text-tertiary">{subline}</p>}
           </div>
           {/* Live status. Keyed so a change re-mounts it and cross-fades. */}
-          <span key={statusKey} role="status" className={cn('hidden h-7 shrink-0 animate-fade-in items-center gap-1.5 rounded-full border px-3 text-caption font-medium sm:inline-flex', statusPill)}>
+          <span
+            key={statusKey}
+            role="status"
+            className={cn(
+              'hidden h-7 shrink-0 animate-fade-in items-center gap-1.5 rounded-full border px-3 text-caption font-medium sm:inline-flex',
+              statusPill
+            )}
+          >
             <span className={cn('size-2 rounded-full', statusDot)} aria-hidden="true" />
             {statusLabel(statusKey, agentName)}
           </span>
-          <button type="button" onClick={() => setShowCustomer(true)} className="icon-btn lg:hidden" aria-label="Product, order and customer">
+          <button
+            type="button"
+            onClick={() => setShowCustomer(true)}
+            className="icon-btn lg:hidden"
+            aria-label="Product, order and customer"
+          >
             <CircleUser size={18} />
           </button>
           {c.mode !== 'closed' && (
@@ -199,7 +234,13 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
               title={c.mode === 'ai' ? 'Take over (T)' : `Hand back to ${agentName} (T)`}
               className="shrink-0 rounded-full px-4"
             >
-              {c.mode === 'ai' ? 'Take over' : <><Sparkles size={14} aria-hidden="true" /> Let {agentName} reply</>}
+              {c.mode === 'ai' ? (
+                'Take over'
+              ) : (
+                <>
+                  <Sparkles size={14} aria-hidden="true" /> Let {agentName} reply
+                </>
+              )}
             </Button>
           )}
         </header>
@@ -214,7 +255,9 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
           typing={typing}
           unreadAtOpen={unreadAtOpen}
           onOpenOrder={(o) => setOpenOrderId(o._id)}
-          onMarkPaid={(o) => act(() => api(`/orders/${o._id}/mark-paid`, { method: 'POST' }), "Couldn't confirm payment")}
+          onMarkPaid={(o) =>
+            act(() => api(`/orders/${o._id}/mark-paid`, { method: 'POST' }), "Couldn't confirm payment")
+          }
           onApproveDraft={approveDraft}
           onDiscardDraft={discardDraft}
         />
@@ -225,7 +268,13 @@ export default function Thread({ id, initialUnread = 0, onChange, backTo, agentN
           channel={c.channel}
           lastInboundAt={c.lastInboundAt}
           agentName={agentName}
-          paymentLabel={business?.bankTransfer?.bankName && business?.bankTransfer?.accountName && business?.bankTransfer?.accountNumber ? 'Send bank details' : 'Request payment'}
+          paymentLabel={
+            business?.bankTransfer?.bankName &&
+            business?.bankTransfer?.accountName &&
+            business?.bankTransfer?.accountNumber
+              ? 'Send bank details'
+              : 'Request payment'
+          }
           onSend={send}
           onPaymentLink={() => setShowPay(true)}
           onReload={() => {

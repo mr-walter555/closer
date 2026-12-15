@@ -2,7 +2,14 @@ import { useId, useRef, useState } from 'react';
 import { Check, ChevronsUpDown, Copy, Monitor, Moon, Sun } from '@/lib/icons';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/shadcn/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/shadcn/command';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/shadcn/command';
 import { Input } from '@/components/shadcn/input';
 import { Label } from '@/components/shadcn/label';
 import { Button } from '@/components/shadcn/button';
@@ -29,7 +36,9 @@ export function SettingsCard({ title, aside, className, wide = false, children }
         {aside && <CardAction>{aside}</CardAction>}
       </CardHeader>
       {/* Tighter label → field gap in settings only (Field's shared default is 8px). Switch labels have no mb-2, so they're untouched. */}
-      <CardContent className={cn('mt-3 space-y-4 [&_[data-slot=label].mb-2]:mb-1.5', !wide && 'max-w-md')}>{children}</CardContent>
+      <CardContent className={cn('mt-3 space-y-4 [&_[data-slot=label].mb-2]:mb-1.5', !wide && 'max-w-md')}>
+        {children}
+      </CardContent>
     </Card>
   );
 }
@@ -40,20 +49,30 @@ export function SettingsCard({ title, aside, className, wide = false, children }
  */
 export function SettingsRow({ title, description, children, className, wide = false }) {
   return (
-    <section className={cn('grid gap-x-10 gap-y-4 border-b border-border py-8 first:pt-0 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]', className)}>
+    <section
+      className={cn(
+        'grid gap-x-10 gap-y-4 border-b border-border py-8 first:pt-0 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+        className
+      )}
+    >
       <div className="min-w-0">
         <h2 className="text-body-lg font-semibold text-primary">{title}</h2>
         {description && <p className="mt-1.5 text-body text-secondary">{description}</p>}
       </div>
       {/* Fields column stops at ~40rem so labels and fields stay close; `wide` rows go further. */}
-      <div className={cn('min-w-0 space-y-4 [&_[data-slot=label].mb-2]:mb-1.5', !wide && 'max-w-[40rem]')}>{children}</div>
+      <div className={cn('min-w-0 space-y-4 [&_[data-slot=label].mb-2]:mb-1.5', !wide && 'max-w-[40rem]')}>
+        {children}
+      </div>
     </section>
   );
 }
 
 export function ConnectionBadge({ on }) {
   return (
-    <Badge variant="outline" className={cn('gap-1.5', on ? 'border-success-border bg-success-subtle text-success-text' : 'text-tertiary')}>
+    <Badge
+      variant="outline"
+      className={cn('gap-1.5', on ? 'border-success-border bg-success-subtle text-success-text' : 'text-tertiary')}
+    >
       <span className={cn('size-1.5 rounded-full', on ? 'bg-success' : 'bg-icon-muted')} aria-hidden="true" />
       {on ? 'Connected' : 'Not connected'}
     </Badge>
@@ -64,7 +83,14 @@ export function ConnectionBadge({ on }) {
 export function SecretField({ label, saved, value, onChange, placeholder = 'Paste it here', className }) {
   return (
     <Field label={label} hint={saved ? 'Saved. Leave blank to keep it.' : undefined} className={className}>
-      <Input type="password" autoComplete="off" spellCheck={false} placeholder={saved ? '••••••••••••' : placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={saved ? '••••••••••••' : placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </Field>
   );
 }
@@ -82,7 +108,14 @@ export function CopyField({ label, value, hint }) {
         {label}
       </Label>
       <div className="flex gap-2">
-        <Input id={id} readOnly value={value} aria-describedby={hint ? `${id}-hint` : undefined} className="text-meta" onFocus={(e) => e.target.select()} />
+        <Input
+          id={id}
+          readOnly
+          value={value}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className="text-meta"
+          onFocus={(e) => e.target.select()}
+        />
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -122,7 +155,17 @@ function shrinkLogo(file) {
       canvas.width = canvas.height = LOGO_SIZE;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, LOGO_SIZE, LOGO_SIZE);
+      ctx.drawImage(
+        img,
+        (img.naturalWidth - side) / 2,
+        (img.naturalHeight - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        LOGO_SIZE,
+        LOGO_SIZE
+      );
       let out = canvas.toDataURL('image/webp', 0.9); // browsers without WebP encoding return a PNG instead
       if (out.length > LOGO_MAX_CHARS) out = canvas.toDataURL('image/jpeg', 0.85);
       resolve(out);
@@ -174,14 +217,36 @@ export function LogoField({ name, logo, onChange }) {
         </AvatarFallback>
       </Avatar>
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => inputRef.current?.click()} disabled={busy}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-full"
+          onClick={() => inputRef.current?.click()}
+          disabled={busy}
+        >
           {busy ? 'Preparing…' : 'Edit logo'}
         </Button>
-        <Button type="button" variant="outline" size="icon-sm" className="rounded-full" onClick={() => onChange(null)} disabled={!logo} aria-label="Remove logo">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          className="rounded-full"
+          onClick={() => onChange(null)}
+          disabled={!logo}
+          aria-label="Remove logo"
+        >
           <Trash2 size={16} aria-hidden="true" />
         </Button>
       </div>
-      <input ref={inputRef} type="file" accept={LOGO_TYPES.join(',')} onChange={pick} className="hidden" aria-label="Upload logo" />
+      <input
+        ref={inputRef}
+        type="file"
+        accept={LOGO_TYPES.join(',')}
+        onChange={pick}
+        className="hidden"
+        aria-label="Upload logo"
+      />
     </div>
   );
 }
@@ -212,7 +277,10 @@ export function timeZones() {
   zoneOptions = ids.map((id) => {
     let offset = '';
     try {
-      offset = new Intl.DateTimeFormat('en-GB', { timeZone: id, timeZoneName: 'shortOffset' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value || '';
+      offset =
+        new Intl.DateTimeFormat('en-GB', { timeZone: id, timeZoneName: 'shortOffset' })
+          .formatToParts(now)
+          .find((p) => p.type === 'timeZoneName')?.value || '';
     } catch {
       /* unknown to this browser: no offset */
     }
@@ -248,7 +316,15 @@ export function TimeZonePicker({ id, value, zones, onChange, ...aria }) {
     // modal: lets the list scroll while the Settings dialog has locked page scrolling.
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" id={id} role="combobox" aria-expanded={open} className="w-full justify-between px-3 font-normal has-[>svg]:px-3" {...aria}>
+        <Button
+          type="button"
+          variant="outline"
+          id={id}
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between px-3 font-normal has-[>svg]:px-3"
+          {...aria}
+        >
           <span className="truncate">{current?.label || value}</span>
           <ChevronsUpDown className="text-icon" aria-hidden="true" />
         </Button>
@@ -286,7 +362,6 @@ export function TimeZonePicker({ id, value, zones, onChange, ...aria }) {
   );
 }
 
-
 export const TONES = [
   { value: 'formal', label: 'Formal' },
   { value: 'warm', label: 'Warm' },
@@ -321,9 +396,17 @@ export function KeywordChips({ words, onChange }) {
   return (
     <ul className="flex flex-wrap items-center gap-2" aria-label="Hand-over words">
       {words.map((w) => (
-        <li key={w} className="inline-flex h-7 items-center gap-1 rounded-full border border-warning-border bg-warning-subtle pr-1 pl-3 text-meta font-medium text-warning-text">
+        <li
+          key={w}
+          className="inline-flex h-7 items-center gap-1 rounded-full border border-warning-border bg-warning-subtle pr-1 pl-3 text-meta font-medium text-warning-text"
+        >
           {w}
-          <button type="button" onClick={() => onChange(words.filter((x) => x !== w))} aria-label={`Remove ${w}`} className="focus-ring tap grid size-5 place-items-center rounded-full hover:bg-warning-border/50">
+          <button
+            type="button"
+            onClick={() => onChange(words.filter((x) => x !== w))}
+            aria-label={`Remove ${w}`}
+            className="focus-ring tap grid size-5 place-items-center rounded-full hover:bg-warning-border/50"
+          >
             <X size={12} aria-hidden="true" />
           </button>
         </li>
@@ -350,7 +433,11 @@ export function KeywordChips({ words, onChange }) {
             className="h-7 w-32 rounded-full border border-accent bg-surface px-3 text-meta text-primary outline-none"
           />
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="focus-ring inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface px-3 text-meta font-medium text-primary hover:bg-surface-hover">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="focus-ring inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface px-3 text-meta font-medium text-primary hover:bg-surface-hover"
+          >
             <Plus size={12} aria-hidden="true" /> Add word
           </button>
         )}
@@ -358,4 +445,3 @@ export function KeywordChips({ words, onChange }) {
     </ul>
   );
 }
-

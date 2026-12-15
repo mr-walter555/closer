@@ -55,7 +55,7 @@ customerSchema.index(
 
 customerSchema.index({ business: 1, lastSeenAt: -1 }); // the customer list
 
-customerSchema.methods.setFact =function setFact(key, value, source = 'ai') {
+customerSchema.methods.setFact = function setFact(key, value, source = 'ai') {
   const k = key.trim().toLowerCase().replace(/\s+/g, '_');
   if (k === 'birthday') this.birthday = value;
   if (k === 'name' && !this.name) this.name = value;

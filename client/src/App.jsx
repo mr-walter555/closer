@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { SignedIn, SignedOut, SignIn, useClerk, useUser } from '@clerk/clerk-react';
-import { ChartColumn, ChevronDown, FlaskConical, Keyboard, LogOut, Package, RotateCw, Users, WifiOff } from '@/lib/icons';
+import { SignedIn, SignedOut, SignIn } from '@clerk/clerk-react';
+import { ChartColumn, ChevronDown, Package, RotateCw, Users, WifiOff } from '@/lib/icons';
 // The side nav uses Lucide (matching the Maritime design); the rest of the app uses Hugeicons
 // from '@/lib/icons'. The "Lu" prefix keeps the two sets apart in this file.
 import {
@@ -10,47 +10,17 @@ import {
   Inbox as LuInbox,
   Layers as LuLayers,
   LayoutDashboard as LuDashboard,
-  Package as LuPackage,
-  PanelLeft as LuPanelLeft,
   Settings as LuSettings,
   ShoppingBag as LuShoppingBag,
   Truck as LuTruck,
-  Users as LuUsers,
 } from 'lucide-react';
-import { ChannelLogo } from './components/ChannelBadge';
-import { Button, Menu, Skeleton, initials } from './components/ui';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/shadcn/dropdown-menu';
-import { Badge } from '@/components/shadcn/badge';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  useSidebar,
-} from '@/components/shadcn/sidebar';
+import { Button, Menu, Skeleton } from './components/ui';
+import { SidebarProvider } from '@/components/shadcn/sidebar';
 import { cn } from '@/lib/utils';
 import PagePlaceholder from './components/PagePlaceholder';
 import ShortcutsModal from './pages/inbox/ShortcutsModal';
-import { planById, planLabel } from './lib/plans';
-import { API_URL, CLERK_ENABLED, DEMO, businessStore, useApi, useLiveStream } from './lib/api';
+import { API_URL, CLERK_ENABLED, businessStore, useApi, useLiveStream } from './lib/api';
 import { useFetch } from './lib/hooks';
-import { isLowStock } from './lib/stock';
 import Onboarding from './pages/Onboarding';
 import Logo from './components/Logo';
 import { AppSidebar, URGENT_PILL, useSearchShortcut } from './components/AppSidebar';
@@ -72,10 +42,14 @@ function PageFallback() {
 
 // Pages still being redesigned show a calm placeholder instead of a blank screen.
 const PLACEHOLDERS = [
-  { path: '/stock', title: 'Stock', icon: LuLayers, hint: 'Track what’s running low across your products. Coming soon.' },
+  {
+    path: '/stock',
+    title: 'Stock',
+    icon: LuLayers,
+    hint: 'Track what’s running low across your products. Coming soon.',
+  },
   { path: '/help', title: 'Help', icon: LuHelp, hint: 'Guides and support are coming soon.' },
 ];
-
 
 // Phone bottom tab bar: three primary destinations plus "More".
 const TABS = [
@@ -119,10 +93,20 @@ function AppSkeleton() {
   const collapsed = sidebarCollapsed();
   return (
     <div className="flex h-full bg-bg" role="status" aria-label="Loading Closer">
-      <aside className={cn('hidden shrink-0 border-r border-sidebar-border bg-sidebar md:flex md:flex-col', collapsed ? 'w-14' : 'w-64')}>
+      <aside
+        className={cn(
+          'hidden shrink-0 border-r border-sidebar-border bg-sidebar md:flex md:flex-col',
+          collapsed ? 'w-14' : 'w-64'
+        )}
+      >
         <div className={cn('flex items-center gap-2 px-3 pt-4 pb-5', collapsed && 'flex-col px-2')}>
           <Skeleton className="size-8 shrink-0 rounded-control" />
-          {!collapsed && <div className="min-w-0 flex-1 space-y-1"><Skeleton className="h-4 w-16" /><Skeleton className="h-3 w-28" /></div>}
+          {!collapsed && (
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          )}
           <Skeleton className="size-8 shrink-0 rounded-md" />
         </div>
         <nav className={cn('min-h-0 flex-1 space-y-4 overflow-hidden px-3', collapsed && 'px-2')}>
@@ -130,7 +114,10 @@ function AppSkeleton() {
             {!collapsed && <Skeleton className="mb-2 h-3 w-12" />}
             <div className={cn('space-y-1', collapsed && 'space-y-2')}>
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className={cn('flex h-9 items-center gap-3 rounded-md px-2', collapsed && 'justify-center px-0')}>
+                <div
+                  key={i}
+                  className={cn('flex h-9 items-center gap-3 rounded-md px-2', collapsed && 'justify-center px-0')}
+                >
                   <Skeleton className="size-[18px] shrink-0 rounded-sm" />
                   {!collapsed && <Skeleton className={cn('h-3.5', i === 1 ? 'w-20' : i === 5 ? 'w-28' : 'w-16')} />}
                   {!collapsed && (i === 1 || i === 2) && <Skeleton className="ml-auto h-5 w-7 rounded-full" />}
@@ -153,7 +140,12 @@ function AppSkeleton() {
         </nav>
         <div className={cn('flex items-center gap-2 border-t border-sidebar-border p-3', collapsed && 'flex-col p-2')}>
           <Skeleton className="size-8 shrink-0 rounded-full" />
-          {!collapsed && <div className="min-w-0 flex-1 space-y-1"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3 w-24" /></div>}
+          {!collapsed && (
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+          )}
           <Skeleton className="size-8 shrink-0 rounded-md" />
         </div>
       </aside>
@@ -161,7 +153,10 @@ function AppSkeleton() {
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="page-wrap px-4 pt-6 pb-16 sm:px-6 lg:px-8">
           <header className="flex flex-wrap items-center justify-between gap-4 pb-6">
-            <div className="space-y-2"><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-72 max-w-full" /></div>
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-52" />
+              <Skeleton className="h-4 w-72 max-w-full" />
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Skeleton className="h-10 w-64 max-w-full rounded-xs" />
               <Skeleton className="h-10 w-32 rounded-xs" />
@@ -175,56 +170,116 @@ function AppSkeleton() {
                 <Skeleton className="absolute top-5 right-5 size-[18px] rounded-sm" />
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="mt-3 h-8 w-32" />
-                <div className="mt-3 flex items-center gap-2"><Skeleton className="h-5 w-12 rounded-full" /><Skeleton className="h-3.5 w-28" /></div>
+                <div className="mt-3 flex items-center gap-2">
+                  <Skeleton className="h-5 w-12 rounded-full" />
+                  <Skeleton className="h-3.5 w-28" />
+                </div>
               </div>
             ))}
           </section>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
-            <section aria-label="Loading revenue chart" className="rounded-card border border-border bg-surface p-5 shadow-xs lg:col-span-2">
+            <section
+              aria-label="Loading revenue chart"
+              className="rounded-card border border-border bg-surface p-5 shadow-xs lg:col-span-2"
+            >
               <div className="mb-4 flex items-center justify-between gap-4">
                 <Skeleton className="h-5 w-32" />
-                <div className="flex gap-4"><Skeleton className="h-4 w-12" /><Skeleton className="h-4 w-32" /></div>
+                <div className="flex gap-4">
+                  <Skeleton className="h-4 w-12" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
               </div>
               <div className="relative h-64 pl-12 pb-7 pt-2">
-                {[0, 1, 2, 3].map((i) => <div key={i} className="absolute inset-x-12 border-t border-border-subtle" style={{ top: `${12 + i * 22}%` }} />)}
-                <div className="absolute inset-y-2 left-0 flex flex-col justify-between pb-7"><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /></div>
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="absolute inset-x-12 border-t border-border-subtle"
+                    style={{ top: `${12 + i * 22}%` }}
+                  />
+                ))}
+                <div className="absolute inset-y-2 left-0 flex flex-col justify-between pb-7">
+                  <Skeleton className="h-3 w-8" />
+                  <Skeleton className="h-3 w-8" />
+                  <Skeleton className="h-3 w-8" />
+                  <Skeleton className="h-3 w-8" />
+                </div>
                 <div className="relative flex h-full items-end justify-around gap-2 px-2 pb-1">
                   {[48, 66, 38, 79, 54, 88, 62].map((height, i) => (
                     <div key={i} className="flex h-full w-full max-w-12 items-end justify-center">
-                      <div className="flex w-6 flex-col justify-end overflow-hidden rounded-t-sm" style={{ height: `${height}%` }}>
+                      <div
+                        className="flex w-6 flex-col justify-end overflow-hidden rounded-t-sm"
+                        style={{ height: `${height}%` }}
+                      >
                         <Skeleton className="h-1/3 w-full rounded-none" />
                         <Skeleton className="h-2/3 w-full rounded-none bg-surface-active" />
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="absolute inset-x-12 bottom-0 flex justify-between"><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /><Skeleton className="h-3 w-7" /></div>
+                <div className="absolute inset-x-12 bottom-0 flex justify-between">
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                  <Skeleton className="h-3 w-7" />
+                </div>
               </div>
             </section>
-            <section aria-label="Loading items needing attention" className="rounded-card border border-border bg-surface p-5 shadow-xs">
-              <div className="mb-4 flex items-center justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-4 w-20" /></div>
+            <section
+              aria-label="Loading items needing attention"
+              className="rounded-card border border-border bg-surface p-5 shadow-xs"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-4 w-20" />
+              </div>
               <div className="space-y-1">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="flex gap-3 rounded-control p-3">
                     <Skeleton className="size-8 shrink-0 rounded-full" />
-                    <div className="min-w-0 flex-1 space-y-2 pt-0.5"><div className="flex justify-between gap-3"><Skeleton className="h-3.5 w-24" /><Skeleton className="h-3 w-12" /></div><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-3/4" /></div>
+                    <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+                      <div className="flex justify-between gap-3">
+                        <Skeleton className="h-3.5 w-24" />
+                        <Skeleton className="h-3 w-12" />
+                      </div>
+                      <Skeleton className="h-3.5 w-full" />
+                      <Skeleton className="h-3.5 w-3/4" />
+                    </div>
                   </div>
                 ))}
               </div>
             </section>
           </div>
 
-          <section aria-label="Loading recent orders" className="mt-4 rounded-card border border-border bg-surface p-5 shadow-xs">
-            <div className="mb-4 flex items-center justify-between"><Skeleton className="h-5 w-28" /><Skeleton className="h-4 w-16" /></div>
+          <section
+            aria-label="Loading recent orders"
+            className="mt-4 rounded-card border border-border bg-surface p-5 shadow-xs"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-4 w-16" />
+            </div>
             <div className="-mx-5 overflow-hidden">
               <div className="grid grid-cols-[1.1fr_1fr_1.6fr_1fr_1fr_.8fr] gap-3 border-y border-border bg-surface-sunken px-5 py-3">
-                {[20, 22, 18, 24, 16, 14].map((width, i) => <Skeleton key={i} className="h-3.5" style={{ width: `${width * 4}px` }} />)}
+                {[20, 22, 18, 24, 16, 14].map((width, i) => (
+                  <Skeleton key={i} className="h-3.5" style={{ width: `${width * 4}px` }} />
+                ))}
               </div>
               <div className="divide-y divide-border-subtle">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="grid grid-cols-[1.1fr_1fr_1.6fr_1fr_1fr_.8fr] items-center gap-3 px-5 py-3.5">
-                    <Skeleton className="h-3.5 w-24" /><div className="flex items-center gap-2"><Skeleton className="size-7 rounded-full" /><Skeleton className="h-3.5 w-20" /></div><Skeleton className="h-3.5 w-32 max-w-full" /><Skeleton className="h-3.5 w-16" /><Skeleton className="h-6 w-24 rounded-full" /><Skeleton className="ml-auto h-3.5 w-16" />
+                    <Skeleton className="h-3.5 w-24" />
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="size-7 rounded-full" />
+                      <Skeleton className="h-3.5 w-20" />
+                    </div>
+                    <Skeleton className="h-3.5 w-32 max-w-full" />
+                    <Skeleton className="h-3.5 w-16" />
+                    <Skeleton className="h-6 w-24 rounded-full" />
+                    <Skeleton className="ml-auto h-3.5 w-16" />
                   </div>
                 ))}
               </div>
@@ -285,8 +340,10 @@ function ServerError({ error, unreachable, onRetry }) {
           <div className="mt-5 rounded-control border border-border bg-surface-sunken p-4 text-meta text-secondary">
             <p className="font-medium text-primary">Running Closer locally?</p>
             <p className="mt-1">
-              Start the backend from the <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">server</code> folder with{' '}
-              <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">npm run dev</code>. The app is trying{' '}
+              Start the backend from the{' '}
+              <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">server</code> folder with{' '}
+              <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption">npm run dev</code>. The app is
+              trying{' '}
               <code className="rounded-xs bg-surface px-1 py-0.5 font-mono text-caption break-all">{API_URL}</code>.
             </p>
           </div>
@@ -326,14 +383,17 @@ function Shell() {
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, businesses: [] });
   // ?onboarding shows the setup flow even when a business exists (e.g. to preview it in demo mode).
-  const [forceOnboarding, setForceOnboarding] = useState(() => new URLSearchParams(window.location.search).has('onboarding'));
+  const [forceOnboarding, setForceOnboarding] = useState(() =>
+    new URLSearchParams(window.location.search).has('onboarding')
+  );
 
   // quiet: retry from the error card without swapping the screen to the loading skeleton.
   const load = async ({ quiet = false } = {}) => {
     if (!quiet) setState((s) => ({ ...s, loading: true, error: undefined }));
     try {
       const me = await api('/me');
-      if (me.businesses.length && !me.businesses.some((b) => b._id === businessStore.get())) businessStore.set(me.businesses[0]._id);
+      if (me.businesses.length && !me.businesses.some((b) => b._id === businessStore.get()))
+        businessStore.set(me.businesses[0]._id);
       setState({ loading: false, businesses: me.businesses, me });
     } catch (e) {
       // No HTTP status = the request never got an answer (server down, wrong address, offline).
@@ -346,7 +406,8 @@ function Shell() {
   }, []);
 
   if (state.loading) return <AppSkeleton />;
-  if (state.error) return <ServerError error={state.error} unreachable={state.unreachable} onRetry={() => load({ quiet: true })} />;
+  if (state.error)
+    return <ServerError error={state.error} unreachable={state.unreachable} onRetry={() => load({ quiet: true })} />;
   if (!state.businesses.length || forceOnboarding) {
     const done = () => {
       setForceOnboarding(false);
@@ -378,8 +439,16 @@ function Layout({ current, businesses, me }) {
 
   return (
     <SidebarProvider open={open} onOpenChange={onOpenChange} className="h-full min-h-0 bg-bg">
-      <AppSidebar current={current} businesses={businesses} me={me} pathname={page.pathname} onShortcuts={() => setShortcutsOpen(true)} />
-      <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg', !inThread && 'pb-tabbar md:pb-0')}>
+      <AppSidebar
+        current={current}
+        businesses={businesses}
+        me={me}
+        pathname={page.pathname}
+        onShortcuts={() => setShortcutsOpen(true)}
+      />
+      <main
+        className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg', !inThread && 'pb-tabbar md:pb-0')}
+      >
         <Suspense fallback={<PageFallback />}>
           <Routes location={page}>
             <Route path="/" element={<Navigate to="/home" replace />} />
@@ -394,7 +463,11 @@ function Layout({ current, businesses, me }) {
             <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/:section" element={<Settings />} />
             {PLACEHOLDERS.map((p) => (
-              <Route key={p.path} path={p.path} element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />} />
+              <Route
+                key={p.path}
+                path={p.path}
+                element={<PagePlaceholder title={p.title} icon={p.icon} hint={p.hint} />}
+              />
             ))}
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
@@ -408,7 +481,8 @@ function Layout({ current, businesses, me }) {
 
 /* ── Phone tab bar ────────────────────────────────────────────────── */
 
-const TAB = 'focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-md text-caption font-medium transition-colors duration-(--dur-fast)';
+const TAB =
+  'focus-ring relative flex h-full flex-1 flex-col items-center justify-center gap-1 rounded-md text-caption font-medium transition-colors duration-(--dur-fast)';
 
 /** Translucent bottom tab bar for phones (the side nav is hidden below md). */
 function MobileTabBar() {
@@ -418,15 +492,25 @@ function MobileTabBar() {
   const moreActive = MORE.some((m) => location.pathname.startsWith(m.to));
 
   return (
-    <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 pb-safe backdrop-blur md:hidden">
+    <nav
+      aria-label="Main navigation"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 pb-safe backdrop-blur md:hidden"
+    >
       <div className="flex h-14 items-stretch gap-1 px-2 py-1">
         {TABS.map(({ to, label, icon: Icon }) => {
           const active = location.pathname.startsWith(to);
           return (
-            <Link key={to} to={to} aria-current={active ? 'page' : undefined} className={cn(TAB, active ? 'text-primary' : 'text-tertiary hover:text-primary')}>
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className={cn(TAB, active ? 'text-primary' : 'text-tertiary hover:text-primary')}
+            >
               <span className="relative">
                 <Icon size={22} strokeWidth={active ? 2 : 1.6} aria-hidden="true" />
-                {to === '/inbox' && waiting > 0 && <span className={cn(URGENT_PILL, 'absolute -top-1 -right-2 h-4 min-w-4 px-1')}>{waiting}</span>}
+                {to === '/inbox' && waiting > 0 && (
+                  <span className={cn(URGENT_PILL, 'absolute -top-1 -right-2 h-4 min-w-4 px-1')}>{waiting}</span>
+                )}
               </span>
               {label}
               {to === '/inbox' && waiting > 0 && <span className="sr-only">, {waiting} waiting for you</span>}
@@ -437,7 +521,11 @@ function MobileTabBar() {
           side="top"
           className="flex flex-1"
           trigger={(props) => (
-            <button {...props} type="button" className={cn(TAB, moreActive ? 'text-primary' : 'text-tertiary hover:text-primary')}>
+            <button
+              {...props}
+              type="button"
+              className={cn(TAB, moreActive ? 'text-primary' : 'text-tertiary hover:text-primary')}
+            >
               <LuEllipsis size={22} strokeWidth={moreActive ? 2 : 1.6} aria-hidden="true" />
               More
             </button>

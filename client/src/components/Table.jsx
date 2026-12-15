@@ -71,7 +71,9 @@ export default function Table({
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} className={cn(i === 0 && 'relative', cell.column.columnDef.meta?.td)}>
                     {/* The selected row gets a navy bar on its left edge. */}
-                    {i === 0 && selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-accent" />}
+                    {i === 0 && selected && (
+                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
+                    )}
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -96,7 +98,12 @@ function HeaderCell({ header, className }) {
     <th
       scope="col"
       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-      className={cn(className, 'py-2.5 text-body leading-5 font-bold whitespace-nowrap', right && 'text-right', meta.th)}
+      className={cn(
+        className,
+        'py-2.5 text-body leading-5 font-bold whitespace-nowrap',
+        right && 'text-right',
+        meta.th
+      )}
     >
       {header.column.getCanSort() ? (
         <button
@@ -109,7 +116,14 @@ function HeaderCell({ header, className }) {
           )}
         >
           {label}
-          <Icon size={12} aria-hidden="true" className={cn('shrink-0 transition-opacity duration-(--dur-fast)', sorted ? 'opacity-100' : 'opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70')} />
+          <Icon
+            size={12}
+            aria-hidden="true"
+            className={cn(
+              'shrink-0 transition-opacity duration-(--dur-fast)',
+              sorted ? 'opacity-100' : 'opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70'
+            )}
+          />
         </button>
       ) : (
         label

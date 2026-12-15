@@ -26,7 +26,11 @@ export async function fetchMediaAsDataUrl(url, { headers, maxBytes = MAX_MEDIA_B
 export function imageBlockFromMedia(mediaUrl) {
   if (typeof mediaUrl !== 'string') return null;
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(mediaUrl);
-  if (m) return { type: 'image', source: { type: 'base64', media_type: m[1].toLowerCase(), data: m[2].replace(/\s+/g, '') } };
+  if (m)
+    return {
+      type: 'image',
+      source: { type: 'base64', media_type: m[1].toLowerCase(), data: m[2].replace(/\s+/g, '') },
+    };
   if (/^https?:\/\//i.test(mediaUrl)) return { type: 'image', source: { type: 'url', url: mediaUrl } };
   return null;
 }

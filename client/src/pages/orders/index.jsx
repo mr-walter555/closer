@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BadgeCheck, ChevronRight, CreditCard, Download, PackageCheck, Plus, Receipt, Search, Wallet } from 'lucide-react';
+import {
+  BadgeCheck,
+  ChevronRight,
+  CreditCard,
+  Download,
+  PackageCheck,
+  Plus,
+  Receipt,
+  Search,
+  Wallet,
+} from 'lucide-react';
 import { Avatar, EmptyState, Skeleton } from '@/components/ui';
 import Table from '@/components/Table';
 import { Card } from '@/components/shadcn/card';
@@ -48,7 +58,8 @@ function channelOf(o) {
 function orderDate(iso) {
   const d = new Date(iso);
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return `Today, ${d.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`;
+  if (d.toDateString() === today.toDateString())
+    return `Today, ${d.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`;
   if (d.toDateString() === new Date(Date.now() - 86400000).toDateString()) return 'Yesterday';
   return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
 }
@@ -75,12 +86,15 @@ export default function Orders() {
 
   const agentName = business.data?.agent?.displayName || 'AI';
   const ownerName = (me.data?.user?.name || 'You').split(' ')[0];
-  const all = orders.data || [];
+  const all = useMemo(() => orders.data || [], [orders.data]);
   const openOrder = all.find((o) => o._id === openOrderId) || null;
 
   const stats = useMemo(() => {
     const now = Date.now();
-    const paid = all.filter((o) => (o.status === 'paid' || o.status === 'fulfilled') && now - new Date(o.paidAt || o.createdAt).getTime() < WEEK);
+    const paid = all.filter(
+      (o) =>
+        (o.status === 'paid' || o.status === 'fulfilled') && now - new Date(o.paidAt || o.createdAt).getTime() < WEEK
+    );
     const pending = all.filter((o) => o.status === 'pending_payment');
     const toDeliver = all.filter((o) => o.status === 'paid');
     const places = {};
@@ -100,7 +114,9 @@ export default function Orders() {
         .sort((a, b) => b[1] - a[1])
         .map(([p, n]) => `${n} in ${p}`)
         .join(', '),
-      closedByAgent: closed.length ? Math.round((closed.filter((o) => o.createdBy === 'ai').length / closed.length) * 100) : null,
+      closedByAgent: closed.length
+        ? Math.round((closed.filter((o) => o.createdBy === 'ai').length / closed.length) * 100)
+        : null,
     };
   }, [all]);
 
@@ -108,7 +124,11 @@ export default function Orders() {
   const term = q.trim().toLowerCase();
   const rows = all
     .filter(FILTERS.find((f) => f.key === filter).match)
-    .filter((o) => !term || `${o.paymentReference} ${o.customer?.name} ${o.customer?.phone} ${itemsText(o)}`.toLowerCase().includes(term));
+    .filter(
+      (o) =>
+        !term ||
+        `${o.paymentReference} ${o.customer?.name} ${o.customer?.phone} ${itemsText(o)}`.toLowerCase().includes(term)
+    );
 
   const createdBy = (o) => (o.createdBy === 'ai' ? agentName : ownerName);
   const exportCsv = () => downloadCsv(rows, createdBy);
@@ -131,8 +151,12 @@ export default function Orders() {
             <span className="flex items-center gap-2.5">
               <Avatar name={o.customer?.name} seed={o.customer?._id} size="sm" />
               <span className="min-w-0">
-                <span className="block truncate text-meta font-semibold text-primary">{o.customer?.name || 'Customer'}</span>
-                {channel && <span className="block text-caption text-tertiary">{CHANNEL_NAMES[channel] || channel}</span>}
+                <span className="block truncate text-meta font-semibold text-primary">
+                  {o.customer?.name || 'Customer'}
+                </span>
+                {channel && (
+                  <span className="block text-caption text-tertiary">{CHANNEL_NAMES[channel] || channel}</span>
+                )}
               </span>
             </span>
           );
@@ -168,7 +192,13 @@ export default function Orders() {
         cell: ({ row: { original: o } }) => {
           const [label, tone] = STATUS[o.status] || [o.status, 'bg-surface-active text-secondary'];
           return (
-            <span data-status-pill className={cn('inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-caption font-semibold whitespace-nowrap', tone)}>
+            <span
+              data-status-pill
+              className={cn(
+                'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-caption font-semibold whitespace-nowrap',
+                tone
+              )}
+            >
               <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
               {label}
             </span>
@@ -182,7 +212,11 @@ export default function Orders() {
         accessorFn: (o) => o.total || 0,
         cell: ({ row: { original: o } }) => money(o.total, o.currency),
         sortDescFirst: true,
-        meta: { align: 'right', th: 'px-3', td: 'px-3 py-3 text-right text-meta font-semibold whitespace-nowrap text-primary tabular-nums' },
+        meta: {
+          align: 'right',
+          th: 'px-3',
+          td: 'px-3 py-3 text-right text-meta font-semibold whitespace-nowrap text-primary tabular-nums',
+        },
       },
       {
         id: 'open',
@@ -191,7 +225,12 @@ export default function Orders() {
         cell: ({ row: { original: o } }) => {
           const convId = convIdOf(o);
           return convId ? (
-            <Link to={`/inbox/${convId}`} onClick={(e) => e.stopPropagation()} aria-label={`Open the chat for order ${o.paymentReference}`} className="icon-btn size-7 text-icon">
+            <Link
+              to={`/inbox/${convId}`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Open the chat for order ${o.paymentReference}`}
+              className="icon-btn size-7 text-icon"
+            >
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
           ) : null;
@@ -208,30 +247,47 @@ export default function Orders() {
         {/* ── Header ── */}
         <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
           <div className="min-w-0">
-            <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-heading font-bold tracking-tight text-primary outline-none"
+            >
               Orders
             </h1>
-            <p className="mt-0.5 text-meta text-tertiary">Every payment request sent by {agentName} or your team, and what happened to it.</p>
+            <p className="mt-0.5 text-meta text-tertiary">
+              Every payment request sent by {agentName} or your team, and what happened to it.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-secondary" onClick={exportCsv} disabled={!rows.length}>
               <Download size={15} aria-hidden="true" /> Export
             </button>
             <Link to="/inbox" className="btn-primary">
-              <Plus size={16} aria-hidden="true" /> {business.data?.bankTransfer?.accountNumber ? 'Bank details' : 'Payment link'}
+              <Plus size={16} aria-hidden="true" />{' '}
+              {business.data?.bankTransfer?.accountNumber ? 'Bank details' : 'Payment link'}
             </Link>
           </div>
         </header>
 
         {/* ── Stat strip ── */}
         <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat icon={Wallet} loading={orders.loading} label="Paid this week" value={money(stats.paidValue)} note={`${stats.paidCount} order${stats.paidCount === 1 ? '' : 's'}`} />
+          <Stat
+            icon={Wallet}
+            loading={orders.loading}
+            label="Paid this week"
+            value={money(stats.paidValue)}
+            note={`${stats.paidCount} order${stats.paidCount === 1 ? '' : 's'}`}
+          />
           <Stat
             icon={CreditCard}
             loading={orders.loading}
             label="Waiting to be paid"
             value={money(stats.pendingValue)}
-            note={stats.pendingCount ? `${stats.pendingCount} link${stats.pendingCount === 1 ? '' : 's'}${stats.pendingByAgent ? `, ${agentName} follows up` : ''}` : 'None open'}
+            note={
+              stats.pendingCount
+                ? `${stats.pendingCount} link${stats.pendingCount === 1 ? '' : 's'}${stats.pendingByAgent ? `, ${agentName} follows up` : ''}`
+                : 'None open'
+            }
             urgent={stats.pendingCount > 0}
             selected={filter === 'pending'}
             onClick={stats.pendingCount ? () => setFilter('pending') : undefined}
@@ -244,7 +300,13 @@ export default function Orders() {
             note={stats.places || (stats.toDeliver ? 'Paid, not yet delivered' : 'All delivered')}
             onClick={stats.toDeliver ? () => setFilter('paid') : undefined}
           />
-          <Stat icon={BadgeCheck} loading={orders.loading} label={`Closed by ${agentName}`} value={stats.closedByAgent === null ? '—' : `${stats.closedByAgent}%`} note="of paid orders" />
+          <Stat
+            icon={BadgeCheck}
+            loading={orders.loading}
+            label={`Closed by ${agentName}`}
+            value={stats.closedByAgent === null ? '—' : `${stats.closedByAgent}%`}
+            note="of paid orders"
+          />
         </section>
 
         {/* ── Filters + table ── */}
@@ -262,7 +324,9 @@ export default function Orders() {
                     onClick={() => setFilter(f.key)}
                     className={cn(
                       'focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-meta font-medium transition-colors',
-                      active ? 'border-accent bg-accent text-on-accent' : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
+                      active
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
                     )}
                   >
                     {f.label}
@@ -297,7 +361,13 @@ export default function Orders() {
               size="sm"
               icon={term ? Search : Receipt}
               title={term ? 'No matches' : all.length ? 'Nothing here' : 'No orders yet'}
-              hint={term ? 'Try a different order number or name.' : all.length ? 'No orders with this status.' : `Payment requests sent by ${agentName} or your team show up here.`}
+              hint={
+                term
+                  ? 'Try a different order number or name.'
+                  : all.length
+                    ? 'No orders with this status.'
+                    : `Payment requests sent by ${agentName} or your team show up here.`
+              }
               className="pb-10"
             />
           ) : (
@@ -339,13 +409,12 @@ function Stat({ icon: Icon, label, value, note, urgent, selected, loading, onCli
       as={Tag}
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={cn(
-        'relative text-left',
-        onClick && 'focus-ring transition-colors hover:bg-surface-hover'
-      )}
+      className={cn('relative text-left', onClick && 'focus-ring transition-colors hover:bg-surface-hover')}
     >
       {urgent && !selected && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-warning" />}
-      {Icon && <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="absolute top-5 right-5 text-icon-muted" />}
+      {Icon && (
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="absolute top-5 right-5 text-icon-muted" />
+      )}
       <p className="pr-7 text-body font-semibold text-secondary">{label}</p>
       {loading ? (
         <>
@@ -367,7 +436,19 @@ function downloadCsv(rows, createdBy) {
   const header = ['Order', 'Customer', 'Phone', 'Items', 'Created by', 'Date', 'Status', 'Delivery fee', 'Total'];
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = rows.map((o) =>
-    [o.paymentReference, o.customer?.name, o.customer?.phone, itemsText(o), createdBy(o), new Date(o.createdAt).toISOString(), (STATUS[o.status] || [o.status])[0], o.deliveryFee || 0, o.total].map(cell).join(',')
+    [
+      o.paymentReference,
+      o.customer?.name,
+      o.customer?.phone,
+      itemsText(o),
+      createdBy(o),
+      new Date(o.createdAt).toISOString(),
+      (STATUS[o.status] || [o.status])[0],
+      o.deliveryFee || 0,
+      o.total,
+    ]
+      .map(cell)
+      .join(',')
   );
   const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

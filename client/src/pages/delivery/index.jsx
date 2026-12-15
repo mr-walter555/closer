@@ -23,9 +23,20 @@ import { toast } from '@/components/Toast';
 */
 
 // Zone swatches, darkest (closest to the store) to lightest.
-const SWATCH = ['bg-accent', 'bg-accent-text', 'bg-(--navy-400)', 'bg-accent-subtle-border', 'bg-surface-active border border-border-strong'];
+const SWATCH = [
+  'bg-accent',
+  'bg-accent-text',
+  'bg-(--navy-400)',
+  'bg-accent-subtle-border',
+  'bg-surface-active border border-border-strong',
+];
 
-const takes = (z) => (z.maxDays === 0 ? 'Same day' : z.minDays === z.maxDays ? `${z.maxDays} day${z.maxDays === 1 ? '' : 's'}` : `${z.minDays}–${z.maxDays} days`);
+const takes = (z) =>
+  z.maxDays === 0
+    ? 'Same day'
+    : z.minDays === z.maxDays
+      ? `${z.maxDays} day${z.maxDays === 1 ? '' : 's'}`
+      : `${z.minDays}–${z.maxDays} days`;
 const feeText = (z) => (z.fee ? money(z.fee) : 'Free');
 
 /** A place name to use in the preview question: a city inside brackets ("Oyo (Ibadan)" → "Ibadan"), else the first area. */
@@ -67,7 +78,12 @@ export default function Delivery() {
       id: 'swatch',
       header: () => <span className="sr-only">Colour</span>,
       enableSorting: false,
-      cell: ({ row: { original: z } }) => <span aria-hidden="true" className={cn('block size-3 rounded-[3px]', z.active !== false ? swatchOf(z) : 'border border-border-strong')} />,
+      cell: ({ row: { original: z } }) => (
+        <span
+          aria-hidden="true"
+          className={cn('block size-3 rounded-[3px]', z.active !== false ? swatchOf(z) : 'border border-border-strong')}
+        />
+      ),
       meta: { th: 'w-8 pl-4', td: 'py-3.5 pl-4' },
     },
     {
@@ -86,7 +102,12 @@ export default function Delivery() {
             }}
             className="focus-ring block rounded-chip text-left"
           >
-            <span className={cn('flex items-center gap-1.5 text-meta font-semibold', on ? 'text-primary' : 'text-secondary')}>
+            <span
+              className={cn(
+                'flex items-center gap-1.5 text-meta font-semibold',
+                on ? 'text-primary' : 'text-secondary'
+              )}
+            >
               {z.type === 'pickup' && <Store size={13} aria-hidden="true" />}
               {z.name}
             </span>
@@ -103,8 +124,14 @@ export default function Delivery() {
       id: 'fee',
       header: 'Fee',
       accessorFn: (z) => z.fee || 0,
-      cell: ({ row: { original: z } }) => <span className={z.fee ? 'text-primary' : 'text-success-text'}>{feeText(z)}</span>,
-      meta: { align: 'right', th: 'px-3', td: 'px-3 py-3.5 text-right text-meta font-semibold whitespace-nowrap tabular-nums' },
+      cell: ({ row: { original: z } }) => (
+        <span className={z.fee ? 'text-primary' : 'text-success-text'}>{feeText(z)}</span>
+      ),
+      meta: {
+        align: 'right',
+        th: 'px-3',
+        td: 'px-3 py-3.5 text-right text-meta font-semibold whitespace-nowrap tabular-nums',
+      },
     },
     {
       id: 'takes',
@@ -127,7 +154,11 @@ export default function Delivery() {
       cell: ({ row: { original: z } }) => (
         // Toggling the switch shouldn't also open the zone.
         <span className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-          <Switch checked={z.active !== false} onCheckedChange={(v) => toggle(z, v)} aria-label={`${agentName} offers ${z.name}`} />
+          <Switch
+            checked={z.active !== false}
+            onCheckedChange={(v) => toggle(z, v)}
+            aria-label={`${agentName} offers ${z.name}`}
+          />
         </span>
       ),
       meta: { th: 'w-16 px-4', td: 'px-4 py-3.5 text-right' },
@@ -140,10 +171,16 @@ export default function Delivery() {
         {/* ── Header ── */}
         <header className="flex flex-wrap items-start justify-between gap-4 pb-5">
           <div className="min-w-0">
-            <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-heading font-bold tracking-tight text-primary outline-none"
+            >
               Delivery zones
             </h1>
-            <p className="mt-0.5 text-meta text-tertiary">Where you deliver, what it costs and how long it takes. {agentName} quotes these to customers.</p>
+            <p className="mt-0.5 text-meta text-tertiary">
+              Where you deliver, what it costs and how long it takes. {agentName} quotes these to customers.
+            </p>
           </div>
           <button type="button" className="btn-primary" onClick={() => setEditing({})}>
             <Plus size={16} aria-hidden="true" /> Add zone
@@ -270,7 +307,15 @@ function Coverage({ zones, total, loading }) {
   const points = zones.flatMap((z, i) =>
     z.type === 'pickup' || !z.active
       ? []
-      : (z.areas || []).map((area) => ({ key: `${z._id}-${area}`, area, zone: z, at: placeOf(area), cls: ZONE_PATH[Math.min(i, ZONE_PATH.length - 1)] })).filter((p) => p.at)
+      : (z.areas || [])
+          .map((area) => ({
+            key: `${z._id}-${area}`,
+            area,
+            zone: z,
+            at: placeOf(area),
+            cls: ZONE_PATH[Math.min(i, ZONE_PATH.length - 1)],
+          }))
+          .filter((p) => p.at)
   );
 
   return (
@@ -286,9 +331,24 @@ function Coverage({ zones, total, loading }) {
         <Skeleton className="h-48 rounded-control" />
       ) : (
         // `isolate` keeps Leaflet's high z-index panes from sitting above menus and modals.
-        <div role="region" aria-label="Map of delivery areas" className="isolate h-48 overflow-hidden rounded-control border border-border">
-          <MapContainer center={LAGOS} zoom={10} scrollWheelZoom={false} attributionControl={false} className="size-full bg-surface-active">
-            <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" subdomains="abcd" maxZoom={19} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' />
+        <div
+          role="region"
+          aria-label="Map of delivery areas"
+          className="isolate h-48 overflow-hidden rounded-control border border-border"
+        >
+          <MapContainer
+            center={LAGOS}
+            zoom={10}
+            scrollWheelZoom={false}
+            attributionControl={false}
+            className="size-full bg-surface-active"
+          >
+            <TileLayer
+              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+              subdomains="abcd"
+              maxZoom={19}
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            />
             <AttributionControl position="bottomright" prefix={false} />
             {points.map((p) => (
               <CircleMarker
@@ -302,7 +362,11 @@ function Coverage({ zones, total, loading }) {
                 </Tooltip>
               </CircleMarker>
             ))}
-            <CircleMarker center={STORE} radius={7} pathOptions={{ className: 'fill-warning stroke-white', weight: 2.5, fillOpacity: 1 }}>
+            <CircleMarker
+              center={STORE}
+              radius={7}
+              pathOptions={{ className: 'fill-warning stroke-white', weight: 2.5, fillOpacity: 1 }}
+            >
               <Tooltip direction="top" permanent offset={[0, -8]}>
                 Your store
               </Tooltip>
@@ -331,10 +395,14 @@ function HowAgentAnswers({ zones, agentName }) {
       </h2>
       {sample ? (
         <div className="mt-3 space-y-2">
-          <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-xs bg-white/12 px-3 py-2 text-meta font-medium">How much is delivery to {sample.place}?</p>
+          <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-xs bg-white/12 px-3 py-2 text-meta font-medium">
+            How much is delivery to {sample.place}?
+          </p>
           <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-xs bg-surface px-3 py-2 text-meta text-primary">
-            {sample.zone.fee ? `Delivery to ${sample.place} is ${money(sample.zone.fee)}` : `Delivery to ${sample.place} is free`} and takes {takes(sample.zone).toLowerCase()}. Want me to add it to your
-            order?
+            {sample.zone.fee
+              ? `Delivery to ${sample.place} is ${money(sample.zone.fee)}`
+              : `Delivery to ${sample.place} is free`}{' '}
+            and takes {takes(sample.zone).toLowerCase()}. Want me to add it to your order?
           </p>
         </div>
       ) : (
@@ -370,7 +438,10 @@ function ZoneModal({ zone, onClose, onSaved }) {
     const min = Math.max(0, Number(f.minDays) || 0);
     const body = {
       name: f.name.trim(),
-      areas: f.areas.split(',').map((a) => a.trim()).filter(Boolean),
+      areas: f.areas
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean),
       fee: Math.max(0, Number(f.fee) || 0),
       minDays: min,
       maxDays: Math.max(min, Number(f.maxDays) || 0),
@@ -426,18 +497,40 @@ function ZoneModal({ zone, onClose, onSaved }) {
         <Field label="Zone name" className="sm:col-span-2">
           <Input value={f.name} onChange={set('name')} placeholder="Lagos Island" autoFocus />
         </Field>
-        <Field label={f.pickup ? 'Pickup address' : 'Areas'} hint={f.pickup ? undefined : 'Separate with commas. The AI matches customers to these.'} className="sm:col-span-2">
-          <Input value={f.areas} onChange={set('areas')} placeholder={f.pickup ? 'Admiralty Way, Lekki' : 'Lekki, Ajah, VI, Ikoyi'} />
+        <Field
+          label={f.pickup ? 'Pickup address' : 'Areas'}
+          hint={f.pickup ? undefined : 'Separate with commas. The AI matches customers to these.'}
+          className="sm:col-span-2"
+        >
+          <Input
+            value={f.areas}
+            onChange={set('areas')}
+            placeholder={f.pickup ? 'Admiralty Way, Lekki' : 'Lekki, Ajah, VI, Ikoyi'}
+          />
         </Field>
         <Field label="Fee (₦)" hint="0 = free">
           <Input type="number" inputMode="numeric" min="0" value={f.fee} onChange={set('fee')} placeholder="3000" />
         </Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="From (days)">
-            <Input type="number" inputMode="numeric" min="0" value={f.minDays} onChange={set('minDays')} placeholder="1" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={f.minDays}
+              onChange={set('minDays')}
+              placeholder="1"
+            />
           </Field>
           <Field label="To (days)">
-            <Input type="number" inputMode="numeric" min="0" value={f.maxDays} onChange={set('maxDays')} placeholder="3" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={f.maxDays}
+              onChange={set('maxDays')}
+              placeholder="3"
+            />
           </Field>
         </div>
         <label className="flex items-center gap-2 text-meta text-secondary sm:col-span-2">

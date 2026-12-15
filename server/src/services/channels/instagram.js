@@ -15,7 +15,13 @@ const fbBase = () => `https://graph.facebook.com/${config.meta.graphVersion}`;
  * Send a DM. Inside 24h of the customer's last message: normal RESPONSE.
  * Between 24h and 7 days, only a human may reply, using the HUMAN_AGENT tag.
  */
-export async function sendInstagramText({ accessToken, recipientId, text, humanAgentTag = false, connectedVia = 'facebook' }) {
+export async function sendInstagramText({
+  accessToken,
+  recipientId,
+  text,
+  humanAgentTag = false,
+  connectedVia = 'facebook',
+}) {
   if (connectedVia === 'facebook') return sendPageMessage({ accessToken, recipientId, text, humanAgentTag });
   const body = {
     recipient: { id: recipientId },
@@ -27,7 +33,13 @@ export async function sendInstagramText({ accessToken, recipientId, text, humanA
 }
 
 /** Send an image DM by public URL. */
-export async function sendInstagramImage({ accessToken, recipientId, imageUrl, humanAgentTag = false, connectedVia = 'facebook' }) {
+export async function sendInstagramImage({
+  accessToken,
+  recipientId,
+  imageUrl,
+  humanAgentTag = false,
+  connectedVia = 'facebook',
+}) {
   if (connectedVia === 'facebook') return sendPageImage({ accessToken, recipientId, imageUrl, humanAgentTag });
   const body = {
     recipient: { id: recipientId },

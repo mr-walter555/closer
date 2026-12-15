@@ -78,7 +78,10 @@ export default function Products() {
     .map((p, i) => ({ p, swatch: SWATCHES[i % SWATCHES.length] }))
     .filter(({ p }) => !category || p.category === category)
     .filter(({ p }) => !lowStockOnly || isLowStock(p))
-    .filter(({ p }) => !term || `${p.name} ${p.sku || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase().includes(term));
+    .filter(
+      ({ p }) =>
+        !term || `${p.name} ${p.sku || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase().includes(term)
+    );
 
   const low = all.filter(isLowStock);
 
@@ -99,10 +102,17 @@ export default function Products() {
         {/* ── Header ── */}
         <header className="flex flex-wrap items-start justify-between gap-4 pb-5">
           <div className="min-w-0">
-            <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-heading font-bold tracking-tight text-primary outline-none"
+            >
               Products
             </h1>
-            <p className="mt-0.5 text-meta text-tertiary">{agentName === 'your AI agent' ? 'Your AI agent' : agentName} only sells what's switched on here, at these prices.</p>
+            <p className="mt-0.5 text-meta text-tertiary">
+              {agentName === 'your AI agent' ? 'Your AI agent' : agentName} only sells what's switched on here, at these
+              prices.
+            </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <label className="flex h-10 flex-1 items-center gap-2 rounded-xs border border-border bg-surface px-3 shadow-xs transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-subtle-border)] sm:w-56 sm:flex-none">
@@ -118,13 +128,20 @@ export default function Products() {
                 className="min-w-0 flex-1 bg-transparent text-meta text-primary outline-none placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
               />
             </label>
-            <div role="group" aria-label="Product view" className="inline-flex h-10 shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-sunken p-1">
+            <div
+              role="group"
+              aria-label="Product view"
+              className="inline-flex h-10 shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-sunken p-1"
+            >
               <button
                 type="button"
                 aria-label="Grid view"
                 aria-pressed={view === 'grid'}
                 onClick={() => setView('grid')}
-                className={cn('focus-ring grid size-8 place-items-center rounded-sm transition-colors', view === 'grid' ? 'bg-surface text-primary shadow-xs' : 'text-secondary hover:text-primary')}
+                className={cn(
+                  'focus-ring grid size-8 place-items-center rounded-sm transition-colors',
+                  view === 'grid' ? 'bg-surface text-primary shadow-xs' : 'text-secondary hover:text-primary'
+                )}
               >
                 <LayoutGrid size={16} aria-hidden="true" />
               </button>
@@ -133,7 +150,10 @@ export default function Products() {
                 aria-label="List view"
                 aria-pressed={view === 'list'}
                 onClick={() => setView('list')}
-                className={cn('focus-ring grid size-8 place-items-center rounded-sm transition-colors', view === 'list' ? 'bg-surface text-primary shadow-xs' : 'text-secondary hover:text-primary')}
+                className={cn(
+                  'focus-ring grid size-8 place-items-center rounded-sm transition-colors',
+                  view === 'list' ? 'bg-surface text-primary shadow-xs' : 'text-secondary hover:text-primary'
+                )}
               >
                 <List size={16} aria-hidden="true" />
               </button>
@@ -147,25 +167,31 @@ export default function Products() {
         {/* ── Category chips ── */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <div role="tablist" aria-label="Filter by category" className="flex flex-wrap gap-2">
-            {[{ key: '', label: 'All', count: all.length }, ...categories.map((c) => ({ key: c, label: c }))].map((c) => {
-              const active = category === c.key;
-              return (
-                <button
-                  key={c.key || 'all'}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setCategory(c.key)}
-                  className={cn(
-                    'focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-meta font-medium transition-colors',
-                    active ? 'border-accent bg-accent text-on-accent' : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
-                  )}
-                >
-                  {c.label}
-                  {c.count !== undefined && <span className={active ? 'opacity-80' : 'text-tertiary'}>{c.count}</span>}
-                </button>
-              );
-            })}
+            {[{ key: '', label: 'All', count: all.length }, ...categories.map((c) => ({ key: c, label: c }))].map(
+              (c) => {
+                const active = category === c.key;
+                return (
+                  <button
+                    key={c.key || 'all'}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCategory(c.key)}
+                    className={cn(
+                      'focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-meta font-medium transition-colors',
+                      active
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
+                    )}
+                  >
+                    {c.label}
+                    {c.count !== undefined && (
+                      <span className={active ? 'opacity-80' : 'text-tertiary'}>{c.count}</span>
+                    )}
+                  </button>
+                );
+              }
+            )}
           </div>
           {low.length > 0 && (
             <button
@@ -174,7 +200,9 @@ export default function Products() {
               onClick={() => setLowStockOnly((value) => !value)}
               className={cn(
                 'focus-ring inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold transition-colors',
-                lowStockOnly ? 'border-warning bg-warning-subtle text-warning-text' : 'border-warning-border bg-surface text-warning-text hover:bg-warning-subtle'
+                lowStockOnly
+                  ? 'border-warning bg-warning-subtle text-warning-text'
+                  : 'border-warning-border bg-surface text-warning-text hover:bg-warning-subtle'
               )}
             >
               <TriangleAlert size={14} aria-hidden="true" />
@@ -193,7 +221,9 @@ export default function Products() {
             </div>
           ) : (
             <div className="space-y-2 rounded-card border border-border bg-surface p-4">
-              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-control" />)}
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 rounded-control" />
+              ))}
             </div>
           )
         ) : !shown.length && term ? (
@@ -254,12 +284,31 @@ function ProductList({ rows, onEdit, onToggle }) {
       id: 'product',
       header: 'Product',
       accessorFn: ({ p }) => p.name,
-      cell: ({ row: { original: { p, swatch } } }) => (
+      cell: ({
+        row: {
+          original: { p, swatch },
+        },
+      }) => (
         <div className="flex min-w-0 items-center gap-3">
-          <button type="button" onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`} className="focus-ring size-10 shrink-0 overflow-hidden rounded-control">
-            {p.imageUrl || p.image ? <img src={p.imageUrl || p.image} alt="" className="size-full object-cover" /> : <span aria-hidden="true" className="block size-full" style={{ background: swatch }} />}
+          <button
+            type="button"
+            onClick={() => onEdit(p)}
+            aria-label={`Edit ${p.name}`}
+            className="focus-ring size-10 shrink-0 overflow-hidden rounded-control"
+          >
+            {p.imageUrl || p.image ? (
+              <img src={p.imageUrl || p.image} alt="" className="size-full object-cover" />
+            ) : (
+              <span aria-hidden="true" className="block size-full" style={{ background: swatch }} />
+            )}
           </button>
-          <button type="button" onClick={() => onEdit(p)} className="focus-ring min-w-0 truncate rounded-sm text-left font-semibold text-primary">{p.name}</button>
+          <button
+            type="button"
+            onClick={() => onEdit(p)}
+            className="focus-ring min-w-0 truncate rounded-sm text-left font-semibold text-primary"
+          >
+            {p.name}
+          </button>
         </div>
       ),
       meta: { th: 'px-4', td: 'px-4 py-2.5' },
@@ -268,21 +317,33 @@ function ProductList({ rows, onEdit, onToggle }) {
       id: 'category',
       header: 'Category',
       accessorFn: ({ p }) => p.category || '',
-      cell: ({ row: { original: { p } } }) => p.category || '—',
+      cell: ({
+        row: {
+          original: { p },
+        },
+      }) => p.category || '—',
       meta: { th: 'px-4', td: 'px-4 py-2.5' },
     },
     {
       id: 'price',
       header: 'Price',
       accessorFn: ({ p }) => p.price || 0,
-      cell: ({ row: { original: { p } } }) => money(p.price),
+      cell: ({
+        row: {
+          original: { p },
+        },
+      }) => money(p.price),
       meta: { align: 'right', th: 'px-4', td: 'px-4 py-2.5 text-right font-semibold tabular-nums' },
     },
     {
       id: 'stock',
       header: 'Stock',
       accessorFn: ({ p }) => p.stock ?? -1,
-      cell: ({ row: { original: { p } } }) => (typeof p.stock !== 'number' ? 'Made to order' : `${p.stock} in stock`),
+      cell: ({
+        row: {
+          original: { p },
+        },
+      }) => (typeof p.stock !== 'number' ? 'Made to order' : `${p.stock} in stock`),
       meta: { th: 'px-4', td: 'px-4 py-2.5 whitespace-nowrap' },
     },
     {
@@ -290,9 +351,19 @@ function ProductList({ rows, onEdit, onToggle }) {
       header: 'Availability',
       accessorFn: ({ p }) => p.active !== false,
       enableSorting: false,
-      cell: ({ row: { original: { p } } }) => {
+      cell: ({
+        row: {
+          original: { p },
+        },
+      }) => {
         const on = p.active !== false;
-        return <Switch checked={on} onCheckedChange={(v) => onToggle(p, v)} aria-label={`${on ? 'Pause' : 'Enable'} ${p.name}`} />;
+        return (
+          <Switch
+            checked={on}
+            onCheckedChange={(v) => onToggle(p, v)}
+            aria-label={`${on ? 'Pause' : 'Enable'} ${p.name}`}
+          />
+        );
       },
       meta: { th: 'w-32 px-4', td: 'px-4 py-2.5' },
     },
@@ -300,7 +371,14 @@ function ProductList({ rows, onEdit, onToggle }) {
 
   return (
     <Card as="section" padding="none" aria-label="Products list">
-      <Table data={rows} columns={columns} getRowId={({ p }) => p._id} caption="Products" minWidth={620} className="pt-2" />
+      <Table
+        data={rows}
+        columns={columns}
+        getRowId={({ p }) => p._id}
+        caption="Products"
+        minWidth={620}
+        className="pt-2"
+      />
     </Card>
   );
 }
@@ -309,7 +387,8 @@ function ProductList({ rows, onEdit, onToggle }) {
 
 /** One short line of what matters about a product right now. */
 function insight(p, { soldMonth, soldWeek, top, agentName }) {
-  if (p.active === false) return `Paused${p.askedThisWeek ? ` · ${p.askedThisWeek} ${p.askedThisWeek === 1 ? 'person' : 'people'} asked this week` : ''}`;
+  if (p.active === false)
+    return `Paused${p.askedThisWeek ? ` · ${p.askedThisWeek} ${p.askedThisWeek === 1 ? 'person' : 'people'} asked this week` : ''}`;
   if (typeof p.stock === 'number' && p.stock > 0 && isLowStock(p)) {
     const perDay = soldMonth / 30;
     return perDay > 0 ? `Runs out in about ${Math.max(1, Math.round(p.stock / perDay))} days` : 'Running low';
@@ -331,12 +410,20 @@ function ProductCard({ p, swatch, onToggle, onEdit, ...ctx }) {
   const photo = p.imageUrl || p.image;
 
   return (
-    <Card as="article" padding="none" className={cn('flex h-full flex-col transition-shadow hover:shadow-sm', !on && 'opacity-90')}>
+    <Card
+      as="article"
+      padding="none"
+      className={cn('flex h-full flex-col transition-shadow hover:shadow-sm', !on && 'opacity-90')}
+    >
       <button type="button" onClick={onEdit} className="focus-ring block" aria-label={`Edit ${p.name}`}>
         {photo ? (
           <img src={photo} alt="" className={cn('h-36 w-full object-cover', !on && 'grayscale')} />
         ) : (
-          <div aria-hidden="true" className={cn('h-36 w-full', !on && 'opacity-60 grayscale')} style={{ background: swatch }} />
+          <div
+            aria-hidden="true"
+            className={cn('h-36 w-full', !on && 'opacity-60 grayscale')}
+            style={{ background: swatch }}
+          />
         )}
       </button>
 
@@ -346,11 +433,18 @@ function ProductCard({ p, swatch, onToggle, onEdit, ...ctx }) {
             <h2 className={cn('truncate text-meta font-semibold', on ? 'text-primary' : 'text-secondary')}>{p.name}</h2>
             <p className="truncate text-caption text-tertiary">{[p.category, p.sku].filter(Boolean).join(' · ')}</p>
           </button>
-          <Switch checked={on} onCheckedChange={onToggle} aria-label={`${ctx.agentName} can sell ${p.name}`} className="mt-0.5 shrink-0" />
+          <Switch
+            checked={on}
+            onCheckedChange={onToggle}
+            aria-label={`${ctx.agentName} can sell ${p.name}`}
+            className="mt-0.5 shrink-0"
+          />
         </div>
 
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className={cn('text-body-lg font-bold tabular-nums', on ? 'text-primary' : 'text-secondary')}>{money(p.price)}</span>
+          <span className={cn('text-body-lg font-bold tabular-nums', on ? 'text-primary' : 'text-secondary')}>
+            {money(p.price)}
+          </span>
           <span className="text-caption whitespace-nowrap">
             {!counted ? (
               <span className="font-semibold text-primary">Made to order</span>
@@ -369,7 +463,10 @@ function ProductCard({ p, swatch, onToggle, onEdit, ...ctx }) {
         {/* Stock bar: navy when healthy, orange when low, dashed for made-to-order. */}
         {counted ? (
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active" aria-hidden="true">
-            <div className={cn('h-full rounded-full', low ? 'bg-warning' : 'bg-accent-text')} style={{ width: `${pct * 100}%` }} />
+            <div
+              className={cn('h-full rounded-full', low ? 'bg-warning' : 'bg-accent-text')}
+              style={{ width: `${pct * 100}%` }}
+            />
           </div>
         ) : (
           <div className="mt-2 h-1.5 border-t-2 border-dashed border-border-strong" aria-hidden="true" />
@@ -453,7 +550,14 @@ function ProductModal({ product, categories, onClose, onSaved }) {
           <Input value={f.name} onChange={set('name')} placeholder="Ankara Wrap Dress" autoFocus />
         </Field>
         <Field label="Price (₦)">
-          <Input type="number" inputMode="numeric" min="0" value={f.price} onChange={set('price')} placeholder="18500" />
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            value={f.price}
+            onChange={set('price')}
+            placeholder="18500"
+          />
         </Field>
         <Field label="In stock" hint="Leave blank if it's made to order.">
           <Input type="number" inputMode="numeric" min="0" value={f.stock} onChange={set('stock')} placeholder="12" />
@@ -469,8 +573,17 @@ function ProductModal({ product, categories, onClose, onSaved }) {
         <Field label="SKU (optional)">
           <Input value={f.sku} onChange={set('sku')} placeholder="ANK-WD" />
         </Field>
-        <Field label="Description" hint="The AI agent uses this to answer questions about it." className="sm:col-span-2">
-          <Textarea rows={3} value={f.description} onChange={set('description')} placeholder="Sizes, colours, materials…" />
+        <Field
+          label="Description"
+          hint="The AI agent uses this to answer questions about it."
+          className="sm:col-span-2"
+        >
+          <Textarea
+            rows={3}
+            value={f.description}
+            onChange={set('description')}
+            placeholder="Sizes, colours, materials…"
+          />
         </Field>
         <Field label="Photo or Instagram post link (optional)" className="sm:col-span-2">
           <Input type="url" value={f.imageUrl} onChange={set('imageUrl')} placeholder="https://" />

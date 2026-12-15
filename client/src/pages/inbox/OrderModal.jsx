@@ -6,7 +6,16 @@ import { Button, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import { OrderStatus } from './CustomerPanel';
 
-const when = (d) => (d ? new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const when = (d) =>
+  d
+    ? new Date(d).toLocaleString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '—';
 
 function Row({ label, children }) {
   return (
@@ -108,7 +117,12 @@ export default function OrderModal({ order, agentName, onClose, onChanged, onOpe
                 </Button>
               )}
               {open && (
-                <Button variant="tertiary" loading={busy === 'cancelled'} disabled={Boolean(busy)} onClick={() => updateStatus('cancelled')}>
+                <Button
+                  variant="tertiary"
+                  loading={busy === 'cancelled'}
+                  disabled={Boolean(busy)}
+                  onClick={() => updateStatus('cancelled')}
+                >
                   Cancel order
                 </Button>
               )}
@@ -123,7 +137,13 @@ export default function OrderModal({ order, agentName, onClose, onChanged, onOpe
                 </a>
               )}
               {order.status === 'paid' && (
-                <Button variant="primary" icon={CircleCheck} loading={busy === 'fulfilled'} disabled={Boolean(busy)} onClick={() => updateStatus('fulfilled')}>
+                <Button
+                  variant="primary"
+                  icon={CircleCheck}
+                  loading={busy === 'fulfilled'}
+                  disabled={Boolean(busy)}
+                  onClick={() => updateStatus('fulfilled')}
+                >
                   Mark delivered
                 </Button>
               )}
@@ -143,12 +163,16 @@ export default function OrderModal({ order, agentName, onClose, onChanged, onOpe
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
         {order.items.map((i, idx) => (
           <li key={idx} className="flex items-center gap-3 px-3 py-3 text-meta">
-            <span className="grid h-6 min-w-6 place-items-center rounded-md bg-surface-active px-1 text-caption font-medium tabular-nums text-secondary">{i.quantity}×</span>
+            <span className="grid h-6 min-w-6 place-items-center rounded-md bg-surface-active px-1 text-caption font-medium tabular-nums text-secondary">
+              {i.quantity}×
+            </span>
             <span className="min-w-0 flex-1 truncate text-primary">{i.name}</span>
             {i.unitPrice != null && (
               <span className="text-right tabular-nums text-primary">
                 {money(i.unitPrice * i.quantity, currency)}
-                {i.quantity > 1 && <span className="block text-caption text-tertiary">{money(i.unitPrice, currency)} each</span>}
+                {i.quantity > 1 && (
+                  <span className="block text-caption text-tertiary">{money(i.unitPrice, currency)} each</span>
+                )}
               </span>
             )}
           </li>
@@ -158,7 +182,11 @@ export default function OrderModal({ order, agentName, onClose, onChanged, onOpe
       <dl className="mt-3 border-b border-border-subtle pb-2">
         {(discount > 0 || deliveryFee > 0) && <Row label="Subtotal">{money(subtotal, currency)}</Row>}
         {discount > 0 && <Row label="Discount">−{money(discount, currency)}</Row>}
-        {deliveryFee > 0 && <Row label={`Delivery${order.deliveryZoneName ? ` · ${order.deliveryZoneName}` : ''}`}>{money(deliveryFee, currency)}</Row>}
+        {deliveryFee > 0 && (
+          <Row label={`Delivery${order.deliveryZoneName ? ` · ${order.deliveryZoneName}` : ''}`}>
+            {money(deliveryFee, currency)}
+          </Row>
+        )}
         <Row label="Total">{money(order.total, currency)}</Row>
       </dl>
 
@@ -174,7 +202,11 @@ export default function OrderModal({ order, agentName, onClose, onChanged, onOpe
       <dl className="mt-2">
         <Row label="Created by">
           <span className="inline-flex items-center gap-1">
-            {byAi ? <Sparkles size={14} className="text-icon" aria-hidden="true" /> : <User size={14} className="text-icon" aria-hidden="true" />}
+            {byAi ? (
+              <Sparkles size={14} className="text-icon" aria-hidden="true" />
+            ) : (
+              <User size={14} className="text-icon" aria-hidden="true" />
+            )}
             {byAi ? agentName : 'Your team'}
           </span>
         </Row>

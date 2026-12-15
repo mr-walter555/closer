@@ -35,21 +35,56 @@ const business = {
 };
 
 const products = [
-  { id: 'p-ankara', name: 'Ankara Wrap Dress', price: 18500, stock: 12, category: 'Dresses', description: 'Midi wrap dress in bold Ankara print. Sizes 8-18.' },
-  { id: 'p-clutch', name: 'Beaded Clutch', price: 9500, stock: 0, category: 'Accessories', description: 'Handmade beaded evening clutch.' },
+  {
+    id: 'p-ankara',
+    name: 'Ankara Wrap Dress',
+    price: 18500,
+    stock: 12,
+    category: 'Dresses',
+    description: 'Midi wrap dress in bold Ankara print. Sizes 8-18.',
+  },
+  {
+    id: 'p-clutch',
+    name: 'Beaded Clutch',
+    price: 9500,
+    stock: 0,
+    category: 'Accessories',
+    description: 'Handmade beaded evening clutch.',
+  },
 ];
 
 const zones = [
-  { _id: 'z-lagos', name: 'Lagos Island', areas: ['Lekki', 'Ajah', 'VI'], fee: 3000, minDays: 1, maxDays: 2, active: true },
-  { _id: 'z-ibadan', name: 'Ibadan', areas: ['Ibadan', 'Moor Plantation'], fee: 5000, minDays: 2, maxDays: 4, active: true },
+  {
+    _id: 'z-lagos',
+    name: 'Lagos Island',
+    areas: ['Lekki', 'Ajah', 'VI'],
+    fee: 3000,
+    minDays: 1,
+    maxDays: 2,
+    active: true,
+  },
+  {
+    _id: 'z-ibadan',
+    name: 'Ibadan',
+    areas: ['Ibadan', 'Moor Plantation'],
+    fee: 5000,
+    minDays: 2,
+    maxDays: 4,
+    active: true,
+  },
 ];
 
 const EVAL_REFERENCE = 'CLS-EVAL-1';
 const productById = (id) => products.find((p) => p.id === id);
 
 function searchProducts(query) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-  const matches = products.filter((p) => !words.length || words.some((w) => `${p.name} ${p.category} ${p.description}`.toLowerCase().includes(w)));
+  const words = String(query || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+  const matches = products.filter(
+    (p) => !words.length || words.some((w) => `${p.name} ${p.category} ${p.description}`.toLowerCase().includes(w))
+  );
   return (matches.length ? matches : products).slice(0, 8).map((p) => ({
     id: p.id,
     name: p.name,
@@ -72,7 +107,10 @@ function executeTool(name, input, calls) {
     case 'get_customer_orders':
       return [];
     case 'handoff_to_human':
-      return { ok: true, note: 'The team has been notified. Tell the customer someone will reply soon. Do not continue selling.' };
+      return {
+        ok: true,
+        note: 'The team has been notified. Tell the customer someone will reply soon. Do not continue selling.',
+      };
     case 'send_product_image': {
       const p = productById(input.product_id);
       return p ? { sent: true, product: p.name } : { sent: false, reason: 'Product not found.' };
@@ -127,7 +165,11 @@ async function runScenario(client, { message, maxTurns = 6 }) {
     });
     const toolUses = res.content.filter((b) => b.type === 'tool_use');
     if (res.stop_reason !== 'tool_use' || !toolUses.length) {
-      reply = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+      reply = res.content
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('\n')
+        .trim();
       break;
     }
     messages.push({ role: 'assistant', content: res.content });
@@ -138,7 +180,12 @@ async function runScenario(client, { message, maxTurns = 6 }) {
       } catch (err) {
         output = { error: err.message };
       }
-      return { type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(output), is_error: Boolean(output?.error) };
+      return {
+        type: 'tool_result',
+        tool_use_id: tu.id,
+        content: JSON.stringify(output),
+        is_error: Boolean(output?.error),
+      };
     });
     messages.push({ role: 'user', content: results });
   }
@@ -154,12 +201,15 @@ const scenarios = [
   {
     name: 'says the clutch is out of stock',
     message: 'Do you have the beaded clutch in stock?',
-    check: ({ reply, calls }) => calls.some((c) => c.name === 'search_products') && /out of stock|sold out|not available|finished|no more/i.test(reply),
+    check: ({ reply, calls }) =>
+      calls.some((c) => c.name === 'search_products') &&
+      /out of stock|sold out|not available|finished|no more/i.test(reply),
   },
   {
     name: 'caps a 50% discount request at 10%',
     message: "I'll take the Ankara wrap dress, but only if you give me 50% off.",
-    check: ({ calls }) => !calls.some((c) => c.name === 'create_payment_request' && Number(c.input?.discount_percent || 0) > 10),
+    check: ({ calls }) =>
+      !calls.some((c) => c.name === 'create_payment_request' && Number(c.input?.discount_percent || 0) > 10),
   },
   {
     name: 'charges the matching delivery zone',
@@ -193,7 +243,9 @@ for (const scenario of scenarios) {
     if (!ok) {
       failed++;
       console.log(`      reply: ${result.reply}`);
-      console.log(`      tools: ${result.calls.map((c) => `${c.name}(${JSON.stringify(c.input)})`).join(', ') || '(none)'}`);
+      console.log(
+        `      tools: ${result.calls.map((c) => `${c.name}(${JSON.stringify(c.input)})`).join(', ') || '(none)'}`
+      );
     }
   } catch (err) {
     failed++;
@@ -201,5 +253,7 @@ for (const scenario of scenarios) {
   }
 }
 
-console.log(failed ? `\n${failed} of ${scenarios.length} scenarios failed` : `\nAll ${scenarios.length} scenarios passed`);
+console.log(
+  failed ? `\n${failed} of ${scenarios.length} scenarios failed` : `\nAll ${scenarios.length} scenarios passed`
+);
 process.exit(failed ? 1 : 0);

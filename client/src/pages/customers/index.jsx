@@ -44,7 +44,9 @@ function channelsOf(c) {
 /** Days until a "14 Mar"-style birthday (0 = today), or null if it can't be read. */
 function daysToBirthday(b) {
   if (!b) return null;
-  const m = String(b).toLowerCase().match(/(\d{1,2})\s*([a-z]{3})/);
+  const m = String(b)
+    .toLowerCase()
+    .match(/(\d{1,2})\s*([a-z]{3})/);
   if (!m) return null;
   const month = MONTHS.indexOf(m[2]);
   if (month < 0) return null;
@@ -105,12 +107,22 @@ export default function Customers() {
     { key: 'all', label: 'All', match: () => true },
     { key: 'buyers', label: 'Buyers', match: (c) => (c.ordersCount || 0) > 0 },
     { key: 'new', label: 'New this week', match: isNew },
-    { key: 'birthdays', label: 'Birthdays soon', match: (c) => (daysToBirthday(c.birthday) ?? 999) <= BIRTHDAY_WINDOW_DAYS },
+    {
+      key: 'birthdays',
+      label: 'Birthdays soon',
+      match: (c) => (daysToBirthday(c.birthday) ?? 999) <= BIRTHDAY_WINDOW_DAYS,
+    },
   ];
   const term = q.trim().toLowerCase();
   const rows = all
     .filter(tabs.find((t) => t.key === tab).match)
-    .filter((c) => !term || `${c.name} ${c.phone} ${c.email || ''} ${(c.facts || []).map((f) => f.value).join(' ')}`.toLowerCase().includes(term));
+    .filter(
+      (c) =>
+        !term ||
+        `${c.name} ${c.phone} ${c.email || ''} ${(c.facts || []).map((f) => f.value).join(' ')}`
+          .toLowerCase()
+          .includes(term)
+    );
 
   const buyers = all.filter((c) => (c.ordersCount || 0) > 0).length;
 
@@ -140,8 +152,16 @@ export default function Customers() {
           >
             <Avatar name={c.name} seed={c._id} size="sm" />
             <span className="min-w-0">
-              <span className="block truncate text-meta font-semibold text-primary">{c.name || formatPhone(c.phone)}</span>
-              {line.text && <span className={cn('block truncate text-caption', line.urgent ? 'text-warning-text' : 'text-tertiary')}>{line.text}</span>}
+              <span className="block truncate text-meta font-semibold text-primary">
+                {c.name || formatPhone(c.phone)}
+              </span>
+              {line.text && (
+                <span
+                  className={cn('block truncate text-caption', line.urgent ? 'text-warning-text' : 'text-tertiary')}
+                >
+                  {line.text}
+                </span>
+              )}
             </span>
           </button>
         );
@@ -167,7 +187,11 @@ export default function Customers() {
       accessorFn: (c) => c.totalSpent || 0,
       cell: ({ getValue }) => (getValue() ? money(getValue()) : <span className="font-normal text-tertiary">—</span>),
       sortDescFirst: true,
-      meta: { align: 'right', th: 'px-3', td: 'px-3 py-3 text-right text-meta font-semibold text-primary tabular-nums' },
+      meta: {
+        align: 'right',
+        th: 'px-3',
+        td: 'px-3 py-3 text-right text-meta font-semibold text-primary tabular-nums',
+      },
     },
     {
       id: 'lastSeen',
@@ -185,11 +209,17 @@ export default function Customers() {
         {/* ── Header ── */}
         <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
           <div className="min-w-0">
-            <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-heading font-bold tracking-tight text-primary outline-none"
+            >
               Customers
             </h1>
             <p className="mt-0.5 text-meta text-tertiary">
-              {customers.loading ? ' ' : `${all.length} ${all.length === 1 ? 'person has' : 'people have'} chatted with ${agentName}. ${buyers} ${buyers === 1 ? 'has' : 'have'} bought.`}
+              {customers.loading
+                ? ' '
+                : `${all.length} ${all.length === 1 ? 'person has' : 'people have'} chatted with ${agentName}. ${buyers} ${buyers === 1 ? 'has' : 'have'} bought.`}
             </p>
           </div>
           <label className="flex h-10 w-full items-center gap-2 rounded-xs border border-border bg-surface px-3 shadow-xs transition-colors focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-subtle-border)] sm:w-72">
@@ -222,7 +252,9 @@ export default function Customers() {
                     onClick={() => setTab(t.key)}
                     className={cn(
                       'focus-ring inline-flex h-8 items-center rounded-full border px-3 text-meta font-medium transition-colors',
-                      active ? 'border-accent bg-accent text-on-accent' : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
+                      active
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
                     )}
                   >
                     {t.label}
@@ -242,7 +274,13 @@ export default function Customers() {
                 size="sm"
                 icon={term ? Search : Users}
                 title={term ? 'No matches' : all.length ? 'Nobody here yet' : 'No customers yet'}
-                hint={term ? 'Try a different name, phone, size or city.' : all.length ? 'No customers match this tab.' : `Everyone who messages ${agentName} shows up here.`}
+                hint={
+                  term
+                    ? 'Try a different name, phone, size or city.'
+                    : all.length
+                      ? 'No customers match this tab.'
+                      : `Everyone who messages ${agentName} shows up here.`
+                }
                 className="pb-10"
               />
             ) : (
@@ -259,7 +297,14 @@ export default function Customers() {
           </Card>
 
           {/* ── Profile ── */}
-          {selectedId && <Profile key={selectedId} id={selectedId} agentName={business.data?.agent?.displayName || 'AI'} onSaved={customers.reload} />}
+          {selectedId && (
+            <Profile
+              key={selectedId}
+              id={selectedId}
+              agentName={business.data?.agent?.displayName || 'AI'}
+              onSaved={customers.reload}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -290,8 +335,15 @@ function Profile({ id, agentName, onSaved }) {
   }
 
   const { customer: c, orders = [], conversations = [] } = data;
-  const latestChat = [...conversations].sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0))[0];
-  const since = c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-NG', { month: 'short', ...(new Date(c.createdAt).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }) : null;
+  const latestChat = [...conversations].sort(
+    (a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)
+  )[0];
+  const since = c.createdAt
+    ? new Date(c.createdAt).toLocaleDateString('en-NG', {
+        month: 'short',
+        ...(new Date(c.createdAt).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+      })
+    : null;
   const facts = (c.facts || []).map((f) => ({ key: f.key, label: factChip(f) })).filter((f) => f.label);
 
   const save = async (body, done) => {
@@ -322,7 +374,9 @@ function Profile({ id, agentName, onSaved }) {
       <div className="flex flex-col items-center px-5 pt-6 pb-5 text-center">
         <Avatar name={c.name} seed={c._id} size="lg" />
         <h2 className="mt-3 text-body-lg font-semibold text-primary">{c.name}</h2>
-        <p className="mt-0.5 text-caption text-tertiary">{[formatPhone(c.phone), since && `Customer since ${since}`].filter(Boolean).join(' · ')}</p>
+        <p className="mt-0.5 text-caption text-tertiary">
+          {[formatPhone(c.phone), since && `Customer since ${since}`].filter(Boolean).join(' · ')}
+        </p>
         <div className="mt-4 flex gap-2">
           {latestChat ? (
             <>
@@ -350,7 +404,10 @@ function Profile({ id, agentName, onSaved }) {
         <Heading id="knows">What {agentName} knows</Heading>
         <ul className="flex flex-wrap gap-1.5">
           {facts.map((f) => (
-            <li key={f.key} className="group inline-flex items-center gap-1 rounded-full border border-accent-subtle-border bg-accent-subtle py-1 pr-1.5 pl-2.5 text-caption text-primary">
+            <li
+              key={f.key}
+              className="group inline-flex items-center gap-1 rounded-full border border-accent-subtle-border bg-accent-subtle py-1 pr-1.5 pl-2.5 text-caption text-primary"
+            >
               {f.label}
               <button
                 type="button"
@@ -414,7 +471,11 @@ function Profile({ id, agentName, onSaved }) {
               >
                 Cancel
               </button>
-              <button type="button" className="btn-primary btn-sm" onClick={() => save({ notes: note.trim() }, () => setEditingNote(false))}>
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                onClick={() => save({ notes: note.trim() }, () => setEditingNote(false))}
+              >
                 Save
               </button>
             </div>
@@ -425,7 +486,9 @@ function Profile({ id, agentName, onSaved }) {
             onClick={() => setEditingNote(true)}
             className={cn(
               'focus-ring block w-full rounded-control border p-3 text-left text-meta transition-colors',
-              c.notes ? 'border-warning-border bg-warning-subtle text-primary hover:border-warning' : 'border-dashed border-border-strong text-tertiary hover:text-primary'
+              c.notes
+                ? 'border-warning-border bg-warning-subtle text-primary hover:border-warning'
+                : 'border-dashed border-border-strong text-tertiary hover:text-primary'
             )}
           >
             {c.notes || 'Add a note for your team…'}
@@ -441,15 +504,25 @@ function Profile({ id, agentName, onSaved }) {
             {orders.map((o) => {
               const [label, tone] = ORDER_STATUS[o.status] || [o.status, 'bg-surface-active text-secondary'];
               const first = o.items?.[0];
-              const name = first ? `${first.quantity > 1 ? `${first.quantity}× ` : ''}${first.name}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}` : o.paymentReference;
+              const name = first
+                ? `${first.quantity > 1 ? `${first.quantity}× ` : ''}${first.name}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}`
+                : o.paymentReference;
               return (
                 <li key={o._id} className="flex items-center gap-2 py-2">
                   <span className="min-w-0 flex-1 truncate text-meta text-primary">{name}</span>
-                  <span data-status-pill className={cn('inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold', tone)}>
+                  <span
+                    data-status-pill
+                    className={cn(
+                      'inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold',
+                      tone
+                    )}
+                  >
                     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
                     {label}
                   </span>
-                  <span className="w-20 shrink-0 text-right text-meta font-semibold text-primary tabular-nums">{money(o.total, o.currency)}</span>
+                  <span className="w-20 shrink-0 text-right text-meta font-semibold text-primary tabular-nums">
+                    {money(o.total, o.currency)}
+                  </span>
                 </li>
               );
             })}

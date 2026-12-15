@@ -11,7 +11,10 @@ function ringBell() {
     audioContext ||= new AudioContext();
     const play = () => {
       const now = audioContext.currentTime;
-      for (const [frequency, volume] of [[880, 0.045], [1320, 0.018]]) {
+      for (const [frequency, volume] of [
+        [880, 0.045],
+        [1320, 0.018],
+      ]) {
         const oscillator = audioContext.createOscillator();
         const gain = audioContext.createGain();
         oscillator.type = 'sine';
@@ -27,7 +30,11 @@ function ringBell() {
     };
 
     if (audioContext.state === 'running') play();
-    else audioContext.resume().then(play).catch(() => {});
+    else
+      audioContext
+        .resume()
+        .then(play)
+        .catch(() => {});
   } catch {
     // Browsers may block sound until the user interacts with the page.
   }

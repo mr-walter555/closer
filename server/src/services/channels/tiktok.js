@@ -33,7 +33,8 @@ export function tiktokClientConfig() {
 }
 
 function requireTikTokApp() {
-  if (!config.tiktok.appId || !config.tiktok.appSecret) throw new HttpError(503, "Closer's TikTok app isn't set up yet (TIKTOK_APP_ID / TIKTOK_APP_SECRET).");
+  if (!config.tiktok.appId || !config.tiktok.appSecret)
+    throw new HttpError(503, "Closer's TikTok app isn't set up yet (TIKTOK_APP_ID / TIKTOK_APP_SECRET).");
 }
 
 /**
@@ -66,7 +67,9 @@ export async function tiktokRequest(path, { method = 'GET', token, body, query, 
 
 /** `state` carries who started the login, signed so the callback (which has no session) can trust it. */
 export function signTikTokState({ businessId, userId }, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ b: String(businessId), u: userId, exp: now + 15 * 60_000 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ b: String(businessId), u: userId, exp: now + 15 * 60_000 })).toString(
+    'base64url'
+  );
   const sig = crypto.createHmac('sha256', config.tiktok.appSecret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -77,7 +80,8 @@ export function readTikTokState(state, now = Date.now()) {
   const expected = crypto.createHmac('sha256', config.tiktok.appSecret).update(payload).digest('base64url');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new HttpError(400, 'The TikTok login link is invalid. Please try connecting again.');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b))
+    throw new HttpError(400, 'The TikTok login link is invalid. Please try connecting again.');
   const data = JSON.parse(Buffer.from(payload, 'base64url').toString());
   if (now > data.exp) throw new HttpError(400, 'The TikTok login took too long. Please try connecting again.');
   return { businessId: data.b, userId: data.u };
@@ -138,7 +142,12 @@ export async function ensureTikTokWebhook() {
   if (!tiktokWebhookUrl().startsWith('https://')) return { skipped: true };
   await tiktokRequest('/business/webhook/update/', {
     method: 'POST',
-    body: { app_id: config.tiktok.appId, secret: config.tiktok.appSecret, event_type: 'DIRECT_MESSAGE', callback_url: tiktokWebhookUrl() },
+    body: {
+      app_id: config.tiktok.appId,
+      secret: config.tiktok.appSecret,
+      event_type: 'DIRECT_MESSAGE',
+      callback_url: tiktokWebhookUrl(),
+    },
   });
   return { ok: true };
 }
@@ -154,7 +163,11 @@ export async function connectTikTok({ state, code }) {
   const data = await exchangeTikTokCode(code);
   const accountId = data.open_id;
   if (!accountId) throw new HttpError(400, 'TikTok did not say which account you logged in with. Please try again.');
-  const other = await Business.exists({ _id: { $ne: business._id }, 'channels.tiktok.businessId': accountId, 'channels.tiktok.accessToken': { $exists: true } });
+  const other = await Business.exists({
+    _id: { $ne: business._id },
+    'channels.tiktok.businessId': accountId,
+    'channels.tiktok.accessToken': { $exists: true },
+  });
   if (other) throw new HttpError(409, 'This TikTok account is already connected to another business on Closer.');
 
   const tt = business.channels.tiktok;
@@ -183,7 +196,12 @@ export async function tiktokAccessToken(business, now = Date.now()) {
   try {
     const data = await tiktokRequest('/tt_user/oauth2/refresh_token/', {
       method: 'POST',
-      body: { client_id: config.tiktok.appId, client_secret: config.tiktok.appSecret, grant_type: 'refresh_token', refresh_token: tt.refreshToken },
+      body: {
+        client_id: config.tiktok.appId,
+        client_secret: config.tiktok.appSecret,
+        grant_type: 'refresh_token',
+        refresh_token: tt.refreshToken,
+      },
     });
     applyTokens(tt, data, now);
     tt.status = 'connected';
@@ -192,7 +210,7 @@ export async function tiktokAccessToken(business, now = Date.now()) {
   } catch (err) {
     tt.status = 'needs_reauth';
     await business.save();
-    throw new Error(`The TikTok login has expired (${err.message}). Reconnect TikTok in Settings.`);
+    throw new Error(`The TikTok login has expired (${err.message}). Reconnect TikTok in Settings.`, { cause: err });
   }
 }
 
@@ -201,7 +219,13 @@ export async function sendTikTokText({ accessToken, businessId, conversationId, 
   const data = await tiktokRequest('/business/message/send/', {
     method: 'POST',
     token: accessToken,
-    body: { business_id: businessId, recipient_type: 'CONVERSATION', recipient: conversationId, message_type: 'TEXT', text: { body: text } },
+    body: {
+      business_id: businessId,
+      recipient_type: 'CONVERSATION',
+      recipient: conversationId,
+      message_type: 'TEXT',
+      text: { body: text },
+    },
   });
   return { externalId: data?.message?.message_id };
 }
@@ -219,7 +243,13 @@ export async function disconnectTikTok(businessId) {
  * TikTok signs webhooks with `Tiktok-Signature: t=<unix seconds>,s=<hex>`, where
  * s = HMAC-SHA256(appSecret, `${t}.${rawBody}`). Old timestamps are refused (replays).
  */
-export function verifyTikTokSignature(rawBody, header, secret, nowSeconds = Math.floor(Date.now() / 1000), toleranceSeconds = 300) {
+export function verifyTikTokSignature(
+  rawBody,
+  header,
+  secret,
+  nowSeconds = Math.floor(Date.now() / 1000),
+  toleranceSeconds = 300
+) {
   if (!header || !rawBody || !secret) return false;
   const parts = Object.fromEntries(
     String(header)
@@ -255,7 +285,11 @@ export function parseTikTokWebhook(body) {
   const kind = content.to_user?.id === businessId ? 'inbound' : 'echo';
   const type = content.type || 'text';
   const text =
-    type === 'text' ? content.text?.body || '' : type === 'share_post' ? content.share_post?.embed_url || '[shared post]' : `[${type}]`;
+    type === 'text'
+      ? content.text?.body || ''
+      : type === 'share_post'
+        ? content.share_post?.embed_url || '[shared post]'
+        : `[${type}]`;
   return {
     kind,
     businessId,

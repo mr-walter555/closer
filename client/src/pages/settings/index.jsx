@@ -8,7 +8,14 @@ import { Button, Skeleton } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import { cn } from '@/lib/utils';
 import { CreditCard, MessagesSquare, Receipt, Settings as SettingsIcon, Shield, Sparkles } from '@/lib/icons';
-import { AgentSection, BillingSection, ChannelsSection, GeneralSection, PaymentsSection, ProfileSection } from './sections';
+import {
+  AgentSection,
+  BillingSection,
+  ChannelsSection,
+  GeneralSection,
+  PaymentsSection,
+  ProfileSection,
+} from './sections';
 import SimulatorModal from '../inbox/SimulatorModal';
 
 /*
@@ -19,12 +26,52 @@ import SimulatorModal from '../inbox/SimulatorModal';
 */
 
 export const SECTIONS = [
-  { key: 'general', group: 'Business', label: 'General', icon: SettingsIcon, description: 'Your business name, logo, currency and time zone.', editable: true },
-  { key: 'agent', group: 'Business', label: 'AI agent', icon: Sparkles, description: 'How {agent} talks, what she knows, and when she hands a chat to you.', editable: true },
-  { key: 'channels', group: 'Business', label: 'Channels', icon: MessagesSquare, description: 'Connect the apps your customers message you on. {agent} replies on every channel that’s switched on.', editable: true },
-  { key: 'payments', group: 'Business', label: 'Payments', icon: CreditCard, description: 'How customers pay. Bank transfer is preferred for Nigerian businesses.', editable: true },
-  { key: 'billing', group: 'Account', label: 'Plan & billing', icon: Receipt, description: 'Your plan, usage and invoices.' },
-  { key: 'profile', group: 'Account', label: 'Profile & security', icon: Shield, description: 'Your name, email, password and sign-in.' },
+  {
+    key: 'general',
+    group: 'Business',
+    label: 'General',
+    icon: SettingsIcon,
+    description: 'Your business name, logo, currency and time zone.',
+    editable: true,
+  },
+  {
+    key: 'agent',
+    group: 'Business',
+    label: 'AI agent',
+    icon: Sparkles,
+    description: 'How {agent} talks, what she knows, and when she hands a chat to you.',
+    editable: true,
+  },
+  {
+    key: 'channels',
+    group: 'Business',
+    label: 'Channels',
+    icon: MessagesSquare,
+    description: 'Connect the apps your customers message you on. {agent} replies on every channel that’s switched on.',
+    editable: true,
+  },
+  {
+    key: 'payments',
+    group: 'Business',
+    label: 'Payments',
+    icon: CreditCard,
+    description: 'How customers pay. Bank transfer is preferred for Nigerian businesses.',
+    editable: true,
+  },
+  {
+    key: 'billing',
+    group: 'Account',
+    label: 'Plan & billing',
+    icon: Receipt,
+    description: 'Your plan, usage and invoices.',
+  },
+  {
+    key: 'profile',
+    group: 'Account',
+    label: 'Profile & security',
+    icon: Shield,
+    description: 'Your name, email, password and sign-in.',
+  },
 ];
 /** Sections built from a Paper design. Every other section shows only its title and subtitle. */
 const DESIGNED = ['general', 'channels', 'agent', 'payments', 'billing', 'profile'];
@@ -68,7 +115,12 @@ export default function Settings() {
     }
   }, [business.data, baseline]);
 
-  const dirty = useMemo(() => Boolean(form && baseline) && (JSON.stringify(form) !== JSON.stringify(baseline) || Object.values(secrets).some(Boolean)), [form, baseline, secrets]);
+  const dirty = useMemo(
+    () =>
+      Boolean(form && baseline) &&
+      (JSON.stringify(form) !== JSON.stringify(baseline) || Object.values(secrets).some(Boolean)),
+    [form, baseline, secrets]
+  );
 
   // Warn before closing or reloading the tab with unsaved changes.
   useEffect(() => {
@@ -153,7 +205,8 @@ export default function Settings() {
    */
   const applyBusiness = (fresh) => {
     if (!fresh?.channels) return;
-    const merge = (o) => (o ? { ...structuredClone(o), channels: structuredClone(fresh.channels), meta: structuredClone(fresh.meta) } : o);
+    const merge = (o) =>
+      o ? { ...structuredClone(o), channels: structuredClone(fresh.channels), meta: structuredClone(fresh.meta) } : o;
     setBaseline(merge);
     setForm(merge);
     business.setData(merge(business.data));
@@ -170,7 +223,11 @@ export default function Settings() {
           <div className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-10">
             {/* ── Page title + pill tabs (one row of tabs instead of a side menu) ── */}
             <header className="pb-6">
-              <h1 ref={headingRef} tabIndex={-1} className="text-heading font-bold tracking-tight text-primary outline-none">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-heading font-bold tracking-tight text-primary outline-none"
+              >
                 Settings
               </h1>
               <p className="mt-0.5 text-meta text-tertiary">Manage your business and account settings.</p>
@@ -186,7 +243,9 @@ export default function Settings() {
                         className={({ isActive }) =>
                           cn(
                             'focus-ring inline-flex h-11 items-center rounded-full px-5 text-body whitespace-nowrap transition-colors duration-(--dur-fast)',
-                            isActive ? 'bg-accent font-semibold text-on-accent' : 'bg-surface-active text-primary hover:bg-border'
+                            isActive
+                              ? 'bg-accent font-semibold text-on-accent'
+                              : 'bg-surface-active text-primary hover:bg-border'
                           )
                         }
                       >
@@ -204,10 +263,15 @@ export default function Settings() {
                   title={form.agent?.enabled ? `Turn ${agentName} off` : `Turn ${agentName} on`}
                   className={cn(
                     'focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-meta font-semibold transition-colors duration-(--dur-fast)',
-                    form.agent?.enabled ? 'border-success-border bg-success-subtle text-success-text' : 'border-border bg-surface text-tertiary hover:text-primary'
+                    form.agent?.enabled
+                      ? 'border-success-border bg-success-subtle text-success-text'
+                      : 'border-border bg-surface text-tertiary hover:text-primary'
                   )}
                 >
-                  <span className={cn('size-1.5 rounded-full', form.agent?.enabled ? 'bg-success' : 'bg-icon-muted')} aria-hidden="true" />
+                  <span
+                    className={cn('size-1.5 rounded-full', form.agent?.enabled ? 'bg-success' : 'bg-icon-muted')}
+                    aria-hidden="true"
+                  />
                   {agentName} is {form.agent?.enabled ? 'on' : 'off'}
                 </button>
               )}
@@ -243,7 +307,11 @@ export default function Settings() {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <p className="flex-1 text-meta text-tertiary">
                     Try it:{' '}
-                    <button type="button" onClick={() => setTrying(true)} className="focus-ring rounded-sm font-semibold text-primary hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setTrying(true)}
+                      className="focus-ring rounded-sm font-semibold text-primary hover:underline"
+                    >
                       Chat with {agentName} as a customer
                     </button>
                   </p>
@@ -263,7 +331,11 @@ export default function Settings() {
         {trying && <SimulatorModal onClose={() => setTrying(false)} onSent={() => {}} viewSearch="" />}
 
         {dirty && section !== 'agent' && section !== 'general' && (
-          <div role="region" aria-label="Unsaved changes" className="relative z-10 flex shrink-0 animate-fade-in items-center gap-3 border-t border-border bg-surface shadow-[0_-6px_16px_-8px_rgb(15_42_74/0.14)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div
+            role="region"
+            aria-label="Unsaved changes"
+            className="relative z-10 flex shrink-0 animate-fade-in items-center gap-3 border-t border-border bg-surface shadow-[0_-6px_16px_-8px_rgb(15_42_74/0.14)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+          >
             <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
             <span className="flex-1 text-meta font-medium text-primary">You have unsaved changes</span>
             <Button variant="tertiary" size="sm" onClick={discard} disabled={saving}>

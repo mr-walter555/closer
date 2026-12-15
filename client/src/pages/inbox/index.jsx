@@ -48,7 +48,11 @@ export default function Inbox() {
   const [channel, setChannel] = useState('');
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const qs = new URLSearchParams({ ...(mode && { mode }), ...(channel && { channel }), ...(query && { q: query }) }).toString();
+  const qs = new URLSearchParams({
+    ...(mode && { mode }),
+    ...(channel && { channel }),
+    ...(query && { q: query }),
+  }).toString();
   const list = useFetch(`/conversations${qs ? `?${qs}` : ''}`, { interval: 4000 });
   const business = useFetch('/business', { interval: 30000 });
   const allOrders = useFetch('/orders', { interval: 30000 });
@@ -133,7 +137,16 @@ export default function Inbox() {
       />
 
       {id ? (
-        <Thread key={id} id={id} initialUnread={items?.find((c) => c._id === id)?.unread || 0} onChange={list.reload} backTo={`/inbox${viewSearch}`} agentName={agentName} agentOn={agentOn} shortcutsPaused={helpOpen} />
+        <Thread
+          key={id}
+          id={id}
+          initialUnread={items?.find((c) => c._id === id)?.unread || 0}
+          onChange={list.reload}
+          backTo={`/inbox${viewSearch}`}
+          agentName={agentName}
+          agentOn={agentOn}
+          shortcutsPaused={helpOpen}
+        />
       ) : (
         <div className="hidden flex-1 place-items-center bg-bg md:grid">
           <EmptyState
