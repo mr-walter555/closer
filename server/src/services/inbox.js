@@ -1,4 +1,5 @@
 import { Conversation, Customer, Message } from '../models/index.js';
+import { isDuplicateKeyError } from '../models/Message.js';
 import { addSystemNote } from './messaging.js';
 import { publishEvent } from './events.js';
 import { scheduleAgentReply } from './agentQueue.js';
@@ -60,18 +61,27 @@ export async function handleInbound({ business, channel, externalUserId, name, t
     await conversation.save();
   }
 
-  const message = await Message.create({
-    business: business._id,
-    conversation: conversation._id,
-    direction: 'inbound',
-    sender: 'customer',
-    type,
-    text: bodyText,
-    mediaUrl,
-    externalId,
-    status: 'received',
-    meta: messageMeta,
-  });
+  let message;
+  try {
+    message = await Message.create({
+      business: business._id,
+      conversation: conversation._id,
+      direction: 'inbound',
+      sender: 'customer',
+      type,
+      text: bodyText,
+      mediaUrl,
+      externalId,
+      status: 'received',
+      meta: messageMeta,
+    });
+  } catch (err) {
+    if (!externalId || !isDuplicateKeyError(err)) throw err;
+    // A concurrent retry of the same webhook stored it first: undo our unread bump and stop here
+    // (no second AI reply, no extra live event).
+    await Conversation.updateOne({ _id: conversation._id, unread: { $gt: 0 } }, { $inc: { unread: -1 } });
+    return { duplicate: true, message: await Message.findOne({ business: business._id, externalId }) };
+  }
 
   // Keyword-based handoff before the AI even sees the message.
   const keywords = business.agent?.handoffKeywords || [];
@@ -100,16 +110,21 @@ export async function handleEcho({ business, channel, externalUserId, text, exte
   if (!customer) return null;
   const conversation = await Conversation.findOne({ business: business._id, customer: customer._id, channel });
   if (!conversation) return null;
-  await Message.create({
-    business: business._id,
-    conversation: conversation._id,
-    direction: 'outbound',
-    sender: 'agent',
-    text,
-    externalId,
-    status: 'sent',
-    meta: { fromNativeApp: true },
-  });
+  try {
+    await Message.create({
+      business: business._id,
+      conversation: conversation._id,
+      direction: 'outbound',
+      sender: 'agent',
+      text,
+      externalId,
+      status: 'sent',
+      meta: { fromNativeApp: true },
+    });
+  } catch (err) {
+    if (externalId && isDuplicateKeyError(err)) return null; // already stored (our own send or a retried echo)
+    throw err;
+  }
   conversation.lastMessageAt = timestamp || new Date();
   conversation.lastMessagePreview = (text || '').slice(0, 140);
   if (conversation.mode === 'ai') {

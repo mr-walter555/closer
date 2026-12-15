@@ -144,7 +144,8 @@ async function findConversation(req) {
 
 api.get('/conversations/:id', async (req, res) => {
   const c = await findConversation(req);
-  const messages = await Message.find({ conversation: c._id }).sort({ createdAt: 1 }).limit(500);
+  // The most recent 500 messages, returned oldest first.
+  const messages = (await Message.find({ conversation: c._id }).sort({ createdAt: -1, _id: -1 }).limit(500)).reverse();
   const orders = await Order.find({ customer: c.customer._id }).sort({ createdAt: -1 }).limit(10);
   const policy = sendPolicy(c, 'agent');
   res.json({ conversation: { ...c.toObject(), windowOpen: c.windowOpen() }, messages, orders, canReply: policy.allowed, replyBlockedReason: policy.reason, humanAgentTag: policy.humanAgentTag });

@@ -6,6 +6,7 @@ export function createAIClient() {
   if (!config.ai.apiKey) return null;
   return new Anthropic({
     apiKey: config.ai.apiKey,
+    timeout: 60_000, // per request; the SDK default is 10 minutes
     ...(config.ai.baseURL ? { baseURL: config.ai.baseURL } : {}),
   });
 }

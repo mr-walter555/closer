@@ -8,6 +8,8 @@ process.env.AGENT_DEBOUNCE_MS = '0';
 process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 process.env.TIKTOK_APP_ID = 'tt_app';
 process.env.TIKTOK_APP_SECRET = 'tt_secret';
+// Pin the public URL so a developer's .env (e.g. a tunnel URL) can't change expected links.
+process.env.PUBLIC_URL = 'http://localhost:4000';
 
 const { parseWhatsAppWebhook, sendWhatsAppImage, downloadWhatsAppMedia } = await import('../src/services/channels/whatsapp.js');
 const { parseInstagramWebhook, sendInstagramImage } = await import('../src/services/channels/instagram.js');
@@ -493,6 +495,26 @@ test('TikTok login link: signed state that the callback can trust, and nothing e
   const forged = `${Buffer.from(JSON.stringify({ b: 'B2', u: 'u1', exp: Date.now() + 60_000 })).toString('base64url')}.${state.split('.')[1]}`;
   assert.throws(() => tiktok.readTikTokState(forged), /invalid/);
   assert.throws(() => tiktok.readTikTokState(`${payload}`), /invalid/);
+});
+
+test('outside calls give up after their timeout instead of hanging', async () => {
+  const { graphRequest } = await import('../src/services/channels/graph.js');
+  const realFetch = globalThis.fetch;
+  let sawSignal = false;
+  // A server that never answers: the request only ends when its signal aborts.
+  globalThis.fetch = (_url, init = {}) =>
+    new Promise((_resolve, reject) => {
+      sawSignal = Boolean(init.signal);
+      init.signal?.addEventListener('abort', () => reject(init.signal.reason));
+    });
+  try {
+    const started = Date.now();
+    await assert.rejects(graphRequest('https://graph.facebook.com/v27.0/me', { timeoutMs: 50 }), (err) => err.name === 'TimeoutError');
+    assert.ok(sawSignal, 'fetch receives an abort signal');
+    assert.ok(Date.now() - started < 2000, 'gives up promptly');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test('TikTok replies are allowed for 48 hours after the customer writes', () => {

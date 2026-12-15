@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
+process.env.DEV_MODE = 'true';
 process.env.DEV_AUTH_USER_ID = 'test_user';
 process.env.ENABLE_SIMULATOR = 'true';
 process.env.AGENT_DEBOUNCE_MS = '0';
@@ -154,6 +155,52 @@ test('Meta webhook stores an inbound WhatsApp message once and dedupes retries',
   const conversation = await Conversation.findOne({ business: b._id, customer: customer._id });
   assert.equal(conversation.unread, 1);
   assert.ok(conversation.lastInboundAt);
+});
+
+test('Meta webhook: concurrent retries of one message store it once and count it unread once', async () => {
+  await Message.init(); // make sure the unique { business, externalId } index is built
+  const b = await Business.create({
+    ownerId: 'test_user',
+    name: 'Race WA Shop',
+    agent: { enabled: false },
+    channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-RACE-HOOK' } },
+  });
+
+  const body = JSON.stringify(whatsappWebhook('PN-RACE-HOOK', 'wamid.race1', 'Is the dress available?'));
+  const responses = await Promise.all(
+    Array.from({ length: 5 }, () => fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body }))
+  );
+  assert.ok(responses.every((r) => r.status === 200));
+
+  await waitFor(async () => Message.countDocuments({ business: b._id, externalId: 'wamid.race1' }));
+  await sleep(300); // let every copy finish processing
+  assert.equal(await Message.countDocuments({ business: b._id, externalId: 'wamid.race1' }), 1);
+  const conversation = await Conversation.findOne({ business: b._id });
+  assert.equal(conversation.unread, 1);
+});
+
+test('Opening a long conversation returns its most recent 500 messages, oldest first', async () => {
+  const b = await Business.create({ ownerId: 'test_user', name: 'Chatty Shop', agent: { enabled: false } });
+  const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011117777' } });
+  const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', lastInboundAt: new Date() });
+  const start = Date.now() - 1_000_000;
+  await Message.insertMany(
+    Array.from({ length: 505 }, (_, i) => ({
+      business: b._id,
+      conversation: conversation._id,
+      direction: 'inbound',
+      sender: 'customer',
+      text: `msg ${i}`,
+      status: 'received',
+      createdAt: new Date(start + i * 1000),
+    }))
+  );
+
+  const res = await api(`/conversations/${conversation._id}`, { businessId: b._id });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.messages.length, 500);
+  assert.equal(res.data.messages[0].text, 'msg 5'); // the 5 oldest are left out
+  assert.equal(res.data.messages.at(-1).text, 'msg 504'); // the newest is included, last
 });
 
 test('Live SSE stream receives conversation events for the business', async () => {
@@ -347,6 +394,50 @@ test('Birthday campaign route greets matching customers once per year', async ()
     const second = await api('/campaigns/birthday/run', { method: 'POST', businessId: b._id });
     assert.equal(second.status, 200);
     assert.equal(second.data.sent, 0);
+  } finally {
+    graph.restore();
+  }
+});
+
+test('markOrderPaid: concurrent calls (webhook retries, double clicks) settle the order exactly once', async () => {
+  const { Product } = await import('../src/models/index.js');
+  const { markOrderPaid } = await import('../src/services/orders.js');
+  const graph = installGraphStub();
+  try {
+    const b = await Business.create({
+      ownerId: 'test_user',
+      name: 'Race Shop',
+      agent: { enabled: false },
+      channels: { whatsapp: { enabled: true, phoneNumberId: 'PN-RACE', accessToken: 'tok' } },
+    });
+    const customer = await Customer.create({ business: b._id, name: 'Ada', identities: { whatsapp: '2348011116666' } });
+    const conversation = await Conversation.create({ business: b._id, customer: customer._id, channel: 'whatsapp', mode: 'ai', lastInboundAt: new Date() });
+    const product = await Product.create({ business: b._id, name: 'Ankara Wrap Dress', price: 18500, stock: 10 });
+    await Order.create({
+      business: b._id,
+      customer: customer._id,
+      conversation: conversation._id,
+      items: [{ product: product._id, name: product.name, unitPrice: 18500, quantity: 2 }],
+      total: 37000,
+      currency: 'NGN',
+      paymentReference: 'CLS-RACE-1',
+      status: 'pending_payment',
+    });
+
+    const results = await Promise.all(Array.from({ length: 5 }, () => markOrderPaid('CLS-RACE-1', { paidAmountMinor: 3_700_000 })));
+    assert.ok(results.every((o) => o?.status === 'paid'));
+
+    const order = await Order.findOne({ paymentReference: 'CLS-RACE-1' });
+    assert.equal(order.status, 'paid');
+    const updatedCustomer = await Customer.findById(customer._id);
+    assert.equal(updatedCustomer.totalSpent, 37000);
+    assert.equal(updatedCustomer.ordersCount, 1);
+    assert.equal((await Product.findById(product._id)).stock, 8);
+
+    const notes = await Message.find({ conversation: conversation._id, type: 'note', text: /Payment received/ });
+    assert.equal(notes.length, 1);
+    assert.equal(await Message.countDocuments({ conversation: conversation._id, type: 'payment_confirmation' }), 1);
+    assert.equal(graph.calls.filter((c) => c.method === 'POST' && c.path === '/PN-RACE/messages').length, 1);
   } finally {
     graph.restore();
   }

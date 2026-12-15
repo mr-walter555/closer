@@ -41,6 +41,7 @@ export async function transcribeAudioDataUrl(dataUrl) {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Transcription failed (${res.status})`);
   const data = await res.json().catch(() => ({}));

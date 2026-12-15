@@ -121,27 +121,38 @@ export async function createPaymentRequest({
 }
 
 /**
- * Mark an order paid (idempotent). Called from the Paystack webhook after verification,
- * or from the dev payment page. Sends the customer a confirmation if the window is open.
+ * Mark an order paid (idempotent, safe under concurrency). Called from the Paystack webhook after
+ * verification, the team's "mark paid" button, or the dev payment page. Sends the customer a
+ * confirmation if the window is open.
+ *
+ * The status change is a single conditional update, so when Paystack retries or two calls race,
+ * exactly one call wins and runs the side effects (spend, stock, note, confirmation).
  */
+const SETTLED = ['paid', 'fulfilled'];
+
 export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } = {}) {
-  const order = await Order.findOne({ paymentReference: reference });
-  if (!order) return null;
-  if (order.status === 'paid' || order.status === 'fulfilled') return order;
-  if (paidAmountMinor !== undefined && Number(paidAmountMinor) < toMinor(order.total)) {
-    order.status = 'failed';
-    order.note = `Underpaid: received ${paidAmountMinor} minor units`;
-    await order.save();
-    return order;
+  const current = await Order.findOne({ paymentReference: reference });
+  if (!current) return null;
+  if (SETTLED.includes(current.status)) return current;
+
+  const unsettled = { paymentReference: reference, status: { $nin: SETTLED } };
+  if (paidAmountMinor !== undefined && Number(paidAmountMinor) < toMinor(current.total)) {
+    const failed = await Order.findOneAndUpdate(
+      unsettled,
+      { $set: { status: 'failed', note: `Underpaid: received ${paidAmountMinor} minor units` } },
+      { returnDocument: 'after' }
+    );
+    return failed || Order.findOne({ paymentReference: reference });
   }
 
-  order.status = 'paid';
-  order.paidAt = new Date();
-  if (confirmedBy) {
-    order.paymentConfirmedBy = String(confirmedBy);
-    order.paymentConfirmedAt = new Date();
-  }
-  await order.save();
+  const now = new Date();
+  const order = await Order.findOneAndUpdate(
+    unsettled,
+    { $set: { status: 'paid', paidAt: now, ...(confirmedBy ? { paymentConfirmedBy: String(confirmedBy), paymentConfirmedAt: now } : {}) } },
+    { returnDocument: 'after' }
+  );
+  // Another call marked it paid first; it has already done the follow-up work.
+  if (!order) return Order.findOne({ paymentReference: reference });
 
   await Customer.updateOne({ _id: order.customer }, { $inc: { totalSpent: order.total, ordersCount: 1 } });
   for (const line of order.items) {

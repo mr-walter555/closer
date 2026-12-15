@@ -5,10 +5,10 @@
 export const MAX_MEDIA_BYTES = 1_500_000;
 
 /** Fetch a remote media URL and return a data URL, or null when it fails or is too large. */
-export async function fetchMediaAsDataUrl(url, { headers, maxBytes = MAX_MEDIA_BYTES } = {}) {
+export async function fetchMediaAsDataUrl(url, { headers, maxBytes = MAX_MEDIA_BYTES, timeoutMs = 20_000 } = {}) {
   if (!url || !/^https?:\/\//i.test(url)) return null;
   try {
-    const res = await fetch(url, { headers });
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
     const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!type || type === 'application/octet-stream') return null;

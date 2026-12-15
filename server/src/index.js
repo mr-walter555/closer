@@ -20,6 +20,15 @@ const app = createApp();
 app.listen(config.port, () => {
   console.log(`Closer API on http://localhost:${config.port}`);
   if (config.enableSimulator) console.log('Simulator enabled: POST /api/dev/simulate');
+  if (config.devMode && process.env.DEV_AUTH_USER_ID) {
+    const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(config.publicUrl);
+    console.warn(
+      local
+        ? `[auth] DEV_MODE login bypass is ON: every request acts as ${process.env.DEV_AUTH_USER_ID}.`
+        : `[auth] WARNING: DEV_MODE login bypass is ON and PUBLIC_URL (${config.publicUrl}) is not localhost. ` +
+            'Anyone who can reach this server has full access without signing in. Use Clerk or turn DEV_MODE off.'
+    );
+  }
 });
 
 // Money Brief every morning (default 07:00 Lagos time) for yesterday, also sent to the owner's WhatsApp when configured.
