@@ -17,7 +17,12 @@ vi.mock('../../lib/hooks', () => ({
           body: 'Hi {{1}}, just a reminder that your order {{2}} is awaiting payment. Reply here if you need help.',
           variables: 2,
         },
-        { name: 'hello_world', language: 'en_US', body: 'Hello customer, welcome to our store. How can we help you today?', variables: 0 },
+        {
+          name: 'hello_world',
+          language: 'en_US',
+          body: 'Hello customer, welcome to our store. How can we help you today?',
+          variables: 0,
+        },
       ],
     },
   }),
@@ -38,10 +43,18 @@ describe('TemplateModal', () => {
     const select = screen.getByLabelText('Template');
     expect(select.value).toBe('payment_reminder|en_US');
 
-    expect(screen.getByText('Hi {{1}}, just a reminder that your order {{2}} is awaiting payment. Reply here if you need help.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Hi {{1}}, just a reminder that your order {{2}} is awaiting payment. Reply here if you need help.'
+      )
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Variable {{1}}'), { target: { value: 'Ada' } });
     fireEvent.change(screen.getByLabelText('Variable {{2}}'), { target: { value: 'CLS-1' } });
-    expect(screen.getByText('Hi Ada, just a reminder that your order CLS-1 is awaiting payment. Reply here if you need help.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Hi Ada, just a reminder that your order CLS-1 is awaiting payment. Reply here if you need help.'
+      )
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Send template' }));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));

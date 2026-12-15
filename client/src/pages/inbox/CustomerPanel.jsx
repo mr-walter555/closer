@@ -15,7 +15,13 @@ const STATUS = {
 export function OrderStatus({ status }) {
   const [label, tone] = STATUS[status] || [status, 'bg-surface-active text-secondary'];
   return (
-    <span data-status-pill className={cn('inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold whitespace-nowrap', tone)}>
+    <span
+      data-status-pill
+      className={cn(
+        'inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold whitespace-nowrap',
+        tone
+      )}
+    >
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
       {label}
     </span>
@@ -29,7 +35,10 @@ const LOW_STOCK = 5;
 /** Docked panel on wide screens. On smaller screens Thread shows <CustomerDetails> in a Drawer instead. */
 export default function CustomerPanel(props) {
   return (
-    <aside aria-label="Product, order and customer" className="hidden w-76 shrink-0 overflow-y-auto border-l border-border bg-surface lg:block">
+    <aside
+      aria-label="Product, order and customer"
+      className="hidden w-76 shrink-0 overflow-y-auto border-l border-border bg-surface lg:block"
+    >
       <CustomerDetails {...props} />
     </aside>
   );
@@ -81,15 +90,25 @@ export function CustomerDetails({ orders, messages, customer, agentName = 'AI' }
   const more = (order?.items?.length || 0) - 1;
   const item = first ? `${first.quantity}× ${first.name}${more > 0 ? ` +${more}` : ''}` : null;
   const delivery = order?.delivery;
-  const deliveryText = delivery ? [delivery.area || delivery.label, delivery.fee != null && money(delivery.fee, order.currency)].filter(Boolean).join(' · ') : null;
+  const deliveryText = delivery
+    ? [delivery.area || delivery.label, delivery.fee != null && money(delivery.fee, order.currency)]
+        .filter(Boolean)
+        .join(' · ')
+    : null;
 
-  const spent = customer?.totalSpent ?? (orders || []).filter((o) => o.status === 'paid' || o.status === 'fulfilled').reduce((s, o) => s + (o.total || 0), 0);
+  const spent =
+    customer?.totalSpent ??
+    (orders || [])
+      .filter((o) => o.status === 'paid' || o.status === 'fulfilled')
+      .reduce((s, o) => s + (o.total || 0), 0);
   const orderCount = customer?.ordersCount ?? (orders || []).length;
   const chips = (customer?.facts || []).map(factChip).filter(Boolean);
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(order.paymentMethod === 'bank_transfer' ? order.bankTransfer?.accountNumber || '' : order.paymentUrl || '');
+      await navigator.clipboard.writeText(
+        order.paymentMethod === 'bank_transfer' ? order.bankTransfer?.accountNumber || '' : order.paymentUrl || ''
+      );
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -135,10 +154,14 @@ export function CustomerDetails({ orders, messages, customer, agentName = 'AI' }
               <Line label="Item" value={item} />
               <Line label="Delivery" value={deliveryText} />
               {order.paymentMethod === 'bank_transfer' && <Line label="Bank" value={order.bankTransfer?.bankName} />}
-              {order.paymentMethod === 'bank_transfer' && <Line label="Account no." value={order.bankTransfer?.accountNumber} />}
+              {order.paymentMethod === 'bank_transfer' && (
+                <Line label="Account no." value={order.bankTransfer?.accountNumber} />
+              )}
               <div className="mt-1 flex min-h-8 items-center justify-between gap-3 border-t border-border pt-2">
                 <dt className="text-body font-semibold text-primary">Total</dt>
-                <dd className="text-body font-semibold text-primary tabular-nums">{money(order.total, order.currency)}</dd>
+                <dd className="text-body font-semibold text-primary tabular-nums">
+                  {money(order.total, order.currency)}
+                </dd>
               </div>
             </dl>
             <p className="mt-2 text-caption text-tertiary">
@@ -146,7 +169,11 @@ export function CustomerDetails({ orders, messages, customer, agentName = 'AI' }
               {(order.paymentUrl || order.paymentMethod === 'bank_transfer') && (
                 <>
                   {' · '}
-                  <button type="button" onClick={copyLink} className="focus-ring rounded-chip font-semibold text-accent-text hover:underline">
+                  <button
+                    type="button"
+                    onClick={copyLink}
+                    className="focus-ring rounded-chip font-semibold text-accent-text hover:underline"
+                  >
                     {copied ? 'Copied' : order.paymentMethod === 'bank_transfer' ? 'Copy account number' : 'Copy link'}
                   </button>
                 </>
@@ -181,7 +208,9 @@ export function CustomerDetails({ orders, messages, customer, agentName = 'AI' }
             ))}
           </ul>
         ) : (
-          <p className="text-caption text-tertiary">Nothing saved yet. {agentName} remembers sizes, cities and preferences as they come up.</p>
+          <p className="text-caption text-tertiary">
+            Nothing saved yet. {agentName} remembers sizes, cities and preferences as they come up.
+          </p>
         )}
       </section>
     </div>
@@ -210,7 +239,10 @@ function ProductPhoto({ product }) {
   return src ? (
     <img src={src} alt="" className="size-12 shrink-0 rounded-control border border-border object-cover" />
   ) : (
-    <span className="grid size-12 shrink-0 place-items-center rounded-control border border-border bg-surface-active text-icon" aria-hidden="true">
+    <span
+      className="grid size-12 shrink-0 place-items-center rounded-control border border-border bg-surface-active text-icon"
+      aria-hidden="true"
+    >
       <Package size={20} />
     </span>
   );
@@ -232,8 +264,18 @@ function Stock({ stock }) {
         )}
       </div>
       {counted && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active" role="meter" aria-label="Stock level" aria-valuemin={0} aria-valuemax={STOCK_BAR_FULL} aria-valuenow={Math.min(stock, STOCK_BAR_FULL)}>
-          <div className={cn('h-full rounded-full', low ? 'bg-warning' : 'bg-accent-text')} style={{ width: `${pct * 100}%` }} />
+        <div
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active"
+          role="meter"
+          aria-label="Stock level"
+          aria-valuemin={0}
+          aria-valuemax={STOCK_BAR_FULL}
+          aria-valuenow={Math.min(stock, STOCK_BAR_FULL)}
+        >
+          <div
+            className={cn('h-full rounded-full', low ? 'bg-warning' : 'bg-accent-text')}
+            style={{ width: `${pct * 100}%` }}
+          />
         </div>
       )}
     </div>

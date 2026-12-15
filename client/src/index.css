@@ -1,13 +1,13 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "./styles/tokens.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './styles/tokens.css';
 
 /* shadcn's `dark:` utilities follow our [data-theme="dark"] switch. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* Motion tokens: one curve (--ease-out), three durations. Transform + opacity only. */
 @theme {
-  --font-feature-settings: "tnum";
+  --font-feature-settings: 'tnum';
 
   --animate-fade-in: fade-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-pop-in: pop-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -20,33 +20,68 @@
   --animate-paid-flash: paid-flash 900ms ease-out;
 
   @keyframes message-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes message-send {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes paid-flash {
-    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent); }
-    100% { box-shadow: 0 0 0 12px transparent; }
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent);
+    }
+    100% {
+      box-shadow: 0 0 0 12px transparent;
+    }
   }
 
   @keyframes slide-in {
-    from { transform: translateX(100%); }
-    to { transform: none; }
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: none;
+    }
   }
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   @keyframes pop-in {
-    from { opacity: 0; transform: translateY(4px) scale(0.98); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes shimmer {
-    0%, 100% { opacity: 0.55; }
-    50% { opacity: 1; }
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 }
 
@@ -54,13 +89,34 @@
 @layer base {
   /* shadcn components use a bare `border`; make its default colour the soft token,
      not Tailwind v4's currentColor. Explicit border-* classes still win. */
-  *, ::before, ::after { border-color: var(--border); }
-  html, body { height: 100%; }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html,
+  body {
+    height: 100%;
+  }
   /* dvh tracks the visible viewport, so the reply box stays above the phone keyboard. */
-  #root { height: 100%; height: 100dvh; }
+  #root {
+    height: 100%;
+    height: 100dvh;
+  }
   /* Geist Variable everywhere: the page, form controls (browsers give these their own font), pop-ups
      rendered outside #root, keyboard hints, code and chart labels. No monospace or serif anywhere. */
-  html, body, button, input, select, textarea, optgroup, kbd, code, pre, samp, svg text {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  optgroup,
+  kbd,
+  code,
+  pre,
+  samp,
+  svg text {
     @apply font-sans;
   }
   body {
@@ -70,37 +126,67 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { text-wrap: balance; }
-  p { text-wrap: pretty; }
-  ::selection { background: var(--accent-subtle); color: var(--text-primary); }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--accent-subtle);
+    color: var(--text-primary);
+  }
   /* Scrollbars stay invisible until you hover the area that scrolls. */
-  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  *:hover { scrollbar-color: var(--border-strong) transparent; }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 /* ── Component-level motion (layered so reduced-motion can override it) ── */
 @layer components {
   /* "Ada is typing…" dots */
-  .typing-dot { animation: typing-dot 1.2s ease-in-out infinite; }
-  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
-  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  .typing-dot {
+    animation: typing-dot 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.3s;
+  }
 }
 @keyframes typing-dot {
-  0%, 80%, 100% { opacity: 0.25; }
-  40% { opacity: 1; }
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
 }
 
 /* Reduced motion. Unlayered, so it beats every layered rule above and all
    Tailwind utilities without needing !important. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 1ms;
     animation-iteration-count: 1;
     transition-duration: 1ms;
     transition-delay: 0ms;
     scroll-behavior: auto;
   }
-  .typing-dot { opacity: 0.6; }
+  .typing-dot {
+    opacity: 0.6;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -112,7 +198,7 @@
   position: relative;
   @media (pointer: coarse) {
     &::after {
-      content: "";
+      content: '';
       position: absolute;
       top: 50%;
       left: 50%;
@@ -133,7 +219,11 @@
 
 /* Faint dot grid for canvases (the chat background). Follows the theme. */
 @utility bg-dots {
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-primary) 10%, transparent) 1px, transparent 1.25px);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--text-primary) 10%, transparent) 1px,
+    transparent 1.25px
+  );
   background-size: 16px 16px;
 }
 
@@ -161,7 +251,11 @@
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-  &:disabled, &[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
+  &:disabled,
+  &[aria-disabled='true'] {
+    pointer-events: none;
+    opacity: 0.5;
+  }
 }
 @utility btn-sm {
   @apply h-9 gap-1.5 px-4;
@@ -171,21 +265,35 @@
 }
 @utility btn-primary {
   @apply btn bg-accent text-on-accent shadow-xs;
-  &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--accent) 90%, transparent); }
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--accent) 90%, transparent);
+  }
 }
 @utility btn-secondary {
   @apply btn border border-border bg-surface text-primary shadow-xs;
-  &:hover:not(:disabled) { background-color: var(--surface-hover); }
-  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); border-color: var(--border-strong); }
-  [data-theme="dark"] &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--border-strong) 50%, transparent); }
+  &:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+  }
+  [data-theme='dark'] & {
+    background-color: color-mix(in oklab, var(--border-strong) 30%, transparent);
+    border-color: var(--border-strong);
+  }
+  [data-theme='dark'] &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--border-strong) 50%, transparent);
+  }
 }
 @utility btn-tertiary {
   @apply btn bg-transparent text-secondary;
-  &:hover:not(:disabled) { background-color: var(--surface-active); color: var(--text-primary); }
+  &:hover:not(:disabled) {
+    background-color: var(--surface-active);
+    color: var(--text-primary);
+  }
 }
 @utility btn-danger {
   @apply btn bg-danger text-on-danger shadow-xs;
-  &:hover:not(:disabled) { background-color: color-mix(in oklab, var(--danger) 90%, transparent); }
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--danger) 90%, transparent);
+  }
 }
 
 /* Square icon-only button (32px; 28px with icon-btn-sm). Always give it an aria-label. */
@@ -194,8 +302,14 @@
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
-  &:hover:not(:disabled) { background-color: var(--surface-active); color: var(--text-primary); }
-  &:disabled { pointer-events: none; opacity: 0.4; }
+  &:hover:not(:disabled) {
+    background-color: var(--surface-active);
+    color: var(--text-primary);
+  }
+  &:disabled {
+    pointer-events: none;
+    opacity: 0.4;
+  }
 }
 @utility icon-btn-sm {
   @apply icon-btn size-7;
@@ -209,11 +323,24 @@
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); }
-  &:focus { outline: none; border-color: var(--text-tertiary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent); }
-  &[aria-invalid="true"] { border-color: var(--danger); }
-  &[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 20%, transparent); }
-  &:disabled { cursor: not-allowed; opacity: 0.5; }
+  [data-theme='dark'] & {
+    background-color: color-mix(in oklab, var(--border-strong) 30%, transparent);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--text-tertiary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  &[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 20%, transparent);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 }
 /* Wrapper that looks like an input and holds other controls (reply box, search). */
 @utility field-shell {
@@ -221,8 +348,13 @@
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
-  [data-theme="dark"] & { background-color: color-mix(in oklab, var(--border-strong) 30%, transparent); }
-  &:focus-within { border-color: var(--text-tertiary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent); }
+  [data-theme='dark'] & {
+    background-color: color-mix(in oklab, var(--border-strong) 30%, transparent);
+  }
+  &:focus-within {
+    border-color: var(--text-tertiary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--text-tertiary) 50%, transparent);
+  }
 }
 @utility label {
   @apply mb-2 block text-sm font-medium text-primary;

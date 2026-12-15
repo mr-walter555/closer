@@ -22,7 +22,9 @@ describe('aiTypingFromThread', () => {
     const fresh = [{ direction: 'inbound', sender: 'customer', createdAt: now }];
     expect(aiTypingFromThread('ai', fresh, false)).toBe(false);
     expect(aiTypingFromThread('human', fresh, true)).toBe(false);
-    expect(aiTypingFromThread('ai', [{ direction: 'inbound', sender: 'customer', createdAt: '2020-01-01T00:00:00Z' }], true)).toBe(false);
+    expect(
+      aiTypingFromThread('ai', [{ direction: 'inbound', sender: 'customer', createdAt: '2020-01-01T00:00:00Z' }], true)
+    ).toBe(false);
   });
 });
 

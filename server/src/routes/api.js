@@ -25,11 +25,17 @@ api.use(requireUser);
 
 api.get('/me', async (req, res) => {
   const [businesses, profile] = await Promise.all([
-    Business.find({ $or: [{ ownerId: req.userId }, { memberIds: req.userId }] }).select('name logo currency createdAt ownerId'),
+    Business.find({ $or: [{ ownerId: req.userId }, { memberIds: req.userId }] }).select(
+      'name logo currency createdAt ownerId'
+    ),
     getUserProfile(req.userId),
   ]);
   const owns = businesses.some((b) => b.ownerId === req.userId);
-  res.json({ userId: req.userId, user: { ...profile, role: owns || !businesses.length ? 'owner' : 'member' }, businesses });
+  res.json({
+    userId: req.userId,
+    user: { ...profile, role: owns || !businesses.length ? 'owner' : 'member' },
+    businesses,
+  });
 });
 
 api.post('/businesses', async (req, res) => {
@@ -62,7 +68,6 @@ const AGENT_FIELDS = [
   'birthdayEnabled',
   'birthdayTemplate',
 ];
-
 
 api.get('/business', async (req, res) => {
   const secrets = await Business.findById(req.business._id).select(SECRET_SELECT);
@@ -98,29 +103,40 @@ api.patch('/business', async (req, res) => {
   }
   if (body.agent) {
     Object.assign(b.agent, pick(body.agent, AGENT_FIELDS));
-    if (body.agent.handoffWhen) Object.assign(b.agent.handoffWhen, pick(body.agent.handoffWhen, ['upset', 'bigOrder', 'asksHuman']));
+    if (body.agent.handoffWhen)
+      Object.assign(b.agent.handoffWhen, pick(body.agent.handoffWhen, ['upset', 'bigOrder', 'asksHuman']));
   }
   // Channels are connected through /channels/* (Meta's popups). Here: the "replies here" switches,
   // plus hand-entered IDs and tokens, which are a development-only fallback.
   for (const key of ['whatsapp', 'instagram', 'messenger', 'tiktok']) {
     const input = body.channels?.[key];
-    if (input?.enabled !== undefined) b.channels[key].enabled = Boolean(input.enabled) && Boolean(b.channels[key].accessToken || input.accessToken);
+    if (input?.enabled !== undefined)
+      b.channels[key].enabled = Boolean(input.enabled) && Boolean(b.channels[key].accessToken || input.accessToken);
   }
   if (!config.isProd && body.channels?.whatsapp) {
     const input = body.channels.whatsapp;
     Object.assign(b.channels.whatsapp, pick(input, ['phoneNumberId', 'businessAccountId', 'displayPhone']));
-    if (input.accessToken) Object.assign(b.channels.whatsapp, { accessToken: input.accessToken, status: 'connected', lastError: undefined });
+    if (input.accessToken)
+      Object.assign(b.channels.whatsapp, { accessToken: input.accessToken, status: 'connected', lastError: undefined });
   }
   if (!config.isProd && body.channels?.instagram) {
     const input = body.channels.instagram;
     Object.assign(b.channels.instagram, pick(input, ['igUserId', 'username']));
-    if (input.accessToken) Object.assign(b.channels.instagram, { accessToken: input.accessToken, connectedVia: input.connectedVia === 'facebook' ? 'facebook' : 'instagram_login' });
+    if (input.accessToken)
+      Object.assign(b.channels.instagram, {
+        accessToken: input.accessToken,
+        connectedVia: input.connectedVia === 'facebook' ? 'facebook' : 'instagram_login',
+      });
   }
   if (body.paystack) {
     if (body.paystack.callbackUrl !== undefined) b.paystack.callbackUrl = body.paystack.callbackUrl;
     if (body.paystack.secretKey) b.paystack.secretKey = body.paystack.secretKey;
   }
-  if (body.bankTransfer) b.bankTransfer = { ...b.bankTransfer?.toObject?.(), ...pick(body.bankTransfer, ['bankName', 'accountName', 'accountNumber']) };
+  if (body.bankTransfer)
+    b.bankTransfer = {
+      ...b.bankTransfer?.toObject?.(),
+      ...pick(body.bankTransfer, ['bankName', 'accountName', 'accountNumber']),
+    };
   if (Array.isArray(body.memberIds)) b.memberIds = body.memberIds.map(String);
   await b.save();
   publishEvent(b._id, { type: 'business' });
@@ -143,7 +159,9 @@ api.get('/conversations', async (req, res) => {
   if (req.query.channel) filter.channel = req.query.channel;
   if (req.query.q) {
     const rx = new RegExp(String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    const customers = await Customer.find({ business: req.business._id, $or: [{ name: rx }, { phone: rx }] }).select('_id');
+    const customers = await Customer.find({ business: req.business._id, $or: [{ name: rx }, { phone: rx }] }).select(
+      '_id'
+    );
     filter.$or = [{ customer: { $in: customers.map((c) => c._id) } }, { lastMessagePreview: rx }];
   }
   const conversations = await Conversation.find(filter)
@@ -165,7 +183,14 @@ api.get('/conversations/:id', async (req, res) => {
   const messages = (await Message.find({ conversation: c._id }).sort({ createdAt: -1, _id: -1 }).limit(500)).reverse();
   const orders = await Order.find({ customer: c.customer._id }).sort({ createdAt: -1 }).limit(10);
   const policy = sendPolicy(c, 'agent');
-  res.json({ conversation: { ...c.toObject(), windowOpen: c.windowOpen() }, messages, orders, canReply: policy.allowed, replyBlockedReason: policy.reason, humanAgentTag: policy.humanAgentTag });
+  res.json({
+    conversation: { ...c.toObject(), windowOpen: c.windowOpen() },
+    messages,
+    orders,
+    canReply: policy.allowed,
+    replyBlockedReason: policy.reason,
+    humanAgentTag: policy.humanAgentTag,
+  });
 });
 
 api.post('/conversations/:id/read', async (req, res) => {
@@ -188,7 +213,12 @@ api.post('/conversations/:id/messages', async (req, res) => {
   checkText(req.body, { text: 4096 });
   // A manual reply supersedes any pending AI draft.
   await Message.deleteMany({ conversation: c._id, status: 'draft' });
-  const message = await sendOutbound({ conversationId: c._id, text: req.body?.text, sender: 'agent', agentId: req.userId });
+  const message = await sendOutbound({
+    conversationId: c._id,
+    text: req.body?.text,
+    sender: 'agent',
+    agentId: req.userId,
+  });
   res.status(201).json(message);
 });
 
@@ -208,7 +238,10 @@ api.post('/conversations/:id/mode', async (req, res) => {
     await Message.deleteMany({ conversation: c._id, status: 'draft' });
   }
   await c.save();
-  await addSystemNote(c, mode === 'ai' ? 'AI resumed' : mode === 'human' ? 'Team member took over' : 'Conversation closed');
+  await addSystemNote(
+    c,
+    mode === 'ai' ? 'AI resumed' : mode === 'human' ? 'Team member took over' : 'Conversation closed'
+  );
   // If the customer is waiting, let the AI pick up straight away.
   if (mode === 'ai' && req.body?.replyNow) scheduleAgentReply(c._id);
   publishEvent(req.business._id, { type: 'conversation', id: String(c._id) });
@@ -223,7 +256,8 @@ api.post('/conversations/:id/template', async (req, res) => {
   if (!String(name || '').trim()) throw new HttpError(400, 'Template name is required');
   const params = Array.isArray(bodyParams) ? bodyParams.map(String) : [];
   if (params.length > 10) throw new HttpError(400, 'A template can take at most 10 variables');
-  if (params.some((p) => p.length > 1024)) throw new HttpError(400, 'Each template variable must be at most 1024 characters');
+  if (params.some((p) => p.length > 1024))
+    throw new HttpError(400, 'Each template variable must be at most 1024 characters');
   const message = await sendTemplate({
     conversationId: c._id,
     name: String(name).trim(),
@@ -293,7 +327,8 @@ api.patch('/customers/:id', async (req, res) => {
   checkStringList(body.tags, 'tags', { maxItems: 50, maxLength: 50 });
   checkStringList(body.removeFacts, 'removeFacts', { maxItems: 100, maxLength: 60 });
   if (body.setFacts !== undefined) {
-    if (!Array.isArray(body.setFacts) || body.setFacts.length > 50) throw new HttpError(400, 'setFacts must be a list of at most 50 items');
+    if (!Array.isArray(body.setFacts) || body.setFacts.length > 50)
+      throw new HttpError(400, 'setFacts must be a list of at most 50 items');
     for (const f of body.setFacts) checkText(f, { key: 60, value: 500 });
   }
   Object.assign(customer, pick(body, ['name', 'email', 'phone', 'birthday', 'notes', 'tags']));
@@ -306,7 +341,17 @@ api.patch('/customers/:id', async (req, res) => {
 
 /* ---------- Products ---------- */
 
-const PRODUCT_FIELDS = ['name', 'sku', 'description', 'price', 'stock', 'leadTimeDays', 'category', 'imageUrl', 'active'];
+const PRODUCT_FIELDS = [
+  'name',
+  'sku',
+  'description',
+  'price',
+  'stock',
+  'leadTimeDays',
+  'category',
+  'imageUrl',
+  'active',
+];
 
 /** Checks the product fields that were sent (create and edit). */
 function checkProduct(body = {}) {
@@ -329,14 +374,22 @@ api.post('/products', async (req, res) => {
 });
 api.patch('/products/:id', async (req, res) => {
   checkProduct(req.body);
-  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: pick(req.body, PRODUCT_FIELDS) }, { returnDocument: 'after', runValidators: true });
+  const p = await Product.findOneAndUpdate(
+    { _id: req.params.id, business: req.business._id },
+    { $set: pick(req.body, PRODUCT_FIELDS) },
+    { returnDocument: 'after', runValidators: true }
+  );
   if (!p) throw new HttpError(404, 'Product not found');
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
   res.json(p);
 });
 api.delete('/products/:id', async (req, res) => {
   // Soft delete keeps old orders readable.
-  const p = await Product.findOneAndUpdate({ _id: req.params.id, business: req.business._id }, { $set: { active: false } }, { returnDocument: 'after' });
+  const p = await Product.findOneAndUpdate(
+    { _id: req.params.id, business: req.business._id },
+    { $set: { active: false } },
+    { returnDocument: 'after' }
+  );
   if (!p) throw new HttpError(404, 'Product not found');
   publishEvent(req.business._id, { type: 'product', id: String(p._id) });
   res.json(p);
@@ -361,7 +414,13 @@ export function zoneUpdate(body = {}) {
 async function zoneOrderCounts(businessId) {
   const since = new Date(Date.now() - 30 * 86400000);
   const rows = await Order.aggregate([
-    { $match: { business: new mongoose.Types.ObjectId(String(businessId)), deliveryZone: { $exists: true }, createdAt: { $gte: since } } },
+    {
+      $match: {
+        business: new mongoose.Types.ObjectId(String(businessId)),
+        deliveryZone: { $exists: true },
+        createdAt: { $gte: since },
+      },
+    },
     { $group: { _id: '$deliveryZone', n: { $sum: 1 } } },
   ]);
   return new Map(rows.map((r) => [String(r._id), r.n]));
@@ -376,7 +435,10 @@ async function findZone(req) {
 }
 
 api.get('/delivery-zones', async (req, res) => {
-  const [zones, counts] = await Promise.all([DeliveryZone.find({ business: req.business._id }).sort({ createdAt: 1 }), zoneOrderCounts(req.business._id)]);
+  const [zones, counts] = await Promise.all([
+    DeliveryZone.find({ business: req.business._id }).sort({ createdAt: 1 }),
+    zoneOrderCounts(req.business._id),
+  ]);
   res.json(zones.map((z) => zoneView(z, counts)));
 });
 api.post('/delivery-zones', async (req, res) => {
@@ -423,7 +485,9 @@ api.post('/conversations/:id/payment-link', async (req, res) => {
   let message = null;
   if (req.body?.send !== false) {
     const lines = order.items.map((i) => `${i.quantity} x ${i.name}`).join(', ');
-    const delivery = order.deliveryFee ? ` (includes ${formatMoney(order.deliveryFee, order.currency)} delivery${order.deliveryZoneName ? ` to ${order.deliveryZoneName}` : ''})` : '';
+    const delivery = order.deliveryFee
+      ? ` (includes ${formatMoney(order.deliveryFee, order.currency)} delivery${order.deliveryZoneName ? ` to ${order.deliveryZoneName}` : ''})`
+      : '';
     const bankTransfer = order.paymentMethod === 'bank_transfer';
     const text = bankTransfer
       ? `Please transfer ${formatMoney(order.total, order.currency)}${delivery} for ${lines} to:\n${order.bankTransfer.bankName}\nAccount name: ${order.bankTransfer.accountName}\nAccount number: ${order.bankTransfer.accountNumber}\nReference: ${order.paymentReference}\nOur team will confirm once payment is received.`
@@ -443,7 +507,8 @@ api.post('/conversations/:id/payment-link', async (req, res) => {
 api.post('/orders/:id/mark-paid', async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, business: req.business._id });
   if (!order) throw new HttpError(404, 'Order not found');
-  if (order.paymentMethod !== 'bank_transfer') throw new HttpError(400, 'Only bank-transfer orders can be manually confirmed');
+  if (order.paymentMethod !== 'bank_transfer')
+    throw new HttpError(400, 'Only bank-transfer orders can be manually confirmed');
   const paid = await markOrderPaid(order.paymentReference, { confirmedBy: req.userId });
   res.json(paid);
 });
@@ -453,7 +518,9 @@ api.post('/orders/:id/follow-up', async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, business: req.business._id });
   if (!order) throw new HttpError(404, 'Order not found');
   if (order.status !== 'pending_payment') throw new HttpError(409, 'Only unpaid orders can be followed up');
-  const conversation = order.conversation ? await Conversation.findOne({ _id: order.conversation, business: req.business._id }) : null;
+  const conversation = order.conversation
+    ? await Conversation.findOne({ _id: order.conversation, business: req.business._id })
+    : null;
   if (!conversation) throw new HttpError(400, 'This order has no conversation to message');
   const message = await sendOrderFollowUp({
     order,
@@ -481,7 +548,12 @@ api.patch('/orders/:id', async (req, res) => {
   if (order.conversation) {
     const conversation = await Conversation.findById(order.conversation);
     if (conversation) {
-      await addSystemNote(conversation, status === 'fulfilled' ? `Order ${order.paymentReference} marked delivered` : `Order ${order.paymentReference} cancelled`);
+      await addSystemNote(
+        conversation,
+        status === 'fulfilled'
+          ? `Order ${order.paymentReference} marked delivered`
+          : `Order ${order.paymentReference} cancelled`
+      );
     }
   }
   publishEvent(req.business._id, { type: 'order', id: String(order._id) });

@@ -18,7 +18,8 @@ export function serializeBusiness(b, withSecrets) {
   delete ch.whatsapp.pin;
   delete ch.tiktok.refreshToken;
   // Numbers connected by hand (before Embedded Signup) count as connected.
-  if (ch.whatsapp.hasToken && (!ch.whatsapp.status || ch.whatsapp.status === 'disconnected')) ch.whatsapp.status = 'connected';
+  if (ch.whatsapp.hasToken && (!ch.whatsapp.status || ch.whatsapp.status === 'disconnected'))
+    ch.whatsapp.status = 'connected';
   o.meta = { hasFacebookLogin: Boolean(s.meta?.userToken) };
   o.paystack = { callbackUrl: o.paystack?.callbackUrl, hasKey: Boolean(s.paystack?.secretKey) };
   o.bankTransfer = {

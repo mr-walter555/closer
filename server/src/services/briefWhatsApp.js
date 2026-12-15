@@ -9,7 +9,11 @@ export function normalizePhoneNumber(value) {
 
 /** Body parameters for the Money Brief template: business name, date, summary. */
 export function briefTemplateParams(business, brief) {
-  return [String(business?.name || '').slice(0, 120), String(brief?.date || ''), String(brief?.summary || '').slice(0, 900)];
+  return [
+    String(business?.name || '').slice(0, 120),
+    String(brief?.date || ''),
+    String(brief?.summary || '').slice(0, 900),
+  ];
 }
 
 /**
@@ -18,7 +22,8 @@ export function briefTemplateParams(business, brief) {
  */
 export async function sendBriefToWhatsApp(business, brief) {
   const to = normalizePhoneNumber(business?.ownerWhatsApp);
-  if (!to) return { sent: false, status: 400, reason: 'Add your WhatsApp number in Settings to receive the Money Brief.' };
+  if (!to)
+    return { sent: false, status: 400, reason: 'Add your WhatsApp number in Settings to receive the Money Brief.' };
 
   const full = await loadBusinessWithTokens(business._id);
   const wa = full?.channels?.whatsapp;

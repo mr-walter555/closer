@@ -31,7 +31,9 @@ export const TOOLS = [
       'Search the catalog. Always use this before quoting a price or confirming availability. Returns id, name, price, stock and description. Use an empty query to list popular items.',
     input_schema: {
       type: 'object',
-      properties: { query: { type: 'string', description: 'What the customer is looking for, e.g. "red sneakers size 42"' } },
+      properties: {
+        query: { type: 'string', description: 'What the customer is looking for, e.g. "red sneakers size 42"' },
+      },
       required: ['query'],
     },
   },
@@ -53,10 +55,14 @@ export const TOOLS = [
             required: ['product_id', 'quantity'],
           },
         },
-        discount_percent: { type: 'number', description: 'Only if the business allows discounts. Capped automatically.' },
+        discount_percent: {
+          type: 'number',
+          description: 'Only if the business allows discounts. Capped automatically.',
+        },
         delivery_zone_id: {
           type: 'string',
-          description: 'The id of the matching delivery zone from the Delivery list, when the customer gave an area or chose pickup. Its fee is added to the total automatically.',
+          description:
+            'The id of the matching delivery zone from the Delivery list, when the customer gave an area or chose pickup. Its fee is added to the total automatically.',
         },
         note: { type: 'string', description: 'Delivery address or other order notes the customer gave.' },
       },
@@ -114,8 +120,10 @@ export function describeDeliveryZones(zones = [], currency = 'NGN') {
     .map((z) => {
       const where = z.areas?.length ? ` (${z.areas.join(', ')})` : '';
       const id = z._id ? ` [id: ${z._id}]` : '';
-      if (z.type === 'pickup') return `- Pickup: ${z.name}${where}${z.hours ? `, ${z.hours}` : ''}${z.fee ? `, ${formatMoney(z.fee, currency)}` : ', free'}${id}`;
-      const days = z.maxDays > z.minDays ? `${z.minDays}-${z.maxDays} days` : `${z.minDays} day${z.minDays === 1 ? '' : 's'}`;
+      if (z.type === 'pickup')
+        return `- Pickup: ${z.name}${where}${z.hours ? `, ${z.hours}` : ''}${z.fee ? `, ${formatMoney(z.fee, currency)}` : ', free'}${id}`;
+      const days =
+        z.maxDays > z.minDays ? `${z.minDays}-${z.maxDays} days` : `${z.minDays} day${z.minDays === 1 ? '' : 's'}`;
       return `- ${z.name}${where}: ${z.fee ? formatMoney(z.fee, currency) : 'free'}, ${days}${id}`;
     });
   return lines.join('\n') || '- (none set: if asked about delivery, say the team will confirm and hand off)';
@@ -127,9 +135,15 @@ export function buildSystemPrompt({ business, customer, conversation, recentOrde
   const facts = (customer.facts || []).map((f) => `- ${f.key}: ${f.value}`).join('\n') || '- (nothing saved yet)';
   const orders =
     recentOrders
-      .map((o) => `- ${o.paymentReference}: ${o.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')} | ${formatMoney(o.total, o.currency)} | ${o.status}`)
+      .map(
+        (o) =>
+          `- ${o.paymentReference}: ${o.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')} | ${formatMoney(o.total, o.currency)} | ${o.status}`
+      )
       .join('\n') || '- none';
-  const today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: business.timezone || 'Africa/Lagos' }).format(new Date());
+  const today = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'full',
+    timeZone: business.timezone || 'Africa/Lagos',
+  }).format(new Date());
   const formatting =
     conversation.channel === 'whatsapp'
       ? 'WhatsApp formatting: *bold* with single asterisks, no markdown headings or tables.'
@@ -244,10 +258,16 @@ async function runTool(name, input, ctx) {
           .limit(8)
           .catch(() => []);
         if (!products.length) {
-          const words = q.split(/\s+/).filter((w) => w.length > 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          const words = q
+            .split(/\s+/)
+            .filter((w) => w.length > 2)
+            .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
           if (words.length) {
             const rx = new RegExp(words.join('|'), 'i');
-            products = await Product.find({ ...filter, $or: [{ name: rx }, { description: rx }, { category: rx }] }).limit(8);
+            products = await Product.find({
+              ...filter,
+              $or: [{ name: rx }, { description: rx }, { category: rx }],
+            }).limit(8);
           }
         }
       }
@@ -263,11 +283,15 @@ async function runTool(name, input, ctx) {
       }));
     }
     case 'send_product_image': {
-      if (conversation.channel === 'tiktok') return { sent: false, reason: 'TikTok does not support sending images yet.' };
-      const product = await Product.findOne({ _id: input.product_id, business: business._id, active: true }).catch(() => null);
+      if (conversation.channel === 'tiktok')
+        return { sent: false, reason: 'TikTok does not support sending images yet.' };
+      const product = await Product.findOne({ _id: input.product_id, business: business._id, active: true }).catch(
+        () => null
+      );
       if (!product) return { sent: false, reason: 'Product not found.' };
       if (!product.imageUrl) return { sent: false, reason: 'This product has no photo.' };
-      if (!/^https?:\/\//i.test(product.imageUrl)) return { sent: false, reason: 'This product photo is not a public link.' };
+      if (!/^https?:\/\//i.test(product.imageUrl))
+        return { sent: false, reason: 'This product photo is not a public link.' };
       try {
         await sendOutbound({
           conversationId: conversation._id,
@@ -284,7 +308,10 @@ async function runTool(name, input, ctx) {
     case 'create_payment_request': {
       if (agent.autoPaymentLinks === false) {
         await handOff(ctx, 'Payment links are sent by the team');
-        return { handoff: true, note: 'Payment links are sent by a team member. Tell the customer someone will send payment details shortly. Do not create or quote one.' };
+        return {
+          handoff: true,
+          note: 'Payment links are sent by a team member. Tell the customer someone will send payment details shortly. Do not create or quote one.',
+        };
       }
       let order;
       try {
@@ -302,7 +329,10 @@ async function runTool(name, input, ctx) {
       } catch (err) {
         if (err.code !== 'BIG_ORDER') throw err;
         await handOff(ctx, err.message);
-        return { handoff: true, note: `Do not take payment for this larger order. Tell the customer a team member will confirm it with them shortly. (${err.message})` };
+        return {
+          handoff: true,
+          note: `Do not take payment for this larger order. Tell the customer a team member will confirm it with them shortly. (${err.message})`,
+        };
       }
       ctx.createdOrders.push(order);
       return {
@@ -318,7 +348,8 @@ async function runTool(name, input, ctx) {
       };
     }
     case 'remember_customer_fact': {
-      if (/\b(\d{12,19}|password|pin|bvn|nin)\b/i.test(`${input.key} ${input.value}`)) return { saved: false, reason: 'Sensitive data is not stored' };
+      if (/\b(\d{12,19}|password|pin|bvn|nin)\b/i.test(`${input.key} ${input.value}`))
+        return { saved: false, reason: 'Sensitive data is not stored' };
       customer.setFact(String(input.key), String(input.value), 'ai');
       await customer.save();
       return { saved: true };
@@ -336,7 +367,10 @@ async function runTool(name, input, ctx) {
     }
     case 'handoff_to_human': {
       await handOff(ctx, input.reason);
-      return { ok: true, note: 'The team has been notified. Tell the customer someone will reply soon. Do not continue selling.' };
+      return {
+        ok: true,
+        note: 'The team has been notified. Tell the customer someone will reply soon. Do not continue selling.',
+      };
     }
     default:
       return { error: `Unknown tool ${name}` };
@@ -410,7 +444,12 @@ async function generateReply(conversationId) {
       } catch (err) {
         output = { error: err.message };
       }
-      results.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(output), is_error: Boolean(output?.error) });
+      results.push({
+        type: 'tool_result',
+        tool_use_id: tu.id,
+        content: JSON.stringify(output),
+        is_error: Boolean(output?.error),
+      });
     }
     messages.push({ role: 'user', content: results });
   }
@@ -419,14 +458,18 @@ async function generateReply(conversationId) {
   for (const order of ctx.createdOrders) {
     if (order.paymentMethod === 'bank_transfer' && order.bankTransfer) {
       if (!reply.includes(order.bankTransfer.accountNumber)) {
-        const delivery = order.deliveryFee ? ` (includes ${formatMoney(order.deliveryFee, order.currency)} delivery${order.deliveryZoneName ? ` to ${order.deliveryZoneName}` : ''})` : '';
-        reply = `${reply}\n\nPlease transfer ${formatMoney(order.total, order.currency)}${delivery} to ${order.bankTransfer.bankName}, account name ${order.bankTransfer.accountName}, account number ${order.bankTransfer.accountNumber}. Use reference ${order.paymentReference}. Our team will confirm once received.`.trim();
+        const delivery = order.deliveryFee
+          ? ` (includes ${formatMoney(order.deliveryFee, order.currency)} delivery${order.deliveryZoneName ? ` to ${order.deliveryZoneName}` : ''})`
+          : '';
+        reply =
+          `${reply}\n\nPlease transfer ${formatMoney(order.total, order.currency)}${delivery} to ${order.bankTransfer.bankName}, account name ${order.bankTransfer.accountName}, account number ${order.bankTransfer.accountNumber}. Use reference ${order.paymentReference}. Our team will confirm once received.`.trim();
       }
     } else if (order.paymentUrl && !reply.includes(order.paymentUrl)) {
       reply = `${reply}\n\nPay here: ${order.paymentUrl}`.trim();
     }
   }
-  if (!reply && ctx.handedOff) reply = "Thanks for your patience. I've passed this to a member of our team and they'll reply here shortly.";
+  if (!reply && ctx.handedOff)
+    reply = "Thanks for your patience. I've passed this to a member of our team and they'll reply here shortly.";
   if (!reply) {
     await addSystemNote(conversation, 'AI could not produce a reply; please respond manually.');
     conversation.mode = 'human';

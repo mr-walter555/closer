@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Download, RotateCw, Search, X } from '@/lib/icons';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Download,
+  RotateCw,
+  Search,
+  X,
+} from '@/lib/icons';
 import { Button, EmptyState, Menu, Skeleton } from './ui';
 
 /*
@@ -85,7 +96,9 @@ export default function DataTable({
     const q = query.trim().toLowerCase();
     let out = rows.filter((r) => {
       if (q && searchText && !searchText(r).toLowerCase().includes(q)) return false;
-      return filters.every((f) => filterValues[f.key] === undefined || filterValues[f.key] === '' || f.get(r) === filterValues[f.key]);
+      return filters.every(
+        (f) => filterValues[f.key] === undefined || filterValues[f.key] === '' || f.get(r) === filterValues[f.key]
+      );
     });
     const col = sort && columns.find((c) => c.key === sort.key);
     if (col?.sortValue) {
@@ -114,7 +127,9 @@ export default function DataTable({
 
   const toggleSort = (col) => {
     if (!col.sortValue) return;
-    setSort((s) => (s?.key === col.key ? { key: col.key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: col.key, dir: 'asc' }));
+    setSort((s) =>
+      s?.key === col.key ? { key: col.key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: col.key, dir: 'asc' }
+    );
   };
   const toggleRow = (id) =>
     setSelected((s) => {
@@ -149,7 +164,13 @@ export default function DataTable({
             </Button>
             <div className="ml-auto flex flex-wrap gap-2">
               {bulkActions.map((a) => (
-                <Button key={a.label} size="sm" variant={a.danger ? 'danger' : 'secondary'} icon={a.icon} onClick={() => a.onClick(selectedRows)}>
+                <Button
+                  key={a.label}
+                  size="sm"
+                  variant={a.danger ? 'danger' : 'secondary'}
+                  icon={a.icon}
+                  onClick={() => a.onClick(selectedRows)}
+                >
                   {a.label}
                 </Button>
               ))}
@@ -169,7 +190,12 @@ export default function DataTable({
                   className="min-w-0 flex-1 bg-transparent text-body text-primary outline-none placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query && (
-                  <button type="button" onClick={() => setQuery('')} className="icon-btn-sm -mr-2" aria-label="Clear search">
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="icon-btn-sm -mr-2"
+                    aria-label="Clear search"
+                  >
                     <X size={14} />
                   </button>
                 )}
@@ -184,7 +210,11 @@ export default function DataTable({
                   key={f.key}
                   align="left"
                   trigger={(props) => (
-                    <button {...props} type="button" className={`btn-secondary btn-sm ${active ? 'border-dashed' : ''}`}>
+                    <button
+                      {...props}
+                      type="button"
+                      className={`btn-secondary btn-sm ${active ? 'border-dashed' : ''}`}
+                    >
                       <span className="text-tertiary">{f.label}:</span>
                       <span className={active ? 'font-semibold' : ''}>{label}</span>
                       <ChevronDown size={14} className="text-icon" aria-hidden="true" />
@@ -192,7 +222,11 @@ export default function DataTable({
                   )}
                   items={[
                     { label: 'All', checked: !active, onClick: () => setFilterValues((v) => ({ ...v, [f.key]: '' })) },
-                    ...f.options.map((o) => ({ label: o.label, checked: value === o.value, onClick: () => setFilterValues((v) => ({ ...v, [f.key]: o.value })) })),
+                    ...f.options.map((o) => ({
+                      label: o.label,
+                      checked: value === o.value,
+                      onClick: () => setFilterValues((v) => ({ ...v, [f.key]: o.value })),
+                    })),
                   ]}
                 />
               );
@@ -210,7 +244,9 @@ export default function DataTable({
                   size="sm"
                   icon={Download}
                   disabled={!visible?.length}
-                  onClick={() => download(`${exportFilename}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(columns, visible))}
+                  onClick={() =>
+                    download(`${exportFilename}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(columns, visible))
+                  }
                 >
                   Export CSV
                 </Button>
@@ -226,7 +262,14 @@ export default function DataTable({
             <tr className="border-b border-border">
               {selectable && (
                 <th scope="col" className="w-10 pl-4">
-                  <input type="checkbox" className="size-4 rounded-sm accent-accent" checked={allOnPage} onChange={togglePage} aria-label="Select all on this page" disabled={!pageRows.length} />
+                  <input
+                    type="checkbox"
+                    className="size-4 rounded-sm accent-accent"
+                    checked={allOnPage}
+                    onChange={togglePage}
+                    aria-label="Select all on this page"
+                    disabled={!pageRows.length}
+                  />
                 </th>
               )}
               {columns.map((col) => {
@@ -250,7 +293,11 @@ export default function DataTable({
                         ) : sorted === 'desc' ? (
                           <ArrowDown size={13} aria-hidden="true" />
                         ) : (
-                          <ChevronsUpDown size={13} aria-hidden="true" className="text-icon-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                          <ChevronsUpDown
+                            size={13}
+                            aria-hidden="true"
+                            className="text-icon-muted opacity-0 transition-opacity group-hover:opacity-100"
+                          />
                         )}
                       </button>
                     ) : (
@@ -324,18 +371,33 @@ export default function DataTable({
                   tabIndex={onRowClick ? 0 : undefined}
                   aria-label={onRowClick && rowLabel ? rowLabel(row) : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  onKeyDown={onRowClick ? (e) => e.key === 'Enter' && e.target === e.currentTarget && onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick ? (e) => e.key === 'Enter' && e.target === e.currentTarget && onRowClick(row) : undefined
+                  }
                   className={`border-b border-border transition-colors duration-(--dur-fast) last:border-0 focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--text-tertiary)] ${
-                    isSelected ? 'bg-surface-active' : onRowClick ? 'cursor-pointer hover:bg-surface-hover' : 'hover:bg-surface-hover/60'
+                    isSelected
+                      ? 'bg-surface-active'
+                      : onRowClick
+                        ? 'cursor-pointer hover:bg-surface-hover'
+                        : 'hover:bg-surface-hover/60'
                   }`}
                 >
                   {selectable && (
                     <td className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" className="size-4 rounded-sm accent-accent" checked={isSelected} onChange={() => toggleRow(id)} aria-label={`Select ${rowLabel ? rowLabel(row) : noun}`} />
+                      <input
+                        type="checkbox"
+                        className="size-4 rounded-sm accent-accent"
+                        checked={isSelected}
+                        onChange={() => toggleRow(id)}
+                        aria-label={`Select ${rowLabel ? rowLabel(row) : noun}`}
+                      />
                     </td>
                   )}
                   {columns.map((col) => (
-                    <td key={col.key} className={`h-12 px-4 ${col.align === 'right' ? 'text-right tabular-nums' : ''} ${HIDE[col.hideBelow] || ''}`}>
+                    <td
+                      key={col.key}
+                      className={`h-12 px-4 ${col.align === 'right' ? 'text-right tabular-nums' : ''} ${HIDE[col.hideBelow] || ''}`}
+                    >
                       {col.cell(row)}
                     </td>
                   ))}
@@ -349,18 +411,34 @@ export default function DataTable({
       {rows && total > 0 && (
         <div className="flex h-12 items-center justify-between border-t border-border px-4 text-meta text-tertiary">
           <span aria-live="polite">
-            {total > pageSize ? `${current * pageSize + 1}–${Math.min(total, (current + 1) * pageSize)} of ${total}` : plural(total)}
-            {filtering && rows.length !== total && <span className="text-tertiary"> · filtered from {rows.length}</span>}
+            {total > pageSize
+              ? `${current * pageSize + 1}–${Math.min(total, (current + 1) * pageSize)} of ${total}`
+              : plural(total)}
+            {filtering && rows.length !== total && (
+              <span className="text-tertiary"> · filtered from {rows.length}</span>
+            )}
           </span>
           {pages > 1 && (
             <div className="flex items-center gap-1">
-              <button type="button" className="icon-btn" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
+              <button
+                type="button"
+                className="icon-btn"
+                disabled={current === 0}
+                onClick={() => setPage(current - 1)}
+                aria-label="Previous page"
+              >
                 <ChevronLeft size={16} />
               </button>
               <span className="px-1 tabular-nums">
                 {current + 1} / {pages}
               </span>
-              <button type="button" className="icon-btn" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
+              <button
+                type="button"
+                className="icon-btn"
+                disabled={current >= pages - 1}
+                onClick={() => setPage(current + 1)}
+                aria-label="Next page"
+              >
                 <ChevronRight size={16} />
               </button>
             </div>

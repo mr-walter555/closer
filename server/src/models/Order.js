@@ -21,7 +21,12 @@ const orderSchema = new Schema(
     deliveryZoneName: String, // copied so old orders stay readable if the zone is deleted
     total: { type: Number, required: true }, // major units
     currency: { type: String, default: 'NGN' },
-    status: { type: String, enum: ['pending_payment', 'paid', 'failed', 'cancelled', 'fulfilled'], default: 'pending_payment', index: true },
+    status: {
+      type: String,
+      enum: ['pending_payment', 'paid', 'failed', 'cancelled', 'fulfilled'],
+      default: 'pending_payment',
+      index: true,
+    },
     paymentMethod: { type: String, enum: ['paystack', 'bank_transfer'], default: 'paystack', index: true },
     bankTransfer: {
       bankName: String,

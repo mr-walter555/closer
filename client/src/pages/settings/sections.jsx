@@ -18,7 +18,17 @@ import { toast } from '../../components/Toast';
 import { Badge } from '@/components/shadcn/badge';
 import { cn } from '@/lib/utils';
 
-import { SettingsRow, ConnectionBadge, SecretField, CopyField, LogoField, THEMES, CurrencySelect, TimeZonePicker, timeZones } from './parts';
+import {
+  SettingsRow,
+  ConnectionBadge,
+  SecretField,
+  CopyField,
+  LogoField,
+  THEMES,
+  CurrencySelect,
+  TimeZonePicker,
+  timeZones,
+} from './parts';
 export { SettingsCard, SettingsRow } from './parts';
 export { AgentSection } from './AgentSection';
 
@@ -37,7 +47,12 @@ export function GeneralSection({ form, set }) {
         <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             <Field label="Business name" hint="Shown on invoices, payment links and receipts." className="max-w-md">
-              <Input value={form.name || ''} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Ada's Closet" required />
+              <Input
+                value={form.name || ''}
+                onChange={(e) => set('name', e.target.value)}
+                placeholder="e.g. Ada's Closet"
+                required
+              />
             </Field>
           </div>
           <LogoField name={form.name} logo={form.logo} onChange={(v) => set('logo', v)} />
@@ -59,13 +74,28 @@ export function GeneralSection({ form, set }) {
         <Segmented label="Theme" value={theme} onChange={choose} options={THEMES} />
       </SettingsRow>
 
-      <SettingsRow title="Money Brief on WhatsApp" description="Get the morning brief as a WhatsApp message from your business number.">
+      <SettingsRow
+        title="Money Brief on WhatsApp"
+        description="Get the morning brief as a WhatsApp message from your business number."
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Your WhatsApp number" hint="International format, e.g. +234 801 234 5678.">
-            <Input value={form.ownerWhatsApp || ''} onChange={(e) => set('ownerWhatsApp', e.target.value)} placeholder="+234 801 234 5678" inputMode="tel" />
+            <Input
+              value={form.ownerWhatsApp || ''}
+              onChange={(e) => set('ownerWhatsApp', e.target.value)}
+              placeholder="+234 801 234 5678"
+              inputMode="tel"
+            />
           </Field>
-          <Field label="Template name" hint="An approved template in your WhatsApp account. Leave blank for the default (money_brief).">
-            <Input value={form.briefTemplateName || ''} onChange={(e) => set('briefTemplateName', e.target.value)} placeholder="money_brief" />
+          <Field
+            label="Template name"
+            hint="An approved template in your WhatsApp account. Leave blank for the default (money_brief)."
+          >
+            <Input
+              value={form.briefTemplateName || ''}
+              onChange={(e) => set('briefTemplateName', e.target.value)}
+              placeholder="money_brief"
+            />
           </Field>
         </div>
       </SettingsRow>
@@ -109,7 +139,9 @@ function ChannelCard({ channel, logo, name, connected, subline, agentName, enabl
           <ConnectionBadge on={connected} />
           <p className="mt-1 truncate text-meta font-medium text-primary">{subline}</p>
         </div>
-        {connected && onToggle && <Switch checked={Boolean(enabled)} onChange={onToggle} label={`${agentName} replies here`} />}
+        {connected && onToggle && (
+          <Switch checked={Boolean(enabled)} onChange={onToggle} label={`${agentName} replies here`} />
+        )}
       </div>
       {children}
     </Card>
@@ -127,7 +159,12 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
   const [pin, setPin] = useState(null);
   const [working, setWorking] = useState(null); // channel being disconnected
   const convs = useFetch('/conversations');
-  const lastOn = (ch) => (convs.data || []).filter((c) => c.channel === ch).map((c) => c.lastMessageAt).sort().at(-1);
+  const lastOn = (ch) =>
+    (convs.data || [])
+      .filter((c) => c.channel === ch)
+      .map((c) => c.lastMessageAt)
+      .sort()
+      .at(-1);
 
   const waOn = wa.status === 'connected' || (Boolean(wa.hasToken) && !wa.status);
   const waStuck = wa.status === 'needs_attention';
@@ -146,7 +183,10 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
     const message = params.get('message');
     if (ttResult === 'connected') toast.success(`TikTok connected. ${agentName} will answer your DMs.`);
     else if (ttResult === 'error') toast.error(`Couldn't connect TikTok. ${message || 'Please try again.'}`);
-    if (ttResult === 'connected') api('/business').then(applyBusiness).catch(() => {});
+    if (ttResult === 'connected')
+      api('/business')
+        .then(applyBusiness)
+        .catch(() => {});
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per return from TikTok
   }, [ttResult]);
@@ -165,15 +205,23 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
     }
   };
   // Only the older Instagram-login tokens expire (60 days); Page tokens from Facebook Login don't.
-  const igDays = ig.connectedVia === 'instagram_login' && ig.tokenExpiresAt ? Math.ceil((new Date(ig.tokenExpiresAt) - Date.now()) / 86400000) : null;
+  const igDays =
+    ig.connectedVia === 'instagram_login' && ig.tokenExpiresAt
+      ? Math.ceil((new Date(ig.tokenExpiresAt) - Date.now()) / 86400000)
+      : null;
   const igDue = igOn && igDays !== null && igDays <= 45;
-  const igBy = ig.tokenExpiresAt ? new Date(ig.tokenExpiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '';
+  const igBy = ig.tokenExpiresAt
+    ? new Date(ig.tokenExpiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+    : '';
 
   const toggle = (ch, label) => (v) =>
-    setAndSave(`channels.${ch}.enabled`, v).then(() => toast.success(v ? `${agentName} is replying on ${label}` : `${agentName} stopped replying on ${label}`));
+    setAndSave(`channels.${ch}.enabled`, v).then(() =>
+      toast.success(v ? `${agentName} is replying on ${label}` : `${agentName} stopped replying on ${label}`)
+    );
 
   const disconnect = async (ch, label) => {
-    if (!window.confirm(`Disconnect ${label}? ${agentName} will stop replying there until you connect it again.`)) return;
+    if (!window.confirm(`Disconnect ${label}? ${agentName} will stop replying there until you connect it again.`))
+      return;
     setWorking(ch);
     try {
       applyBusiness(await api(`/channels/${ch}/disconnect`, { method: 'POST' }));
@@ -208,176 +256,227 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
   return (
     <div>
       {/* ── WhatsApp Business ── */}
-      <SettingsRow title="WhatsApp Business" description={`Your main sales line. ${agentName} answers chats on your business number.`}>
-      <ChannelCard
-        channel="whatsapp"
-        name="WhatsApp Business"
-        connected={waOn}
-        agentName={agentName}
-        enabled={wa.enabled}
-        onToggle={toggle('whatsapp', 'WhatsApp')}
-        subline={waOn ? `${wa.displayPhone || 'Number connected'} · Shows as “${form.name}”` : 'No number connected yet'}
+      <SettingsRow
+        title="WhatsApp Business"
+        description={`Your main sales line. ${agentName} answers chats on your business number.`}
       >
-        {waOn && (
-          <dl className="grid grid-cols-1 border-t border-border sm:grid-cols-3">
-            <Stat label="Number health">
-              {quality ? (
-                <span className="flex items-center gap-1.5">
-                  <span className={cn('size-2 rounded-full', quality.dot)} aria-hidden="true" />
-                  {quality.label}
-                </span>
-              ) : (
-                '—'
-              )}
-            </Stat>
-            <Stat label="Daily limit">{wa.dailyLimit ? `${wa.dailyLimit.toLocaleString('en-NG')} new chats` : '—'}</Stat>
-            <Stat label="Last message">{ago(lastOn('whatsapp'))}</Stat>
-          </dl>
-        )}
-        {waStuck && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
-            <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
-            <p className="min-w-0 flex-1 text-meta text-primary">{wa.lastError?.message || 'One setup step needs you before customers can message this number.'}</p>
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('whatsapp')}>
-              Finish setup
-            </button>
-          </div>
-        )}
-        {waOn && pin && (
-          <p className="border-t border-border px-5 py-3 text-meta text-secondary">
-            Two-step verification PIN: <strong className="font-semibold text-primary tabular-nums">{pin}</strong>. Keep it somewhere safe; Meta asks for it if the number is moved.
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
-          {waOn ? (
-            <>
-              <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('whatsapp')}>
-                <Send size={14} aria-hidden="true" /> Send test
-              </button>
-              <button type="button" className="btn-secondary btn-sm" onClick={pin ? () => setPin(null) : showPin}>
-                <Settings2 size={14} aria-hidden="true" /> {pin ? 'Hide PIN' : 'Show PIN'}
-              </button>
-              <button type="button" className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text" onClick={() => disconnect('whatsapp', 'WhatsApp')} disabled={working === 'whatsapp'}>
-                Disconnect
-              </button>
-            </>
-          ) : waStuck ? (
-            <button type="button" className="btn-tertiary btn-sm text-danger-text hover:text-danger-text" onClick={() => disconnect('whatsapp', 'WhatsApp')} disabled={working === 'whatsapp'}>
-              Cancel connection
-            </button>
-          ) : (
-            <>
-              <button type="button" className="btn-primary btn-sm" onClick={() => setConnect('whatsapp')}>
-                Connect WhatsApp
-              </button>
-              {import.meta.env.DEV && (
-                <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setManage('whatsapp')}>
-                  Enter IDs by hand (dev)
-                </button>
-              )}
-            </>
+        <ChannelCard
+          channel="whatsapp"
+          name="WhatsApp Business"
+          connected={waOn}
+          agentName={agentName}
+          enabled={wa.enabled}
+          onToggle={toggle('whatsapp', 'WhatsApp')}
+          subline={
+            waOn ? `${wa.displayPhone || 'Number connected'} · Shows as “${form.name}”` : 'No number connected yet'
+          }
+        >
+          {waOn && (
+            <dl className="grid grid-cols-1 border-t border-border sm:grid-cols-3">
+              <Stat label="Number health">
+                {quality ? (
+                  <span className="flex items-center gap-1.5">
+                    <span className={cn('size-2 rounded-full', quality.dot)} aria-hidden="true" />
+                    {quality.label}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </Stat>
+              <Stat label="Daily limit">
+                {wa.dailyLimit ? `${wa.dailyLimit.toLocaleString('en-NG')} new chats` : '—'}
+              </Stat>
+              <Stat label="Last message">{ago(lastOn('whatsapp'))}</Stat>
+            </dl>
           )}
-        </div>
-      </ChannelCard>
+          {waStuck && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
+              <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
+              <p className="min-w-0 flex-1 text-meta text-primary">
+                {wa.lastError?.message || 'One setup step needs you before customers can message this number.'}
+              </p>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('whatsapp')}>
+                Finish setup
+              </button>
+            </div>
+          )}
+          {waOn && pin && (
+            <p className="border-t border-border px-5 py-3 text-meta text-secondary">
+              Two-step verification PIN: <strong className="font-semibold text-primary tabular-nums">{pin}</strong>.
+              Keep it somewhere safe; Meta asks for it if the number is moved.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+            {waOn ? (
+              <>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('whatsapp')}>
+                  <Send size={14} aria-hidden="true" /> Send test
+                </button>
+                <button type="button" className="btn-secondary btn-sm" onClick={pin ? () => setPin(null) : showPin}>
+                  <Settings2 size={14} aria-hidden="true" /> {pin ? 'Hide PIN' : 'Show PIN'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text"
+                  onClick={() => disconnect('whatsapp', 'WhatsApp')}
+                  disabled={working === 'whatsapp'}
+                >
+                  Disconnect
+                </button>
+              </>
+            ) : waStuck ? (
+              <button
+                type="button"
+                className="btn-tertiary btn-sm text-danger-text hover:text-danger-text"
+                onClick={() => disconnect('whatsapp', 'WhatsApp')}
+                disabled={working === 'whatsapp'}
+              >
+                Cancel connection
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn-primary btn-sm" onClick={() => setConnect('whatsapp')}>
+                  Connect WhatsApp
+                </button>
+                {import.meta.env.DEV && (
+                  <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setManage('whatsapp')}>
+                    Enter IDs by hand (dev)
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </ChannelCard>
       </SettingsRow>
 
       {/* ── Instagram ── */}
       <SettingsRow title="Instagram" description={`${agentName} answers DMs, story replies and comments.`}>
-      <ChannelCard
-        channel="instagram"
-        name="Instagram"
-        connected={igOn}
-        agentName={agentName}
-        enabled={ig.enabled}
-        onToggle={toggle('instagram', 'Instagram')}
-        subline={igOn ? `@${ig.username || 'account'}` : 'No account connected yet'}
-      >
-        {igBlocked && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
-            <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
-            <p className="min-w-0 flex-1 text-meta text-primary">
-              Instagram is blocking messages. In the Instagram app, turn on <strong className="font-semibold">Allow access to messages</strong> (Settings › Messages and story replies › Message controls › Connected tools).
-            </p>
-            <button type="button" className="btn-secondary btn-sm" onClick={recheckInstagram}>
-              Check again
-            </button>
-          </div>
-        )}
-        {igDue && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
-            <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
-            <p className="min-w-0 flex-1 text-meta text-primary">
-              This older Instagram connection expires on <strong className="font-semibold">{igBy}</strong>. Reconnect through Facebook so {agentName} doesn’t stop replying.
-            </p>
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('instagram')}>
-              Reconnect now
-            </button>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
-          {igOn ? (
-            <button type="button" className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text" onClick={() => disconnect('instagram', 'Instagram')} disabled={working === 'instagram'}>
-              Disconnect
-            </button>
-          ) : (
-            <>
-              <button type="button" className="btn-primary btn-sm" onClick={() => setConnect('instagram')}>
-                Connect Instagram
+        <ChannelCard
+          channel="instagram"
+          name="Instagram"
+          connected={igOn}
+          agentName={agentName}
+          enabled={ig.enabled}
+          onToggle={toggle('instagram', 'Instagram')}
+          subline={igOn ? `@${ig.username || 'account'}` : 'No account connected yet'}
+        >
+          {igBlocked && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
+              <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
+              <p className="min-w-0 flex-1 text-meta text-primary">
+                Instagram is blocking messages. In the Instagram app, turn on{' '}
+                <strong className="font-semibold">Allow access to messages</strong> (Settings › Messages and story
+                replies › Message controls › Connected tools).
+              </p>
+              <button type="button" className="btn-secondary btn-sm" onClick={recheckInstagram}>
+                Check again
               </button>
-              {import.meta.env.DEV && (
-                <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setManage('instagram')}>
-                  Enter IDs by hand (dev)
-                </button>
-              )}
-            </>
+            </div>
           )}
-        </div>
-      </ChannelCard>
+          {igDue && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
+              <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
+              <p className="min-w-0 flex-1 text-meta text-primary">
+                This older Instagram connection expires on <strong className="font-semibold">{igBy}</strong>. Reconnect
+                through Facebook so {agentName} doesn’t stop replying.
+              </p>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setConnect('instagram')}>
+                Reconnect now
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+            {igOn ? (
+              <button
+                type="button"
+                className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text"
+                onClick={() => disconnect('instagram', 'Instagram')}
+                disabled={working === 'instagram'}
+              >
+                Disconnect
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn-primary btn-sm" onClick={() => setConnect('instagram')}>
+                  Connect Instagram
+                </button>
+                {import.meta.env.DEV && (
+                  <button type="button" className="btn-tertiary btn-sm ml-auto" onClick={() => setManage('instagram')}>
+                    Enter IDs by hand (dev)
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </ChannelCard>
       </SettingsRow>
 
       {/* ── TikTok ── */}
       <SettingsRow title="TikTok" description={`${agentName} answers TikTok DMs. Takes about 2 minutes to set up.`}>
-      <ChannelCard
-        channel="tiktok"
-        name="TikTok"
-        connected={ttOn}
-        agentName={agentName}
-        enabled={tt.enabled}
-        onToggle={toggle('tiktok', 'TikTok')}
-        subline={tt.hasToken ? `${tt.username ? `@${tt.username}` : tt.displayName || 'TikTok account'} · TikTok Business account` : 'No account connected yet'}
-      >
-        {ttReauth && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
-            <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
-            <p className="min-w-0 flex-1 text-meta text-primary">TikTok asks you to log in again. Until you do, {agentName} can’t reply to TikTok DMs.</p>
-            <button type="button" className="btn-secondary btn-sm" onClick={connectTikTok} disabled={working === 'tiktok'}>
-              Reconnect
-            </button>
-          </div>
-        )}
-        {tt.hasToken ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
-            <span className="text-meta text-secondary">Last message: {ago(lastOn('tiktok'))}</span>
-            <button type="button" className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text" onClick={() => disconnect('tiktok', 'TikTok')} disabled={working === 'tiktok'}>
-              Disconnect
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 border-t border-border px-5 py-4 sm:flex-row sm:items-center">
-            <button type="button" className="btn-primary btn-sm shrink-0" onClick={connectTikTok} disabled={working === 'tiktok'}>
-              Connect TikTok
-            </button>
-            <ol className="flex flex-1 flex-wrap gap-x-5 gap-y-2">
-              {['Log in to TikTok', 'Allow messages', 'Say hello'].map((step, i) => (
-                <li key={step} className="flex items-center gap-2 text-meta text-secondary">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-primary tabular-nums">{i + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </ChannelCard>
+        <ChannelCard
+          channel="tiktok"
+          name="TikTok"
+          connected={ttOn}
+          agentName={agentName}
+          enabled={tt.enabled}
+          onToggle={toggle('tiktok', 'TikTok')}
+          subline={
+            tt.hasToken
+              ? `${tt.username ? `@${tt.username}` : tt.displayName || 'TikTok account'} · TikTok Business account`
+              : 'No account connected yet'
+          }
+        >
+          {ttReauth && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-warning-border bg-warning-subtle px-5 py-3">
+              <TriangleAlert size={16} className="shrink-0 text-warning" aria-hidden="true" />
+              <p className="min-w-0 flex-1 text-meta text-primary">
+                TikTok asks you to log in again. Until you do, {agentName} can’t reply to TikTok DMs.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={connectTikTok}
+                disabled={working === 'tiktok'}
+              >
+                Reconnect
+              </button>
+            </div>
+          )}
+          {tt.hasToken ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+              <span className="text-meta text-secondary">Last message: {ago(lastOn('tiktok'))}</span>
+              <button
+                type="button"
+                className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text"
+                onClick={() => disconnect('tiktok', 'TikTok')}
+                disabled={working === 'tiktok'}
+              >
+                Disconnect
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4 border-t border-border px-5 py-4 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                className="btn-primary btn-sm shrink-0"
+                onClick={connectTikTok}
+                disabled={working === 'tiktok'}
+              >
+                Connect TikTok
+              </button>
+              <ol className="flex flex-1 flex-wrap gap-x-5 gap-y-2">
+                {['Log in to TikTok', 'Allow messages', 'Say hello'].map((step, i) => (
+                  <li key={step} className="flex items-center gap-2 text-meta text-secondary">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-subtle text-caption font-semibold text-primary tabular-nums">
+                      {i + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </ChannelCard>
       </SettingsRow>
 
       {/* ── Facebook Messenger ── */}
@@ -395,7 +494,12 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
             {fbOn ? (
               <>
                 <span className="text-meta text-secondary">Last message: {ago(lastOn('messenger'))}</span>
-                <button type="button" className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text" onClick={() => disconnect('messenger', 'Messenger')} disabled={working === 'messenger'}>
+                <button
+                  type="button"
+                  className="btn-tertiary btn-sm ml-auto text-danger-text hover:text-danger-text"
+                  onClick={() => disconnect('messenger', 'Messenger')}
+                  disabled={working === 'messenger'}
+                >
                   Disconnect
                 </button>
               </>
@@ -408,48 +512,97 @@ export function ChannelsSection({ form, set, setAndSave, secrets, setSecrets, ag
         </ChannelCard>
       </SettingsRow>
 
-      {connect === 'whatsapp' && <ConnectWhatsApp business={form} agentName={agentName} onClose={() => setConnect(null)} onChange={applyBusiness} />}
+      {connect === 'whatsapp' && (
+        <ConnectWhatsApp
+          business={form}
+          agentName={agentName}
+          onClose={() => setConnect(null)}
+          onChange={applyBusiness}
+        />
+      )}
       {(connect === 'messenger' || connect === 'instagram') && (
-        <ConnectMeta business={form} agentName={agentName} focus={connect} onClose={() => setConnect(null)} onChange={applyBusiness} />
+        <ConnectMeta
+          business={form}
+          agentName={agentName}
+          focus={connect}
+          onClose={() => setConnect(null)}
+          onChange={applyBusiness}
+        />
       )}
 
       {manage && (
         <Modal
-          title={
-            manage === 'whatsapp' ? 'WhatsApp IDs by hand (dev)' : 'Instagram IDs by hand (dev)'
-          }
+          title={manage === 'whatsapp' ? 'WhatsApp IDs by hand (dev)' : 'Instagram IDs by hand (dev)'}
           onClose={() => setManage(null)}
           width="max-w-lg"
-          footer={<button type="button" className="btn-primary btn-sm ml-auto" onClick={() => setManage(null)}>Done</button>}
+          footer={
+            <button type="button" className="btn-primary btn-sm ml-auto" onClick={() => setManage(null)}>
+              Done
+            </button>
+          }
         >
           {manage === 'whatsapp' ? (
             <div className="space-y-4">
-              <CopyField label="Callback URL" value={`${API_URL}/webhooks/meta`} hint="Paste in Meta → WhatsApp → Configuration → Webhook." />
+              <CopyField
+                label="Callback URL"
+                value={`${API_URL}/webhooks/meta`}
+                hint="Paste in Meta → WhatsApp → Configuration → Webhook."
+              />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Phone number ID">
-                  <Input value={wa.phoneNumberId || ''} onChange={(e) => set('channels.whatsapp.phoneNumberId', e.target.value)} placeholder="e.g. 109876543210" />
+                  <Input
+                    value={wa.phoneNumberId || ''}
+                    onChange={(e) => set('channels.whatsapp.phoneNumberId', e.target.value)}
+                    placeholder="e.g. 109876543210"
+                  />
                 </Field>
                 <Field label="Business account ID">
-                  <Input value={wa.businessAccountId || ''} onChange={(e) => set('channels.whatsapp.businessAccountId', e.target.value)} placeholder="e.g. 204060801234" />
+                  <Input
+                    value={wa.businessAccountId || ''}
+                    onChange={(e) => set('channels.whatsapp.businessAccountId', e.target.value)}
+                    placeholder="e.g. 204060801234"
+                  />
                 </Field>
               </div>
               <Field label="Display phone number">
-                <Input value={wa.displayPhone || ''} onChange={(e) => set('channels.whatsapp.displayPhone', e.target.value)} placeholder="+234 801 234 5678" />
+                <Input
+                  value={wa.displayPhone || ''}
+                  onChange={(e) => set('channels.whatsapp.displayPhone', e.target.value)}
+                  placeholder="+234 801 234 5678"
+                />
               </Field>
-              <SecretField label="System user access token" saved={wa.hasToken} value={secrets.wa} onChange={(v) => setSecrets({ ...secrets, wa: v })} />
+              <SecretField
+                label="System user access token"
+                saved={wa.hasToken}
+                value={secrets.wa}
+                onChange={(v) => setSecrets({ ...secrets, wa: v })}
+              />
               <p className="text-caption text-tertiary">Save your changes from the Settings page to apply them.</p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Instagram account ID">
-                  <Input value={ig.igUserId || ''} onChange={(e) => set('channels.instagram.igUserId', e.target.value)} placeholder="e.g. 17841400000000" />
+                  <Input
+                    value={ig.igUserId || ''}
+                    onChange={(e) => set('channels.instagram.igUserId', e.target.value)}
+                    placeholder="e.g. 17841400000000"
+                  />
                 </Field>
                 <Field label="Username">
-                  <Input value={ig.username || ''} onChange={(e) => set('channels.instagram.username', e.target.value)} placeholder="yourbusiness" />
+                  <Input
+                    value={ig.username || ''}
+                    onChange={(e) => set('channels.instagram.username', e.target.value)}
+                    placeholder="yourbusiness"
+                  />
                 </Field>
               </div>
-              <SecretField label="New access token" saved={ig.hasToken} value={secrets.ig} onChange={(v) => setSecrets({ ...secrets, ig: v })} />
+              <SecretField
+                label="New access token"
+                saved={ig.hasToken}
+                value={secrets.ig}
+                onChange={(v) => setSecrets({ ...secrets, ig: v })}
+              />
               <p className="text-caption text-tertiary">Save your changes from the Settings page to apply them.</p>
             </div>
           )}
@@ -472,8 +625,23 @@ function Stat({ label, children }) {
 
 // Common Nigerian banks and fintechs. A saved bank that isn't listed still shows (see BankSelect).
 const BANKS = [
-  'Access Bank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay',
-  'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank',
+  'Access Bank',
+  'Ecobank',
+  'Fidelity Bank',
+  'First Bank',
+  'FCMB',
+  'GTBank',
+  'Kuda',
+  'Moniepoint',
+  'OPay',
+  'PalmPay',
+  'Polaris Bank',
+  'Stanbic IBTC',
+  'Sterling Bank',
+  'UBA',
+  'Union Bank',
+  'Wema Bank',
+  'Zenith Bank',
 ];
 
 function BankSelect({ id, value, onChange, ...aria }) {
@@ -493,7 +661,6 @@ function BankSelect({ id, value, onChange, ...aria }) {
     </Select>
   );
 }
-
 
 export function PaymentsSection({ form, set, secrets, setSecrets }) {
   const bt = form.bankTransfer || {};
@@ -521,11 +688,27 @@ export function PaymentsSection({ form, set, secrets, setSecrets }) {
               <BankSelect value={bt.bankName} onChange={(v) => set('bankTransfer.bankName', v)} />
             </Field>
             <Field label="Account number" error={numberError}>
-              <Input inputMode="numeric" autoComplete="off" maxLength={10} placeholder="0123456789" value={digits} onChange={(e) => set('bankTransfer.accountNumber', e.target.value.replace(/\D/g, '').slice(0, 10))} className="tabular-nums" />
+              <Input
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={10}
+                placeholder="0123456789"
+                value={digits}
+                onChange={(e) => set('bankTransfer.accountNumber', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                className="tabular-nums"
+              />
             </Field>
           </div>
-          <Field label="Account name" hint="Type it exactly as your bank shows it, so customers know they're paying the right business.">
-            <Input autoComplete="off" placeholder="As it appears at the bank" value={bt.accountName || ''} onChange={(e) => set('bankTransfer.accountName', e.target.value)} />
+          <Field
+            label="Account name"
+            hint="Type it exactly as your bank shows it, so customers know they're paying the right business."
+          >
+            <Input
+              autoComplete="off"
+              placeholder="As it appears at the bank"
+              value={bt.accountName || ''}
+              onChange={(e) => set('bankTransfer.accountName', e.target.value)}
+            />
           </Field>
         </div>
       </SettingsRow>
@@ -540,9 +723,20 @@ export function PaymentsSection({ form, set, secrets, setSecrets }) {
         }
         description="Card, USSD and bank payments through payment links. Paystack charges its usual fees."
       >
-        <SecretField label="Secret key" saved={hasKey} value={secrets.paystack} onChange={(v) => setSecrets((s) => ({ ...s, paystack: v }))} placeholder="sk_live_…" className="max-w-md" />
+        <SecretField
+          label="Secret key"
+          saved={hasKey}
+          value={secrets.paystack}
+          onChange={(v) => setSecrets((s) => ({ ...s, paystack: v }))}
+          placeholder="sk_live_…"
+          className="max-w-md"
+        />
         <div className="max-w-xl">
-          <CopyField label="Webhook URL" value={`${API_URL}/webhooks/paystack`} hint="Paste in Paystack → Settings → API Keys & Webhooks, so paid orders update on their own." />
+          <CopyField
+            label="Webhook URL"
+            value={`${API_URL}/webhooks/paystack`}
+            hint="Paste in Paystack → Settings → API Keys & Webhooks, so paid orders update on their own."
+          />
         </div>
       </SettingsRow>
     </div>
@@ -556,13 +750,16 @@ export function BillingSection({ form }) {
   const plan = form.plan;
   const current = plan ? planById(plan.id) : null;
   const trialing = plan?.status === 'trialing';
-  const daysLeft = trialing && plan.trialEndsAt ? Math.max(0, Math.ceil((new Date(plan.trialEndsAt) - Date.now()) / 86400000)) : null;
+  const daysLeft =
+    trialing && plan.trialEndsAt ? Math.max(0, Math.ceil((new Date(plan.trialEndsAt) - Date.now()) / 86400000)) : null;
 
   return (
     <div>
       <SettingsRow title="Your plan" description="What you're on now. Paying for a plan isn't available in Closer yet.">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-title font-bold text-primary">{current ? `${current.name}${trialing ? ' trial' : ''}` : 'No plan yet'}</p>
+          <p className="text-title font-bold text-primary">
+            {current ? `${current.name}${trialing ? ' trial' : ''}` : 'No plan yet'}
+          </p>
           {daysLeft != null && (
             <Badge variant="outline" className="border-warning-border bg-warning-subtle text-warning-text">
               {daysLeft === 1 ? '1 day left' : `${daysLeft} days left`}
@@ -570,17 +767,29 @@ export function BillingSection({ form }) {
           )}
         </div>
         <p className="text-body text-secondary">
-          {trialing ? `Your free ${TRIAL_DAYS}-day trial includes everything in ${current?.name || 'the plan'}.` : current ? `${money(current.priceMonthly)} a month.` : 'Pick a plan below.'}
+          {trialing
+            ? `Your free ${TRIAL_DAYS}-day trial includes everything in ${current?.name || 'the plan'}.`
+            : current
+              ? `${money(current.priceMonthly)} a month.`
+              : 'Pick a plan below.'}
         </p>
       </SettingsRow>
 
-      <SettingsRow title="Plans" description={PLANS_ARE_PLACEHOLDERS ? 'Monthly prices in naira. Placeholders until launch.' : 'Monthly prices in naira.'}>
+      <SettingsRow
+        title="Plans"
+        description={
+          PLANS_ARE_PLACEHOLDERS ? 'Monthly prices in naira. Placeholders until launch.' : 'Monthly prices in naira.'
+        }
+      >
         <ul className="grid gap-4 md:grid-cols-3">
           {PLANS.map((p) => {
             const isCurrent = p.id === plan?.id;
             return (
               <li key={p.id}>
-                <Card padding="lg" className={cn('flex h-full flex-col', isCurrent && 'border-accent ring-1 ring-accent')}>
+                <Card
+                  padding="lg"
+                  className={cn('flex h-full flex-col', isCurrent && 'border-accent ring-1 ring-accent')}
+                >
                   <CardHeader className="items-center">
                     <CardTitle as="h4" className="text-body-lg">
                       {p.name}
@@ -593,7 +802,9 @@ export function BillingSection({ form }) {
                   </CardHeader>
                   <CardContent className="mt-2 flex flex-1 flex-col gap-4">
                     <p>
-                      <span className="text-heading font-bold tracking-tight text-primary tabular-nums">{money(p.priceMonthly)}</span>
+                      <span className="text-heading font-bold tracking-tight text-primary tabular-nums">
+                        {money(p.priceMonthly)}
+                      </span>
                       <span className="text-meta text-tertiary"> / month</span>
                     </p>
                     <ul className="space-y-1.5 text-meta text-secondary">
@@ -601,7 +812,12 @@ export function BillingSection({ form }) {
                       <li>{p.conversations.toLocaleString()} conversations a month</li>
                       <li>{p.aiReplies.toLocaleString()} AI replies a month</li>
                     </ul>
-                    <Button type="button" variant={isCurrent ? 'outline' : 'default'} disabled className="mt-auto w-full">
+                    <Button
+                      type="button"
+                      variant={isCurrent ? 'outline' : 'default'}
+                      disabled
+                      className="mt-auto w-full"
+                    >
                       {isCurrent ? 'Your plan' : `Choose ${p.name}`}
                     </Button>
                   </CardContent>

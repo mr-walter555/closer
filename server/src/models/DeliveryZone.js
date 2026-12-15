@@ -23,7 +23,10 @@ const deliveryZoneSchema = new Schema(
 
 deliveryZoneSchema.pre('validate', function keepDaysInOrder() {
   if (this.maxDays < this.minDays) this.maxDays = this.minDays;
-  this.areas = (this.areas || []).map((a) => String(a).trim()).filter(Boolean).slice(0, 50);
+  this.areas = (this.areas || [])
+    .map((a) => String(a).trim())
+    .filter(Boolean)
+    .slice(0, 50);
 });
 
 export const DeliveryZone = mongoose.model('DeliveryZone', deliveryZoneSchema);

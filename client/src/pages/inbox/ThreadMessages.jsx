@@ -26,11 +26,17 @@ export function DealStrip({ product, order, messages }) {
       <ol aria-label="Sale progress" className="flex items-center gap-1.5 text-caption">
         {STAGES.map((s, i) => (
           <li key={s} className="flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden="true" className={cn('h-px w-4', i <= stage ? 'bg-success' : 'bg-border-strong')} />}
+            {i > 0 && (
+              <span aria-hidden="true" className={cn('h-px w-4', i <= stage ? 'bg-success' : 'bg-border-strong')} />
+            )}
             <span
               aria-current={i === stage ? 'step' : undefined}
               className={cn(
-                i === stage ? 'rounded-full bg-accent-subtle px-2 py-0.5 font-semibold text-primary' : i < stage ? 'font-medium text-success-text' : 'text-tertiary'
+                i === stage
+                  ? 'rounded-full bg-accent-subtle px-2 py-0.5 font-semibold text-primary'
+                  : i < stage
+                    ? 'font-medium text-success-text'
+                    : 'text-tertiary'
               )}
             >
               {s}
@@ -38,7 +44,11 @@ export function DealStrip({ product, order, messages }) {
           </li>
         ))}
       </ol>
-      {order && <span className="ml-auto text-meta font-semibold text-primary tabular-nums">{money(order.total, order.currency)}</span>}
+      {order && (
+        <span className="ml-auto text-meta font-semibold text-primary tabular-nums">
+          {money(order.total, order.currency)}
+        </span>
+      )}
     </div>
   );
 }
@@ -62,7 +72,14 @@ const time = (d) => new Date(d).toLocaleTimeString('en-NG', { hour: '2-digit', m
 const isEvent = (m) => Boolean(m.kind) || m.sender === 'system' || m.direction === 'system';
 /** Two bubbles belong to one group when the same party sent them on the same day within 5 minutes. */
 const sameGroup = (a, b) =>
-  a && b && !isEvent(a) && !isEvent(b) && a.sender === b.sender && a.direction === b.direction && dayKey(a.createdAt) === dayKey(b.createdAt) && Math.abs(new Date(b.createdAt) - new Date(a.createdAt)) < GROUP_GAP;
+  a &&
+  b &&
+  !isEvent(a) &&
+  !isEvent(b) &&
+  a.sender === b.sender &&
+  a.direction === b.direction &&
+  dayKey(a.createdAt) === dayKey(b.createdAt) &&
+  Math.abs(new Date(b.createdAt) - new Date(a.createdAt)) < GROUP_GAP;
 
 /** The message column inside the full-width scroller: centred, with the page's side padding. */
 const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6';
@@ -76,14 +93,32 @@ const sentByMe = (m) => m?.direction === 'outbound' && m?.sender !== 'ai' && m?.
  * ones while you're at the bottom (or when you sent them), and otherwise keeps your place and
  * offers a "N new messages" pill.
  */
-export function Messages({ messages, orders, agentName, channel, typing, unreadAtOpen, onOpenOrder, onMarkPaid, onApproveDraft, onDiscardDraft }) {
+export function Messages({
+  messages,
+  orders,
+  agentName,
+  channel,
+  typing,
+  unreadAtOpen,
+  onOpenOrder,
+  onMarkPaid,
+  onApproveDraft,
+  onDiscardDraft,
+}) {
   const list = useRef(null);
   const atBottom = useRef(true);
   const seen = useRef(messages.length);
   const [unseen, setUnseen] = useState(0);
 
   // Payments become events in the timeline ("₦18,500 paid ✓"), placed at the time they were paid.
-  const events = (orders || []).filter((o) => o.paidAt).map((o) => ({ _id: `paid-${o._id}`, kind: 'paid', createdAt: o.paidAt, text: `${money(o.total, o.currency)} paid` }));
+  const events = (orders || [])
+    .filter((o) => o.paidAt)
+    .map((o) => ({
+      _id: `paid-${o._id}`,
+      kind: 'paid',
+      createdAt: o.paidAt,
+      text: `${money(o.total, o.currency)} paid`,
+    }));
   const timeline = [...messages, ...events].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
   // One group per day: its first message's date (for the label) and how many items it holds.
@@ -144,7 +179,12 @@ export function Messages({ messages, orders, agentName, channel, typing, unreadA
   if (!messages.length)
     return (
       <div className="grid flex-1 place-items-center bg-bg">
-        <EmptyState size="sm" icon={Info} title="No messages yet" hint="Messages from this customer will appear here." />
+        <EmptyState
+          size="sm"
+          icon={Info}
+          title="No messages yet"
+          hint="Messages from this customer will appear here."
+        />
       </div>
     );
 
@@ -208,7 +248,11 @@ export function Messages({ messages, orders, agentName, channel, typing, unreadA
       />
       {unseen > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-          <button type="button" onClick={() => toBottom()} className="btn-secondary btn-sm pointer-events-auto animate-pop-in rounded-full shadow-md">
+          <button
+            type="button"
+            onClick={() => toBottom()}
+            className="btn-secondary btn-sm pointer-events-auto animate-pop-in rounded-full shadow-md"
+          >
             {unseen === 1 ? '1 new message' : `${unseen} new messages`}
             <ArrowDown size={14} aria-hidden="true" />
           </button>
@@ -225,21 +269,31 @@ function MessagesTop() {
 
 /** Below the last message: the typing bubble while the agent writes, and bottom padding. */
 function MessagesBottom({ context }) {
-  return <div className={cn(COLUMN, 'flow-root pb-6')}>{context?.typing && <TypingBubble agentName={context.agentName} />}</div>;
+  return (
+    <div className={cn(COLUMN, 'flow-root pb-6')}>
+      {context?.typing && <TypingBubble agentName={context.agentName} />}
+    </div>
+  );
 }
 
 /** Day label; Virtuoso keeps the current day's label stuck to the top while you scroll through it. */
 function DayLabel({ date }) {
   return (
     <div className="flex justify-center py-3">
-      <span className="rounded-full bg-bg/90 px-3 py-0.5 text-caption font-medium text-tertiary backdrop-blur">{dayLabel(date)}</span>
+      <span className="rounded-full bg-bg/90 px-3 py-0.5 text-caption font-medium text-tertiary backdrop-blur">
+        {dayLabel(date)}
+      </span>
     </div>
   );
 }
 
 function NewDivider() {
   return (
-    <div className="my-4 flex items-center gap-3 text-caption font-semibold text-primary" role="separator" aria-label="New messages start here">
+    <div
+      className="my-4 flex items-center gap-3 text-caption font-semibold text-primary"
+      role="separator"
+      aria-label="New messages start here"
+    >
       <span className="h-px flex-1 bg-accent/30" aria-hidden="true" />
       New
       <span className="h-px flex-1 bg-accent/30" aria-hidden="true" />
@@ -278,7 +332,11 @@ function EventChip({ m, animate }) {
               : 'border-border bg-surface text-secondary'
         )}
       >
-        {payment ? <Link2 size={13} className="shrink-0" aria-hidden="true" /> : <Icon size={13} className="shrink-0" aria-hidden="true" />}
+        {payment ? (
+          <Link2 size={13} className="shrink-0" aria-hidden="true" />
+        ) : (
+          <Icon size={13} className="shrink-0" aria-hidden="true" />
+        )}
         <span className="truncate">{m.text}</span>
       </span>
     </div>
@@ -307,7 +365,20 @@ const BUBBLE = {
   team: 'bg-accent text-on-accent shadow-xs',
 };
 
-function Bubble({ m, withPrev, withNext, orders, agentName, ticks, receipt, animate, onOpenOrder, onMarkPaid, onApproveDraft, onDiscardDraft }) {
+function Bubble({
+  m,
+  withPrev,
+  withNext,
+  orders,
+  agentName,
+  ticks,
+  receipt,
+  animate,
+  onOpenOrder,
+  onMarkPaid,
+  onApproveDraft,
+  onDiscardDraft,
+}) {
   const mine = m.direction === 'outbound';
   const ai = mine && m.sender === 'ai';
   const sending = m.status === 'sending';
@@ -341,11 +412,18 @@ function Bubble({ m, withPrev, withNext, orders, agentName, ticks, receipt, anim
   // Pull out payment links that match a known order; they render as cards.
   const urls = (m.text || '').match(URL_RE) || [];
   const linkedByUrl = urls.map((u) => orders?.find((o) => o.paymentUrl && o.paymentUrl === u)).filter(Boolean);
-  const linkedByMeta = (m.meta?.orderIds || []).map((id) => orders?.find((o) => String(o._id) === String(id))).filter(Boolean);
+  const linkedByMeta = (m.meta?.orderIds || [])
+    .map((id) => orders?.find((o) => String(o._id) === String(id)))
+    .filter(Boolean);
   const cards = [...new Map([...linkedByUrl, ...linkedByMeta].map((o) => [String(o._id), o])).values()];
   let text = m.text || '';
   for (const o of cards) text = text.replace(o.paymentUrl, '');
-  if (cards.length) text = text.replace(/:?\s+[—–-]\s+/g, ' — ').replace(/[\s:—–-]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (cards.length)
+    text = text
+      .replace(/:?\s+[—–-]\s+/g, ' — ')
+      .replace(/[\s:—–-]+$/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
 
   // Entrance: your own message travels up from the composer (once, while sending); anything else rises in.
   // Your team's later copies (the server's confirmed version, or a failed state) never re-animate.
@@ -360,24 +438,43 @@ function Bubble({ m, withPrev, withNext, orders, agentName, ticks, receipt, anim
 
   // Images (product photos out, customer photos in), voice notes and videos.
   const mediaSrc = m.mediaUrl || (m.type === 'image' ? m.meta?.imageUrl : null);
-  const isImage = Boolean(mediaSrc) && (m.type === 'image' || m.type === 'attachment' || /^data:image\//.test(mediaSrc));
+  const isImage =
+    Boolean(mediaSrc) && (m.type === 'image' || m.type === 'attachment' || /^data:image\//.test(mediaSrc));
   const isAudio = Boolean(m.mediaUrl) && m.type === 'audio';
   const isVideo = Boolean(m.mediaUrl) && m.type === 'video';
   let displayText = text;
-  if (isImage) displayText = displayText.replace(/^\[image(?::\s*|\])/, '').replace(/\]$/, '').trim();
+  if (isImage)
+    displayText = displayText
+      .replace(/^\[image(?::\s*|\])/, '')
+      .replace(/\]$/, '')
+      .trim();
   const hasBody = Boolean(displayText || isImage || isAudio || isVideo);
 
   // Under the last bubble of a group: "10:41" for the customer; "Ada · 10:42 · Read" for your side.
   const statusWord = ticks && mine && (receipt || m.status === 'read') ? STATUS_WORD[m.status] : null;
-  const meta = !mine ? [time(m.createdAt)] : [who === 'ai' ? agentName : 'You', time(m.createdAt), statusWord].filter(Boolean);
+  const meta = !mine
+    ? [time(m.createdAt)]
+    : [who === 'ai' ? agentName : 'You', time(m.createdAt), statusWord].filter(Boolean);
 
   return (
     <div className={cn(withPrev ? 'mt-1' : 'mt-4', entrance)}>
       {hasBody && (
         <div className={cn('flex', side)}>
-          <div className={cn('max-w-[78%] px-4 py-2.5 text-body transition-opacity duration-(--dur-fast) sm:max-w-[65%]', BUBBLE[who], shape, sending && 'opacity-60')}>
+          <div
+            className={cn(
+              'max-w-[78%] px-4 py-2.5 text-body transition-opacity duration-(--dur-fast) sm:max-w-[65%]',
+              BUBBLE[who],
+              shape,
+              sending && 'opacity-60'
+            )}
+          >
             {isImage && (
-              <img src={mediaSrc} alt={displayText || 'Image'} className="mb-2 max-h-72 w-full rounded-lg object-cover" loading="lazy" />
+              <img
+                src={mediaSrc}
+                alt={displayText || 'Image'}
+                className="mb-2 max-h-72 w-full rounded-lg object-cover"
+                loading="lazy"
+              />
             )}
             {isAudio && <audio controls src={m.mediaUrl} className="mb-2 w-full" />}
             {isVideo && <video controls src={m.mediaUrl} className="mb-2 w-full rounded-lg" />}
@@ -392,12 +489,21 @@ function Bubble({ m, withPrev, withNext, orders, agentName, ticks, receipt, anim
         </div>
       ))}
       {!withNext && !sending && !failed && (
-        <div className={cn('mt-1 flex items-center gap-1 text-caption text-tertiary tabular-nums', mine ? 'justify-end' : 'justify-start')}>
+        <div
+          className={cn(
+            'mt-1 flex items-center gap-1 text-caption text-tertiary tabular-nums',
+            mine ? 'justify-end' : 'justify-start'
+          )}
+        >
           {who === 'ai' && <Sparkles size={11} aria-hidden="true" />}
           {meta.join(' · ')}
         </div>
       )}
-      {(failed || sending) && <div className={cn('mt-1 text-right text-caption', failed ? 'font-medium text-danger-text' : 'text-tertiary')}>{failed ? 'Not delivered' : 'Sending…'}</div>}
+      {(failed || sending) && (
+        <div className={cn('mt-1 text-right text-caption', failed ? 'font-medium text-danger-text' : 'text-tertiary')}>
+          {failed ? 'Not delivered' : 'Sending…'}
+        </div>
+      )}
     </div>
   );
 }
@@ -417,7 +523,11 @@ function PaymentCard({ order, onOpen, onMarkPaid }) {
   return (
     <div
       onAnimationEnd={() => setFlash(false)}
-      className={cn('w-72 max-w-full overflow-hidden border bg-surface text-primary shadow-sm transition-colors duration-(--dur-slow)', paid ? 'border-success-border' : 'border-border', flash && 'animate-paid-flash')}
+      className={cn(
+        'w-72 max-w-full overflow-hidden border bg-surface text-primary shadow-sm transition-colors duration-(--dur-slow)',
+        paid ? 'border-success-border' : 'border-border',
+        flash && 'animate-paid-flash'
+      )}
     >
       <button
         type="button"
@@ -427,7 +537,11 @@ function PaymentCard({ order, onOpen, onMarkPaid }) {
       >
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-caption text-tertiary">
-            {paid ? <CircleCheck size={13} className="text-success" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+            {paid ? (
+              <CircleCheck size={13} className="text-success" aria-hidden="true" />
+            ) : (
+              <Link2 size={13} aria-hidden="true" />
+            )}
             {paid ? 'Paid' : order.paymentMethod === 'bank_transfer' ? 'Bank transfer' : 'Payment link'}
           </span>
           <OrderStatus status={order.status} />
@@ -436,17 +550,37 @@ function PaymentCard({ order, onOpen, onMarkPaid }) {
         <div className="mt-1 truncate text-meta text-secondary" title={items}>
           {items}
         </div>
-        {order.deliveryFee > 0 && <div className="mt-0.5 text-caption text-tertiary">Includes {money(order.deliveryFee, order.currency)} delivery</div>}
+        {order.deliveryFee > 0 && (
+          <div className="mt-0.5 text-caption text-tertiary">
+            Includes {money(order.deliveryFee, order.currency)} delivery
+          </div>
+        )}
       </button>
       {order.paymentMethod === 'bank_transfer' ? (
         <div className="border-t border-border bg-surface-sunken px-4 py-3 text-meta">
           <p className="font-medium text-primary">{order.bankTransfer?.bankName}</p>
           <p className="text-secondary">{order.bankTransfer?.accountName}</p>
           <p className="font-semibold tabular-nums text-primary">{order.bankTransfer?.accountNumber}</p>
-          {order.status === 'pending_payment' && <button type="button" onClick={(e) => { e.stopPropagation(); onMarkPaid(); }} className="btn-secondary btn-sm mt-2 w-full">Mark as paid</button>}
+          {order.status === 'pending_payment' && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkPaid();
+              }}
+              className="btn-secondary btn-sm mt-2 w-full"
+            >
+              Mark as paid
+            </button>
+          )}
         </div>
       ) : order.paymentUrl ? (
-        <a href={order.paymentUrl} target="_blank" rel="noreferrer" className="focus-ring flex h-10 items-center justify-between border-t border-border bg-surface-sunken px-4 text-meta font-medium text-secondary transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-primary">
+        <a
+          href={order.paymentUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="focus-ring flex h-10 items-center justify-between border-t border-border bg-surface-sunken px-4 text-meta font-medium text-secondary transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-primary"
+        >
           Open checkout <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       ) : null}
@@ -458,7 +592,13 @@ function PaymentCard({ order, onOpen, onMarkPaid }) {
 function linkify(text = '', onAccent) {
   return text.split(URL_RE).map((part, i) =>
     /^https?:\/\//.test(part) ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer" className={cn('underline underline-offset-2', onAccent ? 'text-on-accent' : 'text-accent-text')}>
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noreferrer"
+        className={cn('underline underline-offset-2', onAccent ? 'text-on-accent' : 'text-accent-text')}
+      >
         {part}
       </a>
     ) : (
@@ -466,4 +606,3 @@ function linkify(text = '', onAccent) {
     )
   );
 }
-

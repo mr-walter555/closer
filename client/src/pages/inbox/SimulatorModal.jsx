@@ -25,7 +25,11 @@ export default function SimulatorModal({ onClose, onSent, viewSearch }) {
       onClose();
       navigate(`/inbox/${r.conversationId}${viewSearch}`);
     } catch (err) {
-      setError(err.status === 404 ? 'The test tool is turned off on this server. Set ENABLE_SIMULATOR=true to use it.' : `Couldn't send the test message. ${err.message}`);
+      setError(
+        err.status === 404
+          ? 'The test tool is turned off on this server. Set ENABLE_SIMULATOR=true to use it.'
+          : `Couldn't send the test message. ${err.message}`
+      );
       setBusy(false);
     }
   };
@@ -33,7 +37,9 @@ export default function SimulatorModal({ onClose, onSent, viewSearch }) {
   return (
     <Modal title="Test as a customer" onClose={onClose}>
       <form onSubmit={send} className="space-y-5">
-        <p className="text-body text-secondary">Send a message as if you were a customer. It shows up in the inbox like a real one.</p>
+        <p className="text-body text-secondary">
+          Send a message as if you were a customer. It shows up in the inbox like a real one.
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor={channelId} className="mb-2">
@@ -59,21 +65,50 @@ export default function SimulatorModal({ onClose, onSent, viewSearch }) {
               </SelectContent>
             </Select>
           </div>
-          <Field label={{ whatsapp: 'Phone number', instagram: 'Instagram ID', messenger: 'Messenger ID', tiktok: 'TikTok user ID' }[form.channel]}>
+          <Field
+            label={
+              {
+                whatsapp: 'Phone number',
+                instagram: 'Instagram ID',
+                messenger: 'Messenger ID',
+                tiktok: 'TikTok user ID',
+              }[form.channel]
+            }
+          >
             <input
               className="input"
               value={form.from}
               onChange={(e) => setForm({ ...form, from: e.target.value })}
-              placeholder={{ whatsapp: '2348012345678', instagram: '17841400000001', messenger: '24680135791113', tiktok: 'tt_user_1' }[form.channel]}
+              placeholder={
+                {
+                  whatsapp: '2348012345678',
+                  instagram: '17841400000001',
+                  messenger: '24680135791113',
+                  tiktok: 'tt_user_1',
+                }[form.channel]
+              }
               required
             />
           </Field>
         </div>
         <Field label="Customer name">
-          <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Chioma Obi" />
+          <input
+            className="input"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="e.g. Chioma Obi"
+          />
         </Field>
         <Field label="Message" error={error}>
-          <textarea autoFocus className="input resize-none" rows={3} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="Hi, is this still available?" required />
+          <textarea
+            autoFocus
+            className="input resize-none"
+            rows={3}
+            value={form.text}
+            onChange={(e) => setForm({ ...form, text: e.target.value })}
+            placeholder="Hi, is this still available?"
+            required
+          />
         </Field>
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="tertiary" onClick={onClose}>

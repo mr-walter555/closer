@@ -49,7 +49,10 @@ async function runClaimed(event) {
     const giveUp = event.attempts >= MAX_WEBHOOK_ATTEMPTS;
     if (giveUp) await finish(event, 'failed', message);
     else await WebhookEvent.updateOne({ _id: event._id }, { $set: { status: 'pending', lastError: message } });
-    console.error(`[webhooks] ${event.source} event ${event._id} ${giveUp ? 'failed for good' : `failed (attempt ${event.attempts}, will retry)`}:`, message);
+    console.error(
+      `[webhooks] ${event.source} event ${event._id} ${giveUp ? 'failed for good' : `failed (attempt ${event.attempts}, will retry)`}:`,
+      message
+    );
     return giveUp ? 'failed' : 'pending';
   }
 }
@@ -59,7 +62,12 @@ function finish(event, status, lastError) {
   return WebhookEvent.updateOne(
     { _id: event._id },
     {
-      $set: { status, processedAt: new Date(), expireAt: new Date(Date.now() + keepDays * DAY), ...(lastError ? { lastError } : {}) },
+      $set: {
+        status,
+        processedAt: new Date(),
+        expireAt: new Date(Date.now() + keepDays * DAY),
+        ...(lastError ? { lastError } : {}),
+      },
       ...(lastError ? {} : { $unset: { lastError: 1 } }),
     }
   );
@@ -69,7 +77,12 @@ function finish(event, status, lastError) {
  * Retry events left behind: pending for over pendingAfterMs (a handler failed, or we never got to
  * them), or processing for over stuckAfterMs (the server died while handling them).
  */
-export async function retryPendingWebhooks({ now = Date.now(), pendingAfterMs = 60_000, stuckAfterMs = 5 * 60_000, limit = 100 } = {}) {
+export async function retryPendingWebhooks({
+  now = Date.now(),
+  pendingAfterMs = 60_000,
+  stuckAfterMs = 5 * 60_000,
+  limit = 100,
+} = {}) {
   const candidates = await WebhookEvent.find({
     $or: [
       { status: 'pending', updatedAt: { $lte: new Date(now - pendingAfterMs) } },
@@ -83,7 +96,10 @@ export async function retryPendingWebhooks({ now = Date.now(), pendingAfterMs = 
   const summary = { retried: 0, done: 0, failed: 0 };
   for (const c of candidates) {
     // Claim atomically; a stuck claim is taken over only if nobody re-claimed it since we looked.
-    const filter = c.status === 'pending' ? { _id: c._id, status: 'pending' } : { _id: c._id, status: 'processing', claimedAt: c.claimedAt };
+    const filter =
+      c.status === 'pending'
+        ? { _id: c._id, status: 'pending' }
+        : { _id: c._id, status: 'processing', claimedAt: c.claimedAt };
     const event = await WebhookEvent.findOneAndUpdate(
       filter,
       { $set: { status: 'processing', claimedAt: new Date() }, $inc: { attempts: 1 } },

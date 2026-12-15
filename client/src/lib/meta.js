@@ -27,7 +27,11 @@ export function loadFacebookSdk({ appId, graphVersion }) {
     script.crossOrigin = 'anonymous';
     script.onerror = () => {
       sdkPromise = null;
-      reject(new Error("Couldn't load Facebook. Check your connection, or turn off any blocker for facebook.com, then try again."));
+      reject(
+        new Error(
+          "Couldn't load Facebook. Check your connection, or turn off any blocker for facebook.com, then try again."
+        )
+      );
     };
     document.body.appendChild(script);
   });
@@ -71,13 +75,24 @@ export function launchWhatsAppSignup({ configId }) {
       fn();
     };
     const settle = () => {
-      if (session?.event === 'CANCEL') return finish(() => reject(new MetaFlowError('You closed the Facebook window before finishing.', { cancelled: true, step: session.data?.current_step })));
-      if (session?.event === 'ERROR') return finish(() => reject(new MetaFlowError(session.data?.error_message || 'Facebook reported an error.')));
-      if (session?.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') return finish(() => reject(new MetaFlowError('This number is on the WhatsApp Business app.', { onApp: true })));
+      if (session?.event === 'CANCEL')
+        return finish(() =>
+          reject(
+            new MetaFlowError('You closed the Facebook window before finishing.', {
+              cancelled: true,
+              step: session.data?.current_step,
+            })
+          )
+        );
+      if (session?.event === 'ERROR')
+        return finish(() => reject(new MetaFlowError(session.data?.error_message || 'Facebook reported an error.')));
+      if (session?.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING')
+        return finish(() => reject(new MetaFlowError('This number is on the WhatsApp Business app.', { onApp: true })));
       if (!code) return;
       const d = session?.data || {};
       // The ids normally arrive with or just before the code. If they don't, the server finds them from the token.
-      const go = () => finish(() => resolve({ code, wabaId: d.waba_id, phoneNumberId: d.phone_number_id, businessId: d.business_id }));
+      const go = () =>
+        finish(() => resolve({ code, wabaId: d.waba_id, phoneNumberId: d.phone_number_id, businessId: d.business_id }));
       if (session) go();
       else waitTimer = setTimeout(go, 1500);
     };
@@ -103,7 +118,9 @@ export function launchWhatsAppSignup({ configId }) {
         // No code: closed early (Meta may or may not have posted a CANCEL first).
         setTimeout(() => {
           settle();
-          finish(() => reject(new MetaFlowError('You closed the Facebook window before finishing.', { cancelled: true })));
+          finish(() =>
+            reject(new MetaFlowError('You closed the Facebook window before finishing.', { cancelled: true }))
+          );
         }, 300);
       },
       { config_id: configId, response_type: 'code', override_default_response_type: true, extras: { setup: {} } }

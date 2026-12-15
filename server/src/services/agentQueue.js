@@ -51,10 +51,17 @@ export async function initAgentQueue({ url } = {}) {
 
       // One reply per conversation at a time across all instances. The lock is renewed while the
       // reply is being written, so a slow reply can't outlive it and let a second one start.
-      const { acquired } = await holdLock(`closer:agent-lock:${id}`, () => runner?.(id), { redis: lockConnection, token: workerId });
+      const { acquired } = await holdLock(`closer:agent-lock:${id}`, () => runner?.(id), {
+        redis: lockConnection,
+        token: workerId,
+      });
       if (!acquired) {
         // Another worker is replying for this conversation; try again shortly.
-        await queue.add('reply', { conversationId: id, stamp }, { delay: debounceMs(), removeOnComplete: true, removeOnFail: 50 });
+        await queue.add(
+          'reply',
+          { conversationId: id, stamp },
+          { delay: debounceMs(), removeOnComplete: true, removeOnFail: 50 }
+        );
       }
     },
     { connection: workerConnection, concurrency: 5 }

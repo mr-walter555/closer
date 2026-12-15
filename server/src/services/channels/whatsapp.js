@@ -46,7 +46,10 @@ export async function downloadWhatsAppMedia({ mediaId, accessToken, maxBytes = M
     const info = await graphRequest(`${base()}/${mediaId}`, { token: accessToken });
     if (!info?.url) return null;
     if (info.file_size && info.file_size > maxBytes) return null;
-    const dataUrl = await fetchMediaAsDataUrl(info.url, { headers: { Authorization: `Bearer ${accessToken}` }, maxBytes });
+    const dataUrl = await fetchMediaAsDataUrl(info.url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      maxBytes,
+    });
     return dataUrl ? { dataUrl, mime: info.mime_type } : null;
   } catch {
     return null;
@@ -58,7 +61,12 @@ export async function sendWhatsAppTemplate({ phoneNumberId, accessToken, to, nam
   const data = await graphRequest(`${base()}/${phoneNumberId}/messages`, {
     method: 'POST',
     token: accessToken,
-    body: { messaging_product: 'whatsapp', to, type: 'template', template: { name, language: { code: language }, components } },
+    body: {
+      messaging_product: 'whatsapp',
+      to,
+      type: 'template',
+      template: { name, language: { code: language }, components },
+    },
   });
   return { externalId: data?.messages?.[0]?.id };
 }
@@ -128,7 +136,10 @@ function normalizeMessage(msg, contactsById) {
       return { ...base, text: `[${msg.type}${caption}]`, meta: { mediaId: media.id, mimeType: media.mime_type } };
     }
     case 'location':
-      return { ...base, text: `[location: ${msg.location?.name || ''} ${msg.location?.latitude},${msg.location?.longitude}]` };
+      return {
+        ...base,
+        text: `[location: ${msg.location?.name || ''} ${msg.location?.latitude},${msg.location?.longitude}]`,
+      };
     default:
       return { ...base, text: `[${msg.type} message]` };
   }

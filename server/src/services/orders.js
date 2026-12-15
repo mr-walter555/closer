@@ -15,7 +15,14 @@ export async function paystackKeyFor(businessId) {
  * Price a basket from catalog lines. Pure, so the discount + delivery maths is unit-tested.
  * The delivery fee is added after the discount and is never discounted.
  */
-export function priceOrder({ lines, discountPercent = 0, maxDiscountPercent = 100, deliveryFee = 0, currency = 'NGN', maxTotal }) {
+export function priceOrder({
+  lines,
+  discountPercent = 0,
+  maxDiscountPercent = 100,
+  deliveryFee = 0,
+  currency = 'NGN',
+  maxTotal,
+}) {
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   const discountPct = Math.min(Math.max(Number(discountPercent) || 0, 0), maxDiscountPercent);
   const discount = Math.round((subtotal * discountPct) / 100);
@@ -23,7 +30,10 @@ export function priceOrder({ lines, discountPercent = 0, maxDiscountPercent = 10
   const total = subtotal - discount + fee;
   if (toMinor(total) < 100) throw new HttpError(400, 'Order total is too small to charge');
   if (maxTotal != null && total > maxTotal) {
-    const err = new HttpError(409, `Order total is ${formatMoney(total, currency)}, over the ${formatMoney(maxTotal, currency)} handoff limit`);
+    const err = new HttpError(
+      409,
+      `Order total is ${formatMoney(total, currency)}, over the ${formatMoney(maxTotal, currency)} handoff limit`
+    );
     err.code = 'BIG_ORDER';
     throw err;
   }
@@ -88,7 +98,11 @@ export async function createPaymentRequest({
       currency,
       reference,
       callbackUrl: business.paystack?.callbackUrl,
-      metadata: { businessId: String(business._id), customerId: String(customer._id), conversationId: conversation ? String(conversation._id) : undefined },
+      metadata: {
+        businessId: String(business._id),
+        customerId: String(customer._id),
+        conversationId: conversation ? String(conversation._id) : undefined,
+      },
     });
     paymentUrl = payment.url;
   }
@@ -108,15 +122,25 @@ export async function createPaymentRequest({
     paymentMethod,
     paymentReference: reference,
     paymentUrl,
-    ...(paymentMethod === 'bank_transfer' && { bankTransfer: { bankName: bank.bankName, accountName: bank.accountName, accountNumber: bank.accountNumber } }),
+    ...(paymentMethod === 'bank_transfer' && {
+      bankTransfer: { bankName: bank.bankName, accountName: bank.accountName, accountNumber: bank.accountNumber },
+    }),
     createdBy,
     note: note ? String(note).slice(0, 2000) : undefined,
   });
 
   if (conversation) {
-    await addSystemNote(conversation, `${paymentMethod === 'bank_transfer' ? 'Bank transfer requested' : 'Payment link created'}: ${formatMoney(total, order.currency)} (${reference})`, { orderId: order._id });
+    await addSystemNote(
+      conversation,
+      `${paymentMethod === 'bank_transfer' ? 'Bank transfer requested' : 'Payment link created'}: ${formatMoney(total, order.currency)} (${reference})`,
+      { orderId: order._id }
+    );
   }
-  publishEvent(business._id, { type: 'order', id: String(order._id), conversationId: conversation?._id ? String(conversation._id) : undefined });
+  publishEvent(business._id, {
+    type: 'order',
+    id: String(order._id),
+    conversationId: conversation?._id ? String(conversation._id) : undefined,
+  });
   return order;
 }
 
@@ -148,7 +172,13 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
   const now = new Date();
   const order = await Order.findOneAndUpdate(
     unsettled,
-    { $set: { status: 'paid', paidAt: now, ...(confirmedBy ? { paymentConfirmedBy: String(confirmedBy), paymentConfirmedAt: now } : {}) } },
+    {
+      $set: {
+        status: 'paid',
+        paidAt: now,
+        ...(confirmedBy ? { paymentConfirmedBy: String(confirmedBy), paymentConfirmedAt: now } : {}),
+      },
+    },
     { returnDocument: 'after' }
   );
   // Another call marked it paid first; it has already done the follow-up work.
@@ -160,21 +190,37 @@ export async function markOrderPaid(reference, { paidAmountMinor, confirmedBy } 
   const shortages = [];
   for (const line of order.items) {
     if (!line.product) continue;
-    const taken = await Product.updateOne({ _id: line.product, stock: { $gte: line.quantity } }, { $inc: { stock: -line.quantity } });
+    const taken = await Product.updateOne(
+      { _id: line.product, stock: { $gte: line.quantity } },
+      { $inc: { stock: -line.quantity } }
+    );
     if (taken.modifiedCount) continue;
     const before = await Product.findOneAndUpdate({ _id: line.product, stock: { $ne: null } }, { $set: { stock: 0 } });
-    if (before) shortages.push(`ordered ${line.quantity} × ${line.name}, only ${Math.max(0, before.stock || 0)} was left`);
+    if (before)
+      shortages.push(`ordered ${line.quantity} × ${line.name}, only ${Math.max(0, before.stock || 0)} was left`);
   }
   if (shortages.length) console.warn(`[orders] stock short for ${reference}: ${shortages.join('; ')}`);
-  publishEvent(order.business, { type: 'order', id: String(order._id), conversationId: order.conversation ? String(order.conversation) : undefined });
+  publishEvent(order.business, {
+    type: 'order',
+    id: String(order._id),
+    conversationId: order.conversation ? String(order.conversation) : undefined,
+  });
   publishEvent(order.business, { type: 'product' });
 
   if (order.conversation) {
     const conversation = await Conversation.findById(order.conversation);
     if (conversation) {
-      await addSystemNote(conversation, `Payment received: ${formatMoney(order.total, order.currency)} (${reference})`, { orderId: order._id });
+      await addSystemNote(
+        conversation,
+        `Payment received: ${formatMoney(order.total, order.currency)} (${reference})`,
+        { orderId: order._id }
+      );
       if (shortages.length) {
-        await addSystemNote(conversation, `Stock short for ${reference}: ${shortages.join('; ')}. Check before delivery.`, { orderId: order._id });
+        await addSystemNote(
+          conversation,
+          `Stock short for ${reference}: ${shortages.join('; ')}. Check before delivery.`,
+          { orderId: order._id }
+        );
       }
       const itemsText = order.items.map((i) => `${i.quantity} x ${i.name}`).join(', ');
       await sendOutbound({

@@ -9,11 +9,15 @@ import { connectTikTok } from '../services/channels/tiktok.js';
  */
 export const oauth = Router();
 
-const backToChannels = (params) => `${config.clientOrigin.split(',')[0]}/settings/channels?${new URLSearchParams(params)}`;
+const backToChannels = (params) =>
+  `${config.clientOrigin.split(',')[0]}/settings/channels?${new URLSearchParams(params)}`;
 
 oauth.get('/tiktok/callback', async (req, res) => {
   const { code, state, error, error_description: description } = req.query;
-  if (error) return res.redirect(backToChannels({ tiktok: 'cancelled', ...(description ? { message: String(description) } : {}) }));
+  if (error)
+    return res.redirect(
+      backToChannels({ tiktok: 'cancelled', ...(description ? { message: String(description) } : {}) })
+    );
   try {
     await connectTikTok({ state, code });
     res.redirect(backToChannels({ tiktok: 'connected' }));

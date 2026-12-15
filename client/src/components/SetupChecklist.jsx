@@ -27,10 +27,20 @@ export default function SetupChecklist({ hasConversations }) {
   if (!b || !products.data || dismissed) return null;
 
   const steps = [
-    { label: 'Connect WhatsApp or Instagram', done: (b.channels?.whatsapp?.enabled && b.channels?.whatsapp?.hasToken) || (b.channels?.instagram?.enabled && b.channels?.instagram?.hasToken), to: '/settings/channels' },
+    {
+      label: 'Connect WhatsApp or Instagram',
+      done:
+        (b.channels?.whatsapp?.enabled && b.channels?.whatsapp?.hasToken) ||
+        (b.channels?.instagram?.enabled && b.channels?.instagram?.hasToken),
+      to: '/settings/channels',
+    },
     { label: 'Add the products you sell', done: products.data.some((p) => p.active), to: '/products' },
     { label: 'Write the rules your AI follows', done: Boolean(b.agent?.instructions?.trim()), to: '/settings/agent' },
-    { label: 'Add payment details', done: Boolean(b.bankTransfer?.accountNumber || b.paystack?.hasKey), to: '/settings/payments' },
+    {
+      label: 'Add payment details',
+      done: Boolean(b.bankTransfer?.accountNumber || b.paystack?.hasKey),
+      to: '/settings/payments',
+    },
     { label: 'Receive your first message', done: hasConversations, to: '/settings/channels' },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -53,7 +63,13 @@ export default function SetupChecklist({ hasConversations }) {
         <span className="text-meta tabular-nums text-secondary">
           {doneCount} of {steps.length}
         </span>
-        <button type="button" onClick={() => setOpen((o) => !o)} className="icon-btn-sm ml-auto" aria-expanded={open} aria-label={open ? 'Hide steps' : 'Show all steps'}>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="icon-btn-sm ml-auto"
+          aria-expanded={open}
+          aria-label={open ? 'Hide steps' : 'Show all steps'}
+        >
           <ChevronDown size={14} className={`transition-transform duration-(--dur-fast) ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={dismiss} className="icon-btn-sm -mr-1" aria-label="Dismiss setup checklist">
@@ -61,8 +77,18 @@ export default function SetupChecklist({ hasConversations }) {
         </button>
       </div>
 
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-active" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount} aria-label="Setup progress">
-        <div className="h-full rounded-full bg-success transition-[width] duration-(--dur-slow) ease-out" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+      <div
+        className="mt-2 h-1 overflow-hidden rounded-full bg-surface-active"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={steps.length}
+        aria-valuenow={doneCount}
+        aria-label="Setup progress"
+      >
+        <div
+          className="h-full rounded-full bg-success transition-[width] duration-(--dur-slow) ease-out"
+          style={{ width: `${(doneCount / steps.length) * 100}%` }}
+        />
       </div>
 
       {open ? (
@@ -73,7 +99,11 @@ export default function SetupChecklist({ hasConversations }) {
                 to={s.to}
                 className={`focus-ring flex h-8 items-center gap-2 rounded-md px-1 text-meta transition-colors duration-(--dur-fast) hover:bg-surface-hover ${s.done ? 'text-tertiary line-through decoration-border-strong' : 'text-primary'}`}
               >
-                {s.done ? <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-icon-muted" aria-hidden="true" />}
+                {s.done ? (
+                  <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" />
+                ) : (
+                  <Circle size={16} className="shrink-0 text-icon-muted" aria-hidden="true" />
+                )}
                 {s.label}
                 <span className="sr-only">{s.done ? '(done)' : '(to do)'}</span>
               </Link>
@@ -81,9 +111,16 @@ export default function SetupChecklist({ hasConversations }) {
           ))}
         </ul>
       ) : (
-        <Link to={next.to} className="focus-ring group mt-3 flex items-center justify-between rounded-md text-meta font-medium text-primary hover:underline">
+        <Link
+          to={next.to}
+          className="focus-ring group mt-3 flex items-center justify-between rounded-md text-meta font-medium text-primary hover:underline"
+        >
           Next: {next.label}
-          <ArrowRight size={14} aria-hidden="true" className="text-icon transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
+          <ArrowRight
+            size={14}
+            aria-hidden="true"
+            className="text-icon transition-transform duration-(--dur-fast) group-hover:translate-x-0.5"
+          />
         </Link>
       )}
     </section>

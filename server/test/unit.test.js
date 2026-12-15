@@ -11,7 +11,8 @@ process.env.TIKTOK_APP_SECRET = 'tt_secret';
 // Pin the public URL so a developer's .env (e.g. a tunnel URL) can't change expected links.
 process.env.PUBLIC_URL = 'http://localhost:4000';
 
-const { parseWhatsAppWebhook, sendWhatsAppImage, downloadWhatsAppMedia } = await import('../src/services/channels/whatsapp.js');
+const { parseWhatsAppWebhook, sendWhatsAppImage, downloadWhatsAppMedia } =
+  await import('../src/services/channels/whatsapp.js');
 const { parseInstagramWebhook, sendInstagramImage } = await import('../src/services/channels/instagram.js');
 const { verifyMetaSignature } = await import('../src/services/channels/graph.js');
 const { verifyPaystackSignature } = await import('../src/services/paystack.js');
@@ -31,15 +32,36 @@ const tiktok = await import('../src/services/channels/tiktok.js');
 test('parses WhatsApp text + image + status', () => {
   const body = {
     object: 'whatsapp_business_account',
-    entry: [{ changes: [{ field: 'messages', value: {
-      metadata: { phone_number_id: 'PN1' },
-      contacts: [{ wa_id: '2348011111111', profile: { name: 'Chioma' } }],
-      messages: [
-        { from: '2348011111111', id: 'wamid.1', timestamp: '1700000000', type: 'text', text: { body: 'How much is the red bag?' } },
-        { from: '2348011111111', id: 'wamid.2', timestamp: '1700000001', type: 'image', image: { id: 'm1', caption: 'this one' } },
-      ],
-      statuses: [{ id: 'wamid.out', status: 'read' }],
-    } }] }],
+    entry: [
+      {
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              metadata: { phone_number_id: 'PN1' },
+              contacts: [{ wa_id: '2348011111111', profile: { name: 'Chioma' } }],
+              messages: [
+                {
+                  from: '2348011111111',
+                  id: 'wamid.1',
+                  timestamp: '1700000000',
+                  type: 'text',
+                  text: { body: 'How much is the red bag?' },
+                },
+                {
+                  from: '2348011111111',
+                  id: 'wamid.2',
+                  timestamp: '1700000001',
+                  type: 'image',
+                  image: { id: 'm1', caption: 'this one' },
+                },
+              ],
+              statuses: [{ id: 'wamid.out', status: 'read' }],
+            },
+          },
+        ],
+      },
+    ],
   };
   const { messages, statuses } = parseWhatsAppWebhook(body);
   assert.equal(messages.length, 2);
@@ -53,10 +75,25 @@ test('parses WhatsApp text + image + status', () => {
 test('parses Instagram messages and echoes', () => {
   const body = {
     object: 'instagram',
-    entry: [{ id: 'IG1', messaging: [
-      { sender: { id: 'U1' }, recipient: { id: 'IG1' }, timestamp: 1700000000000, message: { mid: 'mid.1', text: 'hi' } },
-      { sender: { id: 'IG1' }, recipient: { id: 'U1' }, timestamp: 1700000000001, message: { mid: 'mid.2', text: 'hello!', is_echo: true } },
-    ] }],
+    entry: [
+      {
+        id: 'IG1',
+        messaging: [
+          {
+            sender: { id: 'U1' },
+            recipient: { id: 'IG1' },
+            timestamp: 1700000000000,
+            message: { mid: 'mid.1', text: 'hi' },
+          },
+          {
+            sender: { id: 'IG1' },
+            recipient: { id: 'U1' },
+            timestamp: 1700000000001,
+            message: { mid: 'mid.2', text: 'hello!', is_echo: true },
+          },
+        ],
+      },
+    ],
   };
   const { messages, echoes } = parseInstagramWebhook(body);
   assert.equal(messages[0].externalUserId, 'U1');
@@ -85,7 +122,10 @@ test('history maps to alternating Claude roles starting with user', () => {
     { sender: 'agent', text: 'I can do 18k' },
     { sender: 'customer', text: 'ok' },
   ]);
-  assert.deepEqual(msgs.map((m) => m.role), ['user', 'assistant', 'user']);
+  assert.deepEqual(
+    msgs.map((m) => m.role),
+    ['user', 'assistant', 'user']
+  );
   assert.equal(msgs[0].content, 'hi\nprice of shoe?');
   assert.match(msgs[1].content, /\[Human team member\]: I can do 18k/);
 });
@@ -117,7 +157,11 @@ test('customer facts', () => {
 
 test('system prompt includes catalog rules, discount cap and channel formatting', () => {
   const prompt = buildSystemPrompt({
-    business: { name: 'Ada Bags', currency: 'NGN', agent: { displayName: 'Zara', maxDiscountPercent: 5, instructions: 'Delivery only in Lagos.' } },
+    business: {
+      name: 'Ada Bags',
+      currency: 'NGN',
+      agent: { displayName: 'Zara', maxDiscountPercent: 5, instructions: 'Delivery only in Lagos.' },
+    },
     customer: { name: 'Chioma', facts: [{ key: 'size', value: 'M' }] },
     conversation: { channel: 'instagram' },
     recentOrders: [],
@@ -127,7 +171,14 @@ test('system prompt includes catalog rules, discount cap and channel formatting'
   assert.match(prompt, /5%/);
   assert.match(prompt, /plain text only/);
   assert.match(prompt, /size: M/);
-  assert.deepEqual(TOOLS.map((t) => t.name).sort(), ['create_payment_request', 'get_customer_orders', 'handoff_to_human', 'remember_customer_fact', 'search_products', 'send_product_image']);
+  assert.deepEqual(TOOLS.map((t) => t.name).sort(), [
+    'create_payment_request',
+    'get_customer_orders',
+    'handoff_to_human',
+    'remember_customer_fact',
+    'search_products',
+    'send_product_image',
+  ]);
 });
 
 test('history attaches recent inbound images as vision blocks', () => {
@@ -139,7 +190,10 @@ test('history attaches recent inbound images as vision blocks', () => {
   assert.equal(msgs[0].role, 'user');
   assert.ok(Array.isArray(msgs[0].content));
   assert.deepEqual(msgs[0].content[0], { type: 'text', text: 'is this in size 12?' });
-  assert.deepEqual(msgs[0].content[1], { type: 'image', source: { type: 'base64', media_type: 'image/png', data: b64 } });
+  assert.deepEqual(msgs[0].content[1], {
+    type: 'image',
+    source: { type: 'base64', media_type: 'image/png', data: b64 },
+  });
 
   const plain = toClaudeMessages([{ sender: 'customer', text: 'hi' }]);
   assert.equal(typeof plain[0].content, 'string');
@@ -149,21 +203,60 @@ test('history attaches recent inbound images as vision blocks', () => {
     { sender: 'customer', text: 'hi' },
     { sender: 'ai', text: 'draft reply', status: 'draft' },
   ]);
-  assert.deepEqual(withDraft.map((m) => m.role), ['user']);
+  assert.deepEqual(
+    withDraft.map((m) => m.role),
+    ['user']
+  );
 });
 
 test('parses image and audio attachments on Instagram and Messenger', () => {
   const ig = parseInstagramWebhook({
     object: 'instagram',
-    entry: [{ id: 'IG1', messaging: [{ sender: { id: 'U1' }, recipient: { id: 'IG1' }, timestamp: 1700000000000, message: { mid: 'mid.1', attachments: [{ type: 'image', payload: { url: 'https://cdn.example/photo.jpg' } }] } }] }],
+    entry: [
+      {
+        id: 'IG1',
+        messaging: [
+          {
+            sender: { id: 'U1' },
+            recipient: { id: 'IG1' },
+            timestamp: 1700000000000,
+            message: {
+              mid: 'mid.1',
+              attachments: [{ type: 'image', payload: { url: 'https://cdn.example/photo.jpg' } }],
+            },
+          },
+        ],
+      },
+    ],
   });
-  assert.deepEqual([ig.messages[0].type, ig.messages[0].text, ig.messages[0].mediaUrl], ['image', '[image]', 'https://cdn.example/photo.jpg']);
+  assert.deepEqual(
+    [ig.messages[0].type, ig.messages[0].text, ig.messages[0].mediaUrl],
+    ['image', '[image]', 'https://cdn.example/photo.jpg']
+  );
 
   const fb = parseMessengerWebhook({
     object: 'page',
-    entry: [{ id: 'PAGE1', messaging: [{ sender: { id: 'PSID1' }, recipient: { id: 'PAGE1' }, timestamp: 1700000000000, message: { mid: 'm.1', attachments: [{ type: 'audio', payload: { url: 'https://cdn.example/voice.ogg' } }] } }] }],
+    entry: [
+      {
+        id: 'PAGE1',
+        messaging: [
+          {
+            sender: { id: 'PSID1' },
+            recipient: { id: 'PAGE1' },
+            timestamp: 1700000000000,
+            message: {
+              mid: 'm.1',
+              attachments: [{ type: 'audio', payload: { url: 'https://cdn.example/voice.ogg' } }],
+            },
+          },
+        ],
+      },
+    ],
   });
-  assert.deepEqual([fb.messages[0].type, fb.messages[0].text, fb.messages[0].mediaUrl], ['audio', '[audio]', 'https://cdn.example/voice.ogg']);
+  assert.deepEqual(
+    [fb.messages[0].type, fb.messages[0].text, fb.messages[0].mediaUrl],
+    ['audio', '[audio]', 'https://cdn.example/voice.ogg']
+  );
 });
 
 test('image sends: WhatsApp link+caption, Instagram and Messenger attachments', async () => {
@@ -172,16 +265,33 @@ test('image sends: WhatsApp link+caption, Instagram and Messenger attachments', 
     'POST /me/messages': () => [200, { message_id: 'mid.1' }],
   });
   try {
-    const wa = await sendWhatsAppImage({ phoneNumberId: 'PN1', accessToken: 'wa', to: '23480', imageUrl: 'https://cdn.example/a.jpg', caption: 'Ankara Wrap Dress' });
+    const wa = await sendWhatsAppImage({
+      phoneNumberId: 'PN1',
+      accessToken: 'wa',
+      to: '23480',
+      imageUrl: 'https://cdn.example/a.jpg',
+      caption: 'Ankara Wrap Dress',
+    });
     assert.equal(wa.externalId, 'wamid.1');
     assert.equal(meta.calls[0].body.type, 'image');
     assert.deepEqual(meta.calls[0].body.image, { link: 'https://cdn.example/a.jpg', caption: 'Ankara Wrap Dress' });
 
-    await sendInstagramImage({ accessToken: 'ig', recipientId: 'U1', imageUrl: 'https://cdn.example/a.jpg', connectedVia: 'instagram_login' });
-    assert.deepEqual(meta.calls[1].body.message.attachment, { type: 'image', payload: { url: 'https://cdn.example/a.jpg' } });
+    await sendInstagramImage({
+      accessToken: 'ig',
+      recipientId: 'U1',
+      imageUrl: 'https://cdn.example/a.jpg',
+      connectedVia: 'instagram_login',
+    });
+    assert.deepEqual(meta.calls[1].body.message.attachment, {
+      type: 'image',
+      payload: { url: 'https://cdn.example/a.jpg' },
+    });
 
     await sendPageImage({ accessToken: 'fb', recipientId: 'P1', imageUrl: 'https://cdn.example/a.jpg' });
-    assert.deepEqual(meta.calls[2].body.message.attachment, { type: 'image', payload: { url: 'https://cdn.example/a.jpg', is_reusable: true } });
+    assert.deepEqual(meta.calls[2].body.message.attachment, {
+      type: 'image',
+      payload: { url: 'https://cdn.example/a.jpg', is_reusable: true },
+    });
   } finally {
     meta.restore();
   }
@@ -193,7 +303,10 @@ test('downloads WhatsApp media via the two-step Graph URL with the bearer token'
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), auth: init.headers?.Authorization });
     if (String(url).includes('/MEDIA1')) {
-      return new Response(JSON.stringify({ url: 'https://cdn.example/voice.ogg', mime_type: 'audio/ogg', file_size: 4 }), { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response(
+        JSON.stringify({ url: 'https://cdn.example/voice.ogg', mime_type: 'audio/ogg', file_size: 4 }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
     }
     return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { 'content-type': 'audio/ogg' } });
   };
@@ -245,7 +358,11 @@ test('webhook endpoints: verify handshake and reject bad signatures', async () =
     assert.equal(await r.text(), '42');
     r = await fetch(`${base}/webhooks/meta?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=42`);
     assert.equal(r.status, 403);
-    r = await fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=00' }, body: '{}' });
+    r = await fetch(`${base}/webhooks/meta`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=00' },
+      body: '{}',
+    });
     assert.equal(r.status, 401);
     r = await fetch(`${base}/health`);
     assert.equal(r.status, 200);
@@ -264,7 +381,9 @@ test('system prompt follows the agent handoff and payment-link settings', () => 
     customer: { name: 'Chioma', facts: [] },
     conversation: { channel: 'whatsapp' },
     recentOrders: [],
-    deliveryZones: [{ _id: 'zone_1', name: 'Lagos', areas: ['Lekki'], fee: 3000, minDays: 1, maxDays: 2, active: true }],
+    deliveryZones: [
+      { _id: 'zone_1', name: 'Lagos', areas: ['Lekki'], fee: 3000, minDays: 1, maxDays: 2, active: true },
+    ],
   };
   const prompt = buildSystemPrompt(base);
   assert.match(prompt, /\[id: zone_1\]/);
@@ -299,7 +418,13 @@ test('delivery zone form: full saves reset pickup fields, toggles leave them alo
 });
 
 test('delivery zone model keeps days in order and tidies areas', async () => {
-  const z = new DeliveryZone({ business: '507f1f77bcf86cd799439011', name: 'Mainland', areas: [' Yaba ', '', 'Ikeja'], minDays: 3, maxDays: 1 });
+  const z = new DeliveryZone({
+    business: '507f1f77bcf86cd799439011',
+    name: 'Mainland',
+    areas: [' Yaba ', '', 'Ikeja'],
+    minDays: 3,
+    maxDays: 1,
+  });
   await z.validate();
   assert.equal(z.maxDays, 3);
   assert.deepEqual([...z.areas], ['Yaba', 'Ikeja']);
@@ -342,7 +467,8 @@ test('the app never receives tokens, PINs or keys', () => {
   b.paystack.secretKey = 'sk';
   const o = serializeBusiness(b);
   const json = JSON.stringify(o);
-  for (const secret of ['enc:v1:', '123456', '"wa"', '"page"', '"user"', '"sk"']) assert.ok(!json.includes(secret), `leaked ${secret}`);
+  for (const secret of ['enc:v1:', '123456', '"wa"', '"page"', '"user"', '"sk"'])
+    assert.ok(!json.includes(secret), `leaked ${secret}`);
   assert.equal(o.channels.whatsapp.hasToken, true);
   assert.equal(o.channels.whatsapp.status, 'connected'); // hand-connected numbers count as connected
   assert.equal(o.channels.messenger.hasToken, true);
@@ -354,20 +480,57 @@ test('the app never receives tokens, PINs or keys', () => {
 test('parses Messenger messages, postbacks and echoes', () => {
   const { messages, echoes } = parseMessengerWebhook({
     object: 'page',
-    entry: [{ id: 'PAGE1', messaging: [
-      { sender: { id: 'PSID1' }, recipient: { id: 'PAGE1' }, timestamp: 1700000000000, message: { mid: 'm.1', text: 'Do you deliver to Abuja?' } },
-      { sender: { id: 'PSID1' }, recipient: { id: 'PAGE1' }, timestamp: 1700000000001, postback: { mid: 'm.2', title: 'Get started', payload: 'GET_STARTED' } },
-      { sender: { id: 'PAGE1' }, recipient: { id: 'PSID1' }, timestamp: 1700000000002, message: { mid: 'm.3', text: 'Yes!', is_echo: true } },
-      { sender: { id: 'PSID1' }, recipient: { id: 'PAGE1' }, timestamp: 1700000000003, read: { watermark: 1 } },
-    ] }],
+    entry: [
+      {
+        id: 'PAGE1',
+        messaging: [
+          {
+            sender: { id: 'PSID1' },
+            recipient: { id: 'PAGE1' },
+            timestamp: 1700000000000,
+            message: { mid: 'm.1', text: 'Do you deliver to Abuja?' },
+          },
+          {
+            sender: { id: 'PSID1' },
+            recipient: { id: 'PAGE1' },
+            timestamp: 1700000000001,
+            postback: { mid: 'm.2', title: 'Get started', payload: 'GET_STARTED' },
+          },
+          {
+            sender: { id: 'PAGE1' },
+            recipient: { id: 'PSID1' },
+            timestamp: 1700000000002,
+            message: { mid: 'm.3', text: 'Yes!', is_echo: true },
+          },
+          { sender: { id: 'PSID1' }, recipient: { id: 'PAGE1' }, timestamp: 1700000000003, read: { watermark: 1 } },
+        ],
+      },
+    ],
   });
-  assert.deepEqual(messages.map((m) => [m.pageId, m.externalUserId, m.text]), [['PAGE1', 'PSID1', 'Do you deliver to Abuja?'], ['PAGE1', 'PSID1', 'Get started']]);
+  assert.deepEqual(
+    messages.map((m) => [m.pageId, m.externalUserId, m.text]),
+    [
+      ['PAGE1', 'PSID1', 'Do you deliver to Abuja?'],
+      ['PAGE1', 'PSID1', 'Get started'],
+    ]
+  );
   assert.deepEqual([echoes[0].pageId, echoes[0].externalUserId, echoes[0].text], ['PAGE1', 'PSID1', 'Yes!']);
 });
 
 test('Page list for the picker shows the linked Instagram account, never tokens', () => {
-  const v = pageView({ id: 'P1', name: "Ada's Closet", access_token: 'secret', picture: { data: { url: 'https://x/p.jpg' } }, instagram_business_account: { id: 'IG1', username: 'adascloset.ng' } });
-  assert.deepEqual(v, { id: 'P1', name: "Ada's Closet", picture: 'https://x/p.jpg', instagram: { id: 'IG1', username: 'adascloset.ng', picture: null } });
+  const v = pageView({
+    id: 'P1',
+    name: "Ada's Closet",
+    access_token: 'secret',
+    picture: { data: { url: 'https://x/p.jpg' } },
+    instagram_business_account: { id: 'IG1', username: 'adascloset.ng' },
+  });
+  assert.deepEqual(v, {
+    id: 'P1',
+    name: "Ada's Closet",
+    picture: 'https://x/p.jpg',
+    instagram: { id: 'IG1', username: 'adascloset.ng', picture: null },
+  });
   assert.equal(pageView({ id: 'P2', name: 'No IG' }).instagram, null);
   assert.deepEqual(['GREEN', 'yellow', 'RED', undefined].map(qualityFromRating), ['high', 'medium', 'low', 'unknown']);
 });
@@ -388,7 +551,12 @@ function fakeMeta(routes) {
 
 function whatsappBusiness() {
   const b = new Business({ ownerId: 'u1', name: 'Shop' });
-  Object.assign(b.channels.whatsapp, { accessToken: 'biz-token', businessAccountId: 'WABA1', phoneNumberId: 'PN1', status: 'needs_attention' });
+  Object.assign(b.channels.whatsapp, {
+    accessToken: 'biz-token',
+    businessAccountId: 'WABA1',
+    phoneNumberId: 'PN1',
+    status: 'needs_attention',
+  });
   b.save = async () => b;
   return b;
 }
@@ -397,16 +565,25 @@ test('WhatsApp setup: subscribes the app, registers the number with a PIN, saves
   const meta = fakeMeta({
     'POST /WABA1/subscribed_apps': () => [200, { success: true }],
     'POST /PN1/register': () => [200, { success: true }],
-    'GET /PN1': () => [200, { display_phone_number: '+234 801 234 5678', verified_name: "Ada's Closet", quality_rating: 'GREEN' }],
+    'GET /PN1': () => [
+      200,
+      { display_phone_number: '+234 801 234 5678', verified_name: "Ada's Closet", quality_rating: 'GREEN' },
+    ],
   });
   try {
     const b = await finishWhatsAppSetup(whatsappBusiness());
-    assert.deepEqual(meta.calls.map((c) => `${c.method} ${c.path}`), ['POST /WABA1/subscribed_apps', 'POST /PN1/register', 'GET /PN1']);
+    assert.deepEqual(
+      meta.calls.map((c) => `${c.method} ${c.path}`),
+      ['POST /WABA1/subscribed_apps', 'POST /PN1/register', 'GET /PN1']
+    );
     const pin = meta.calls[1].body.pin;
     assert.match(pin, /^\d{6}$/);
     assert.equal(meta.calls[1].body.messaging_product, 'whatsapp');
     const wa = b.channels.whatsapp;
-    assert.deepEqual([wa.status, wa.enabled, wa.displayPhone, wa.verifiedName, wa.quality, wa.pin], ['connected', true, '+234 801 234 5678', "Ada's Closet", 'high', pin]);
+    assert.deepEqual(
+      [wa.status, wa.enabled, wa.displayPhone, wa.verifiedName, wa.quality, wa.pin],
+      ['connected', true, '+234 801 234 5678', "Ada's Closet", 'high', pin]
+    );
   } finally {
     meta.restore();
   }
@@ -456,7 +633,8 @@ test('system prompt quotes active delivery zones and the chosen tone', () => {
 
 /* ---------- TikTok ---------- */
 
-const ttSign = (raw, t, secret = 'tt_secret') => `t=${t},s=${crypto.createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex')}`;
+const ttSign = (raw, t, secret = 'tt_secret') =>
+  `t=${t},s=${crypto.createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex')}`;
 
 test('TikTok webhook signatures: right secret and fresh timestamp only', () => {
   const raw = Buffer.from('{"event":"im_receive_msg"}');
@@ -471,15 +649,52 @@ test('TikTok webhook signatures: right secret and fresh timestamp only', () => {
 test('parses TikTok DMs: customer messages, business echoes, other events ignored', () => {
   const dm = (event, content) => ({ event, user_openid: 'BIZ1', content: JSON.stringify(content) });
   const inbound = tiktok.parseTikTokWebhook(
-    dm('im_receive_msg', { type: 'text', message_id: 'tm1', timestamp: 1700000000000, conversation_id: 'CONV1', from: 'chioma', from_user: { id: 'U1' }, to: 'shop', to_user: { id: 'BIZ1' }, text: { body: 'How much is the bag?' } })
+    dm('im_receive_msg', {
+      type: 'text',
+      message_id: 'tm1',
+      timestamp: 1700000000000,
+      conversation_id: 'CONV1',
+      from: 'chioma',
+      from_user: { id: 'U1' },
+      to: 'shop',
+      to_user: { id: 'BIZ1' },
+      text: { body: 'How much is the bag?' },
+    })
   );
   assert.deepEqual(
-    [inbound.kind, inbound.businessId, inbound.externalUserId, inbound.name, inbound.threadId, inbound.externalId, inbound.text, inbound.timestamp.getTime()],
+    [
+      inbound.kind,
+      inbound.businessId,
+      inbound.externalUserId,
+      inbound.name,
+      inbound.threadId,
+      inbound.externalId,
+      inbound.text,
+      inbound.timestamp.getTime(),
+    ],
     ['inbound', 'BIZ1', 'U1', 'chioma', 'CONV1', 'tm1', 'How much is the bag?', 1700000000000]
   );
-  const echo = tiktok.parseTikTokWebhook(dm('im_send_msg', { type: 'text', message_id: 'tm2', conversation_id: 'CONV1', from_user: { id: 'BIZ1' }, to_user: { id: 'U1' }, text: { body: 'N15,000' } }));
+  const echo = tiktok.parseTikTokWebhook(
+    dm('im_send_msg', {
+      type: 'text',
+      message_id: 'tm2',
+      conversation_id: 'CONV1',
+      from_user: { id: 'BIZ1' },
+      to_user: { id: 'U1' },
+      text: { body: 'N15,000' },
+    })
+  );
   assert.deepEqual([echo.kind, echo.externalUserId, echo.text], ['echo', 'U1', 'N15,000']);
-  const image = tiktok.parseTikTokWebhook(dm('im_receive_msg', { type: 'image', message_id: 'tm3', conversation_id: 'CONV1', from_user: { id: 'U1' }, to_user: { id: 'BIZ1' }, image: { media_id: 'M1' } }));
+  const image = tiktok.parseTikTokWebhook(
+    dm('im_receive_msg', {
+      type: 'image',
+      message_id: 'tm3',
+      conversation_id: 'CONV1',
+      from_user: { id: 'U1' },
+      to_user: { id: 'BIZ1' },
+      image: { media_id: 'M1' },
+    })
+  );
   assert.deepEqual([image.type, image.text], ['image', '[image]']);
   assert.equal(tiktok.parseTikTokWebhook({ event: 'im_mark_read_msg', user_openid: 'BIZ1', content: '{}' }), null);
   assert.equal(tiktok.parseTikTokWebhook({ event: 'im_receive_msg', content: 'not json' }), null);
@@ -516,7 +731,10 @@ test('outside calls give up after their timeout instead of hanging', async () =>
     });
   try {
     const started = Date.now();
-    await assert.rejects(graphRequest('https://graph.facebook.com/v27.0/me', { timeoutMs: 50 }), (err) => err.name === 'TimeoutError');
+    await assert.rejects(
+      graphRequest('https://graph.facebook.com/v27.0/me', { timeoutMs: 50 }),
+      (err) => err.name === 'TimeoutError'
+    );
     assert.ok(sawSignal, 'fetch receives an abort signal');
     assert.ok(Date.now() - started < 2000, 'gives up promptly');
   } finally {
@@ -536,7 +754,13 @@ test('TikTok replies are allowed for 48 hours after the customer writes', () => 
 
 function tiktokBusiness(fields) {
   const b = new Business({ ownerId: 'u1', name: 'Shop' });
-  Object.assign(b.channels.tiktok, { businessId: 'BIZ1', accessToken: 'old', refreshToken: 'r1', enabled: true, ...fields });
+  Object.assign(b.channels.tiktok, {
+    businessId: 'BIZ1',
+    accessToken: 'old',
+    refreshToken: 'r1',
+    enabled: true,
+    ...fields,
+  });
   b.save = async () => b;
   return b;
 }
@@ -547,12 +771,24 @@ test('TikTok tokens: reused while fresh, refreshed near expiry, reconnect asked 
   assert.equal(await tiktok.tiktokAccessToken(fresh, now), 'old');
 
   const api = fakeMeta({
-    'POST /open_api/v1.3/tt_user/oauth2/refresh_token/': () => [200, { code: 0, message: 'OK', data: { access_token: 'new', refresh_token: 'r2', expires_in: 86400, refresh_token_expires_in: 2592000 } }],
+    'POST /open_api/v1.3/tt_user/oauth2/refresh_token/': () => [
+      200,
+      {
+        code: 0,
+        message: 'OK',
+        data: { access_token: 'new', refresh_token: 'r2', expires_in: 86400, refresh_token_expires_in: 2592000 },
+      },
+    ],
   });
   try {
     const stale = tiktokBusiness({ expiresAt: new Date(now + 60e3), refreshExpiresAt: new Date(now + 86400e3) });
     assert.equal(await tiktok.tiktokAccessToken(stale, now), 'new');
-    assert.deepEqual(api.calls[0].body, { client_id: 'tt_app', client_secret: 'tt_secret', grant_type: 'refresh_token', refresh_token: 'r1' });
+    assert.deepEqual(api.calls[0].body, {
+      client_id: 'tt_app',
+      client_secret: 'tt_secret',
+      grant_type: 'refresh_token',
+      refresh_token: 'r1',
+    });
     const tt = stale.channels.tiktok;
     assert.deepEqual([tt.refreshToken, tt.status, tt.expiresAt.getTime()], ['r2', 'connected', now + 86400e3]);
   } finally {
@@ -572,15 +808,30 @@ test('TikTok send: replies into the conversation with the Access-Token header', 
     return new Response(JSON.stringify({ code: 0, data: { message: { message_id: 'tm9' } } }));
   };
   try {
-    const r = await tiktok.sendTikTokText({ accessToken: 'tok', businessId: 'BIZ1', conversationId: 'CONV1', text: 'Hello!' });
+    const r = await tiktok.sendTikTokText({
+      accessToken: 'tok',
+      businessId: 'BIZ1',
+      conversationId: 'CONV1',
+      text: 'Hello!',
+    });
     assert.equal(r.externalId, 'tm9');
     assert.equal(seen.url, 'https://business-api.tiktok.com/open_api/v1.3/business/message/send/');
     assert.equal(seen.headers['Access-Token'], 'tok');
-    assert.deepEqual(seen.body, { business_id: 'BIZ1', recipient_type: 'CONVERSATION', recipient: 'CONV1', message_type: 'TEXT', text: { body: 'Hello!' } });
+    assert.deepEqual(seen.body, {
+      business_id: 'BIZ1',
+      recipient_type: 'CONVERSATION',
+      recipient: 'CONV1',
+      message_type: 'TEXT',
+      text: { body: 'Hello!' },
+    });
 
     // TikTok reports errors with HTTP 200 and a non-zero code.
-    globalThis.fetch = async () => new Response(JSON.stringify({ code: 40001, message: 'Conversation window expired' }));
-    await assert.rejects(tiktok.sendTikTokText({ accessToken: 'tok', businessId: 'BIZ1', conversationId: 'CONV1', text: 'x' }), /window expired/);
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ code: 40001, message: 'Conversation window expired' }));
+    await assert.rejects(
+      tiktok.sendTikTokText({ accessToken: 'tok', businessId: 'BIZ1', conversationId: 'CONV1', text: 'x' }),
+      /window expired/
+    );
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -599,7 +850,11 @@ test('TikTok webhook endpoint rejects unsigned requests', async () => {
   const server = createApp().listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    const r = await fetch(`${base}/webhooks/tiktok`, { method: 'POST', headers: { 'content-type': 'application/json', 'tiktok-signature': 't=1,s=00' }, body: '{}' });
+    const r = await fetch(`${base}/webhooks/tiktok`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'tiktok-signature': 't=1,s=00' },
+      body: '{}',
+    });
     assert.equal(r.status, 401);
   } finally {
     server.close();

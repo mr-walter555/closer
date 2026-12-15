@@ -13,7 +13,9 @@ export function productionConfigProblems(e = process.env) {
   const problems = [];
   const token = e.META_VERIFY_TOKEN || '';
   if (!token || PLACEHOLDER_VERIFY_TOKENS.includes(token) || token.length < 16) {
-    problems.push('META_VERIFY_TOKEN must be set to a long random string (at least 16 characters, not the example value).');
+    problems.push(
+      'META_VERIFY_TOKEN must be set to a long random string (at least 16 characters, not the example value).'
+    );
   }
   if (!e.META_APP_SECRET) problems.push('META_APP_SECRET must be set, or Meta webhooks cannot be verified.');
   return problems;
@@ -36,7 +38,11 @@ export const config = {
   // AI_PROVIDER wins; otherwise DeepSeek is picked when DEEPSEEK_API_KEY is set, else Anthropic.
   ai: (() => {
     const provider =
-      env.AI_PROVIDER === 'anthropic' || env.AI_PROVIDER === 'deepseek' ? env.AI_PROVIDER : env.DEEPSEEK_API_KEY ? 'deepseek' : 'anthropic';
+      env.AI_PROVIDER === 'anthropic' || env.AI_PROVIDER === 'deepseek'
+        ? env.AI_PROVIDER
+        : env.DEEPSEEK_API_KEY
+          ? 'deepseek'
+          : 'anthropic';
     if (provider === 'deepseek') {
       return {
         provider,

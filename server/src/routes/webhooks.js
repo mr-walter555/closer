@@ -39,7 +39,8 @@ webhooks.get('/meta', (req, res) => {
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
   // An unset verify token must never match an empty one.
-  if (mode === 'subscribe' && config.meta.verifyToken && token === config.meta.verifyToken) return res.status(200).send(challenge);
+  if (mode === 'subscribe' && config.meta.verifyToken && token === config.meta.verifyToken)
+    return res.status(200).send(challenge);
   res.sendStatus(403);
 });
 
@@ -80,9 +81,10 @@ export async function processMetaEvent(body) {
   if (body?.object === 'whatsapp_business_account') {
     const { messages, statuses } = parseWhatsAppWebhook(body);
     for (const m of messages) {
-      const business = await Business.findOne({ 'channels.whatsapp.phoneNumberId': m.phoneNumberId, 'channels.whatsapp.enabled': true }).select(
-        '+channels.whatsapp.accessToken'
-      );
+      const business = await Business.findOne({
+        'channels.whatsapp.phoneNumberId': m.phoneNumberId,
+        'channels.whatsapp.enabled': true,
+      }).select('+channels.whatsapp.accessToken');
       if (!business) continue;
       let mediaUrl;
       const accessToken = business.channels.whatsapp.accessToken;
@@ -106,14 +108,27 @@ export async function processMetaEvent(body) {
   if (body?.object === 'instagram') {
     const { messages, echoes } = parseInstagramWebhook(body);
     for (const m of messages) {
-      const business = await Business.findOne({ 'channels.instagram.igUserId': m.igUserId, 'channels.instagram.enabled': true }).select(
-        '+channels.instagram.accessToken'
-      );
+      const business = await Business.findOne({
+        'channels.instagram.igUserId': m.igUserId,
+        'channels.instagram.enabled': true,
+      }).select('+channels.instagram.accessToken');
       if (!business) continue;
       if (m.externalUserId === m.igUserId) continue; // ignore our own account
       const ig = business.channels.instagram;
-      const profile = ig.accessToken ? await getInstagramProfile({ accessToken: ig.accessToken, igsid: m.externalUserId, connectedVia: ig.connectedVia }) : {};
-      await handleInbound({ business, channel: 'instagram', ...m, name: profile.name || profile.username, mediaUrl: await resolveInboundMedia(m.mediaUrl) });
+      const profile = ig.accessToken
+        ? await getInstagramProfile({
+            accessToken: ig.accessToken,
+            igsid: m.externalUserId,
+            connectedVia: ig.connectedVia,
+          })
+        : {};
+      await handleInbound({
+        business,
+        channel: 'instagram',
+        ...m,
+        name: profile.name || profile.username,
+        mediaUrl: await resolveInboundMedia(m.mediaUrl),
+      });
     }
     for (const e of echoes) {
       const business = await Business.findOne({ 'channels.instagram.igUserId': e.igUserId });
@@ -125,13 +140,22 @@ export async function processMetaEvent(body) {
   if (body?.object === 'page') {
     const { messages, echoes } = parseMessengerWebhook(body);
     for (const m of messages) {
-      const business = await Business.findOne({ 'channels.messenger.pageId': m.pageId, 'channels.messenger.enabled': true }).select(
-        '+channels.messenger.accessToken'
-      );
+      const business = await Business.findOne({
+        'channels.messenger.pageId': m.pageId,
+        'channels.messenger.enabled': true,
+      }).select('+channels.messenger.accessToken');
       if (!business || m.externalUserId === m.pageId) continue;
       const fb = business.channels.messenger;
-      const profile = fb.accessToken ? await getMessengerProfile({ accessToken: fb.accessToken, psid: m.externalUserId }) : {};
-      await handleInbound({ business, channel: 'messenger', ...m, name: profile.name, mediaUrl: await resolveInboundMedia(m.mediaUrl) });
+      const profile = fb.accessToken
+        ? await getMessengerProfile({ accessToken: fb.accessToken, psid: m.externalUserId })
+        : {};
+      await handleInbound({
+        business,
+        channel: 'messenger',
+        ...m,
+        name: profile.name,
+        mediaUrl: await resolveInboundMedia(m.mediaUrl),
+      });
     }
     for (const e of echoes) {
       const business = await Business.findOne({ 'channels.messenger.pageId': e.pageId });
@@ -144,7 +168,8 @@ export async function processMetaEvent(body) {
 
 webhooks.post('/tiktok', async (req, res) => {
   if (config.tiktok.appSecret) {
-    if (!verifyTikTokSignature(req.rawBody, req.get('tiktok-signature'), config.tiktok.appSecret)) return res.sendStatus(401);
+    if (!verifyTikTokSignature(req.rawBody, req.get('tiktok-signature'), config.tiktok.appSecret))
+      return res.sendStatus(401);
   } else if (!config.devMode) {
     // No app secret configured: only local development (DEV_MODE) may accept unsigned webhooks.
     console.error('[webhook/tiktok] TIKTOK_APP_SECRET is not set; refusing unsigned webhook');
@@ -158,7 +183,10 @@ export async function processTikTokEvent(body, { echoDelayMs = 2000 } = {}) {
   const ev = parseTikTokWebhook(body);
   if (!ev?.businessId) return;
   if (ev.kind === 'inbound') {
-    const business = await Business.findOne({ 'channels.tiktok.businessId': ev.businessId, 'channels.tiktok.enabled': true });
+    const business = await Business.findOne({
+      'channels.tiktok.businessId': ev.businessId,
+      'channels.tiktok.enabled': true,
+    });
     if (!business || !ev.externalUserId) return;
     const { kind, businessId, ...m } = ev;
     await handleInbound({ business, channel: 'tiktok', ...m });

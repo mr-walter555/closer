@@ -13,7 +13,8 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 // VITE_DEMO=true/false decides. Unset: the dev server (npm run dev) uses demo data, a production
 // build uses the real server, so a forgotten setting can't make a live site show fake data.
 const demoSetting = import.meta.env.VITE_DEMO;
-export const DEMO = demoSetting === undefined || demoSetting === '' ? Boolean(import.meta.env.DEV) : demoSetting !== 'false';
+export const DEMO =
+  demoSetting === undefined || demoSetting === '' ? Boolean(import.meta.env.DEV) : demoSetting !== 'false';
 
 // Clear the old saved choice, from when demo mode was remembered between visits.
 try {

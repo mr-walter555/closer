@@ -24,7 +24,14 @@ const DRAFT_KEY = 'closer.onboarding';
 const STEPS = ['Your business', 'Teach your agent', 'Try it', 'Connect'];
 const MAX_PRODUCTS = 5;
 
-const CATEGORIES = ['Fashion & clothing', 'Beauty & skincare', 'Food & drinks', 'Electronics & gadgets', 'Home & living', 'Something else'];
+const CATEGORIES = [
+  'Fashion & clothing',
+  'Beauty & skincare',
+  'Food & drinks',
+  'Electronics & gadgets',
+  'Home & living',
+  'Something else',
+];
 
 const CURRENCIES = [
   { value: 'NGN', label: '₦ Naira' },
@@ -33,7 +40,12 @@ const CURRENCIES = [
   { value: 'ZAR', label: 'R Rand' },
   { value: 'USD', label: '$ Dollar' },
 ];
-const CURRENCY_BY_TZ = { 'Africa/Lagos': 'NGN', 'Africa/Accra': 'GHS', 'Africa/Nairobi': 'KES', 'Africa/Johannesburg': 'ZAR' };
+const CURRENCY_BY_TZ = {
+  'Africa/Lagos': 'NGN',
+  'Africa/Accra': 'GHS',
+  'Africa/Nairobi': 'KES',
+  'Africa/Johannesburg': 'ZAR',
+};
 
 // Values match the server's agent.tone enum.
 const TONES = [
@@ -102,7 +114,7 @@ const TONE_LINES = {
     soldOut: (p) => `Sorry, the ${p} is sold out right now. I can let you know as soon as it's back!`,
     list: (items) => `Here's what we have right now:\n${items}\nWhich one catches your eye?`,
     yes: 'Yes, of course!',
-    handoff: "Good question! Let me get someone from the team to help you with that.",
+    handoff: 'Good question! Let me get someone from the team to help you with that.',
   },
   formal: {
     hi: (biz) => `Good day, and thank you for contacting ${biz}. How may I assist you?`,
@@ -118,7 +130,7 @@ const TONE_LINES = {
     soldOut: (p) => `Aww, the ${p} flew off the shelves 😅 Want a shout when it's back?`,
     list: (items) => `Here's the good stuff ✨\n${items}\nWhat's calling your name?`,
     yes: 'Yes yes! 🙌',
-    handoff: "Ooh, let me grab someone from the team for that one! 🙏",
+    handoff: 'Ooh, let me grab someone from the team for that one! 🙏',
   },
   pidgin: {
     hi: (biz) => `How far! Welcome to ${biz}. Wetin you dey find today?`,
@@ -138,12 +150,23 @@ function agentReply(text, d) {
   const products = filledProducts(d.products);
   const price = (p) => money(Number(p.price), d.currency);
 
-  const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
-  const product = products.find((p) => lower.includes(p.name.toLowerCase()) || words(p.name).some((w) => lower.includes(w)));
-  if (product) return product.stock !== '' && Number(product.stock) === 0 ? t.soldOut(product.name) : t.price(product.name, price(product));
+  const words = (s) =>
+    s
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 3);
+  const product = products.find(
+    (p) => lower.includes(p.name.toLowerCase()) || words(p.name).some((w) => lower.includes(w))
+  );
+  if (product)
+    return product.stock !== '' && Number(product.stock) === 0
+      ? t.soldOut(product.name)
+      : t.price(product.name, price(product));
 
-  if (/deliver|delivery|ship|send it|location|area/.test(lower)) return d.delivery.trim() ? `${t.yes} ${d.delivery.trim()}` : t.handoff;
-  if (/pay|payment|transfer|account|card/.test(lower)) return d.payment.trim() ? `${t.yes} ${d.payment.trim()}` : t.handoff;
+  if (/deliver|delivery|ship|send it|location|area/.test(lower))
+    return d.delivery.trim() ? `${t.yes} ${d.delivery.trim()}` : t.handoff;
+  if (/pay|payment|transfer|account|card/.test(lower))
+    return d.payment.trim() ? `${t.yes} ${d.payment.trim()}` : t.handoff;
   if (/return|refund|exchange/.test(lower)) return d.returns.trim() || t.handoff;
   if (/how much|price|cost|what do you (sell|have)|available|catalog|menu/.test(lower) && products.length) {
     return t.list(products.map((p) => `• ${p.name}: ${price(p)}`).join('\n'));
@@ -169,7 +192,9 @@ function Chips({ label, options, value, onChange }) {
             onClick={() => onChange(o.value)}
             className={cn(
               'tap focus-ring inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-meta font-medium transition-colors',
-              on ? 'border-accent bg-accent-subtle text-primary' : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
+              on
+                ? 'border-accent bg-accent-subtle text-primary'
+                : 'border-border bg-surface text-secondary hover:border-border-strong hover:text-primary'
             )}
           >
             {on && <Check size={14} aria-hidden="true" />}
@@ -259,7 +284,12 @@ function ChatPreview({ draft, interactive, chat, typing, onSend, agentName }) {
     return [
       { from: 'customer', text: q },
       { from: 'agent', text: agentReply(q, draft) },
-      ...(draft.delivery.trim() ? [{ from: 'customer', text: 'Do you deliver?' }, { from: 'agent', text: agentReply('Do you deliver?', draft) }] : []),
+      ...(draft.delivery.trim()
+        ? [
+            { from: 'customer', text: 'Do you deliver?' },
+            { from: 'agent', text: agentReply('Do you deliver?', draft) },
+          ]
+        : []),
     ];
   }, [draft, first]);
 
@@ -279,14 +309,15 @@ function ChatPreview({ draft, interactive, chat, typing, onSend, agentName }) {
   return (
     <div className="flex h-[min(560px,70dvh)] w-full max-w-sm flex-col overflow-hidden rounded-[28px] border border-border bg-surface shadow-lg">
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-meta font-semibold text-on-accent">
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-meta font-semibold text-on-accent"
+        >
           {biz[0].toUpperCase()}
         </span>
         <div className="min-w-0">
           <p className="truncate text-body font-semibold text-primary">{biz}</p>
-          <p className="text-caption text-tertiary">
-            {agentName} · replies instantly
-          </p>
+          <p className="text-caption text-tertiary">{agentName} · replies instantly</p>
         </div>
       </header>
       <div className="bg-dots min-h-0 flex-1 space-y-2 overflow-y-auto bg-bg px-3 py-4" aria-live="polite">
@@ -311,12 +342,20 @@ function ChatPreview({ draft, interactive, chat, typing, onSend, agentName }) {
             placeholder="Type as a customer…"
             autoComplete="off"
           />
-          <Button type="submit" variant="primary" disabled={!text.trim() || typing} className="size-10 rounded-full px-0" aria-label="Send">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!text.trim() || typing}
+            className="size-10 rounded-full px-0"
+            aria-label="Send"
+          >
             <ArrowRight size={16} aria-hidden="true" />
           </Button>
         </form>
       ) : (
-        <p className="border-t border-border px-4 py-3 text-center text-caption text-tertiary">Updates as you fill in your details</p>
+        <p className="border-t border-border px-4 py-3 text-center text-caption text-tertiary">
+          Updates as you fill in your details
+        </p>
       )}
     </div>
   );
@@ -360,7 +399,10 @@ export default function Onboarding({ onCreated }) {
 
   // Once the business exists, load it: the agent's name and channel status come from here.
   useEffect(() => {
-    if (draft.bizId && step >= 1) api('/business').then(setBusiness).catch(() => {});
+    if (draft.bizId && step >= 1)
+      api('/business')
+        .then(setBusiness)
+        .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.bizId, step >= 1]);
 
@@ -395,7 +437,10 @@ export default function Onboarding({ onCreated }) {
       if (draft.bizId) {
         setBusiness(await api('/business', { method: 'PATCH', body: { name, currency: draft.currency } }));
       } else {
-        const b = await api('/businesses', { method: 'POST', body: { name, currency: draft.currency, timezone: timezone() } });
+        const b = await api('/businesses', {
+          method: 'POST',
+          body: { name, currency: draft.currency, timezone: timezone() },
+        });
         businessStore.set(b._id);
         set({ bizId: b._id });
       }
@@ -409,15 +454,34 @@ export default function Onboarding({ onCreated }) {
     run(async () => {
       const saved = await Promise.all(
         filledProducts(draft.products).map(async (p) => {
-          const body = { name: p.name.trim(), price: Number(p.price), stock: p.stock === '' ? null : Number(p.stock), active: true };
-          const r = p._id ? await api(`/products/${p._id}`, { method: 'PATCH', body }) : await api('/products', { method: 'POST', body });
+          const body = {
+            name: p.name.trim(),
+            price: Number(p.price),
+            stock: p.stock === '' ? null : Number(p.stock),
+            active: true,
+          };
+          const r = p._id
+            ? await api(`/products/${p._id}`, { method: 'PATCH', body })
+            : await api('/products', { method: 'POST', body });
           return { key: p.key, _id: r._id };
         })
       );
-      await Promise.all(draft.removedIds.map((id) => api(`/products/${id}`, { method: 'PATCH', body: { active: false } })));
+      await Promise.all(
+        draft.removedIds.map((id) => api(`/products/${id}`, { method: 'PATCH', body: { active: false } }))
+      );
       const ids = Object.fromEntries(saved.map((s) => [s.key, s._id]));
-      setBusiness(await api('/business', { method: 'PATCH', body: { agent: { tone: draft.tone, instructions: buildInstructions(draft) } } }));
-      setDraft((d) => ({ ...d, removedIds: [], products: d.products.map((p) => (ids[p.key] ? { ...p, _id: ids[p.key] } : p)), step: 2 }));
+      setBusiness(
+        await api('/business', {
+          method: 'PATCH',
+          body: { agent: { tone: draft.tone, instructions: buildInstructions(draft) } },
+        })
+      );
+      setDraft((d) => ({
+        ...d,
+        removedIds: [],
+        products: d.products.map((p) => (ids[p.key] ? { ...p, _id: ids[p.key] } : p)),
+        step: 2,
+      }));
     });
   };
 
@@ -439,10 +503,14 @@ export default function Onboarding({ onCreated }) {
     }, 900);
   };
 
-  const updateProduct = (key, patch) => set({ products: draft.products.map((p) => (p.key === key ? { ...p, ...patch } : p)) });
+  const updateProduct = (key, patch) =>
+    set({ products: draft.products.map((p) => (p.key === key ? { ...p, ...patch } : p)) });
   const removeProduct = (p) => {
     const rest = draft.products.filter((x) => x.key !== p.key);
-    set({ products: rest.length ? rest : [emptyProduct()], removedIds: p._id ? [...draft.removedIds, p._id] : draft.removedIds });
+    set({
+      products: rest.length ? rest : [emptyProduct()],
+      removedIds: p._id ? [...draft.removedIds, p._id] : draft.removedIds,
+    });
   };
 
   const products = filledProducts(draft.products);
@@ -476,7 +544,10 @@ export default function Onboarding({ onCreated }) {
       <main className="flex min-h-0 flex-col lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-4 px-6 pt-6 sm:px-10">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-accent text-meta font-semibold text-on-accent">
+            <span
+              aria-hidden="true"
+              className="grid size-8 place-items-center rounded-lg bg-accent text-meta font-semibold text-on-accent"
+            >
               C
             </span>
             <span className="text-body font-semibold text-primary">Closer</span>
@@ -487,18 +558,39 @@ export default function Onboarding({ onCreated }) {
         <div className="mx-auto w-full max-w-lg flex-1 px-6 py-10 sm:px-10 lg:py-14">
           {step === 0 && (
             <form onSubmit={saveBusiness}>
-              {heading('Tell us about your business', 'Your AI agent will chat with customers and close sales on its behalf.')}
+              {heading(
+                'Tell us about your business',
+                'Your AI agent will chat with customers and close sales on its behalf.'
+              )}
               <div className="space-y-7">
                 <Field label="Business name" hint="This is the name customers will see.">
-                  <input autoFocus className="input" value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Ada's Bags" required maxLength={80} />
+                  <input
+                    autoFocus
+                    className="input"
+                    value={draft.name}
+                    onChange={(e) => set({ name: e.target.value })}
+                    placeholder="e.g. Ada's Bags"
+                    required
+                    maxLength={80}
+                  />
                 </Field>
                 <div>
                   <SectionLabel>What do you sell?</SectionLabel>
-                  <Chips label="What do you sell?" options={CATEGORIES.map((c) => ({ value: c, label: c }))} value={draft.category} onChange={(category) => set({ category })} />
+                  <Chips
+                    label="What do you sell?"
+                    options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                    value={draft.category}
+                    onChange={(category) => set({ category })}
+                  />
                 </div>
                 <div>
                   <SectionLabel>Currency</SectionLabel>
-                  <Chips label="Currency" options={CURRENCIES} value={draft.currency} onChange={(currency) => set({ currency })} />
+                  <Chips
+                    label="Currency"
+                    options={CURRENCIES}
+                    value={draft.currency}
+                    onChange={(currency) => set({ currency })}
+                  />
                 </div>
               </div>
               {errorLine}
@@ -512,23 +604,53 @@ export default function Onboarding({ onCreated }) {
 
           {step === 1 && (
             <form onSubmit={saveAgent}>
-              {heading('Teach your agent', `A few details so ${agentName} can answer customers correctly. You can change all of this later.`)}
+              {heading(
+                'Teach your agent',
+                `A few details so ${agentName} can answer customers correctly. You can change all of this later.`
+              )}
 
               <section aria-labelledby="ob-products">
                 <SectionLabel hint="Add up to 5 of your best sellers. You can add the rest later from Products.">
                   <span id="ob-products">Your products</span>
                 </SectionLabel>
                 <div className="space-y-2">
-                  <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_7rem_5rem_2.25rem] gap-2 px-1 text-caption font-medium text-tertiary">
+                  <div
+                    aria-hidden="true"
+                    className="grid grid-cols-[minmax(0,1fr)_7rem_5rem_2.25rem] gap-2 px-1 text-caption font-medium text-tertiary"
+                  >
                     <span>Name</span>
                     <span>Price ({draft.currency})</span>
                     <span>In stock</span>
                   </div>
                   {draft.products.map((p, i) => (
                     <div key={p.key} className="grid grid-cols-[minmax(0,1fr)_7rem_5rem_2.25rem] items-center gap-2">
-                      <input className="input" aria-label={`Product ${i + 1} name`} value={p.name} onChange={(e) => updateProduct(p.key, { name: e.target.value })} placeholder={i === 0 ? 'e.g. Black leather tote' : 'Product name'} />
-                      <input className="input" aria-label={`Product ${i + 1} price`} type="number" inputMode="numeric" min="0" value={p.price} onChange={(e) => updateProduct(p.key, { price: e.target.value })} placeholder="25000" />
-                      <input className="input" aria-label={`Product ${i + 1} stock (optional)`} type="number" inputMode="numeric" min="0" value={p.stock} onChange={(e) => updateProduct(p.key, { stock: e.target.value })} placeholder="—" />
+                      <input
+                        className="input"
+                        aria-label={`Product ${i + 1} name`}
+                        value={p.name}
+                        onChange={(e) => updateProduct(p.key, { name: e.target.value })}
+                        placeholder={i === 0 ? 'e.g. Black leather tote' : 'Product name'}
+                      />
+                      <input
+                        className="input"
+                        aria-label={`Product ${i + 1} price`}
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        value={p.price}
+                        onChange={(e) => updateProduct(p.key, { price: e.target.value })}
+                        placeholder="25000"
+                      />
+                      <input
+                        className="input"
+                        aria-label={`Product ${i + 1} stock (optional)`}
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        value={p.stock}
+                        onChange={(e) => updateProduct(p.key, { stock: e.target.value })}
+                        placeholder="—"
+                      />
                       <button
                         type="button"
                         onClick={() => removeProduct(p)}
@@ -540,7 +662,12 @@ export default function Onboarding({ onCreated }) {
                     </div>
                   ))}
                   {draft.products.length < MAX_PRODUCTS && (
-                    <Button variant="tertiary" size="sm" icon={Plus} onClick={() => set({ products: [...draft.products, emptyProduct()] })}>
+                    <Button
+                      variant="tertiary"
+                      size="sm"
+                      icon={Plus}
+                      onClick={() => set({ products: [...draft.products, emptyProduct()] })}
+                    >
                       Add another product
                     </Button>
                   )}
@@ -552,13 +679,31 @@ export default function Onboarding({ onCreated }) {
                   <span id="ob-selling">How you sell</span>
                 </SectionLabel>
                 <Field label="Delivery">
-                  <textarea className="input resize-none" rows={2} value={draft.delivery} onChange={(e) => set({ delivery: e.target.value })} placeholder="e.g. Lagos ₦3,000 (1–2 days). Other states ₦5,000 (3–5 days)." />
+                  <textarea
+                    className="input resize-none"
+                    rows={2}
+                    value={draft.delivery}
+                    onChange={(e) => set({ delivery: e.target.value })}
+                    placeholder="e.g. Lagos ₦3,000 (1–2 days). Other states ₦5,000 (3–5 days)."
+                  />
                 </Field>
                 <Field label="Payment">
-                  <textarea className="input resize-none" rows={2} value={draft.payment} onChange={(e) => set({ payment: e.target.value })} placeholder="e.g. Bank transfer to GTBank, or pay by card with a payment link." />
+                  <textarea
+                    className="input resize-none"
+                    rows={2}
+                    value={draft.payment}
+                    onChange={(e) => set({ payment: e.target.value })}
+                    placeholder="e.g. Bank transfer to GTBank, or pay by card with a payment link."
+                  />
                 </Field>
                 <Field label="Returns">
-                  <textarea className="input resize-none" rows={2} value={draft.returns} onChange={(e) => set({ returns: e.target.value })} placeholder="e.g. Exchanges within 7 days. No refunds on sale items." />
+                  <textarea
+                    className="input resize-none"
+                    rows={2}
+                    value={draft.returns}
+                    onChange={(e) => set({ returns: e.target.value })}
+                    placeholder="e.g. Exchanges within 7 days. No refunds on sale items."
+                  />
                 </Field>
               </section>
 
@@ -588,7 +733,10 @@ export default function Onboarding({ onCreated }) {
 
           {step === 2 && (
             <div>
-              {heading(`Try ${agentName} out`, 'Pretend to be a customer and send a message. Try one of these, or ask something of your own.')}
+              {heading(
+                `Try ${agentName} out`,
+                'Pretend to be a customer and send a message. Try one of these, or ask something of your own.'
+              )}
               <div className="flex flex-wrap gap-2">
                 {suggestions.map((s) => (
                   <button
@@ -604,8 +752,9 @@ export default function Onboarding({ onCreated }) {
                 ))}
               </div>
               <div className="mt-6 rounded-card border border-border bg-surface-sunken p-4 text-meta text-secondary">
-                This preview uses only the details you gave in the last step. Once you're live, {agentName} writes every reply with AI, so the wording
-                will be more natural. Anything it can't answer is passed to you in the inbox.
+                This preview uses only the details you gave in the last step. Once you're live, {agentName} writes every
+                reply with AI, so the wording will be more natural. Anything it can't answer is passed to you in the
+                inbox.
               </div>
               <div className="mt-10 flex items-center justify-between gap-3">
                 <Button variant="tertiary" onClick={() => go(1)}>
@@ -620,13 +769,27 @@ export default function Onboarding({ onCreated }) {
 
           {step === 3 && (
             <div>
-              {heading('Connect your channels', `${agentName} will answer customers who message you here. You can do this now or later from Settings.`)}
+              {heading(
+                'Connect your channels',
+                `${agentName} will answer customers who message you here. You can do this now or later from Settings.`
+              )}
               <div className="space-y-3">
                 {[
-                  { ch: 'whatsapp', name: 'WhatsApp Business', hint: 'Log in with Facebook and verify your business number.' },
-                  { ch: 'instagram', name: 'Instagram', hint: 'Needs a professional account linked to a Facebook Page.' },
+                  {
+                    ch: 'whatsapp',
+                    name: 'WhatsApp Business',
+                    hint: 'Log in with Facebook and verify your business number.',
+                  },
+                  {
+                    ch: 'instagram',
+                    name: 'Instagram',
+                    hint: 'Needs a professional account linked to a Facebook Page.',
+                  },
                 ].map(({ ch, name, hint }) => (
-                  <div key={ch} className="flex items-center gap-4 rounded-card border border-border bg-surface p-4 shadow-xs">
+                  <div
+                    key={ch}
+                    className="flex items-center gap-4 rounded-card border border-border bg-surface p-4 shadow-xs"
+                  >
                     <ChannelLogo channel={ch} size={36} tile />
                     <div className="min-w-0 flex-1">
                       <p className="text-body font-semibold text-primary">{name}</p>
@@ -645,7 +808,8 @@ export default function Onboarding({ onCreated }) {
                 ))}
               </div>
               <p className="mt-4 text-meta text-tertiary">
-                Closer only reads and sends messages for the accounts you choose. It never posts for you, and you can disconnect at any time.
+                Closer only reads and sends messages for the accounts you choose. It never posts for you, and you can
+                disconnect at any time.
               </p>
               <div className="mt-10 flex items-center justify-between gap-3">
                 <Button variant="tertiary" onClick={() => go(2)}>
@@ -667,15 +831,42 @@ export default function Onboarding({ onCreated }) {
       </main>
 
       {/* ── Right: live preview (below the form on small screens) ── */}
-      <aside aria-label="Chat preview" className="grid place-items-center border-t border-border bg-surface-sunken px-6 py-10 lg:border-t-0 lg:border-l">
+      <aside
+        aria-label="Chat preview"
+        className="grid place-items-center border-t border-border bg-surface-sunken px-6 py-10 lg:border-t-0 lg:border-l"
+      >
         <div className="flex w-full flex-col items-center gap-4">
-          <p className="text-caption font-semibold tracking-wide text-tertiary uppercase">{step >= 2 ? 'Chat as a customer' : 'Live preview'}</p>
-          <ChatPreview draft={draft} interactive={step >= 2} chat={chat} typing={typing} onSend={send} agentName={agentName} />
+          <p className="text-caption font-semibold tracking-wide text-tertiary uppercase">
+            {step >= 2 ? 'Chat as a customer' : 'Live preview'}
+          </p>
+          <ChatPreview
+            draft={draft}
+            interactive={step >= 2}
+            chat={chat}
+            typing={typing}
+            onSend={send}
+            agentName={agentName}
+          />
         </div>
       </aside>
 
-      {connect === 'whatsapp' && business && <ConnectWhatsApp business={business} agentName={agentName} onClose={() => setConnect(null)} onChange={setBusiness} />}
-      {connect === 'instagram' && business && <ConnectMeta business={business} agentName={agentName} focus="instagram" onClose={() => setConnect(null)} onChange={setBusiness} />}
+      {connect === 'whatsapp' && business && (
+        <ConnectWhatsApp
+          business={business}
+          agentName={agentName}
+          onClose={() => setConnect(null)}
+          onChange={setBusiness}
+        />
+      )}
+      {connect === 'instagram' && business && (
+        <ConnectMeta
+          business={business}
+          agentName={agentName}
+          focus="instagram"
+          onClose={() => setConnect(null)}
+          onChange={setBusiness}
+        />
+      )}
     </div>
   );
 }

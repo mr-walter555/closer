@@ -16,7 +16,16 @@ function getClient() {
 /** UTC offset (ms) of a timezone at a given instant. */
 function tzOffset(date, timeZone) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
       .formatToParts(date)
       .map((p) => [p.type, p.value])
   );
@@ -58,22 +67,41 @@ export async function computeRangeStats(business, { days = 7, offset = 0, now = 
   const inRange = { $gte: start, $lt: end };
   const b = business._id;
 
-  const [paid, conversations, newCustomers, aiReplies, humanReplies, pending, paidByDay, pendingByDay] = await Promise.all([
-    Order.find({ business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } }).select('total').lean(),
-    Message.distinct('conversation', { business: b, direction: 'inbound', createdAt: inRange }),
-    Customer.countDocuments({ business: b, createdAt: inRange }),
-    Message.countDocuments({ business: b, sender: 'ai', createdAt: inRange }),
-    Message.countDocuments({ business: b, sender: 'agent', createdAt: inRange }),
-    Order.find({ business: b, status: 'pending_payment', createdAt: { $gte: new Date(end.getTime() - 7 * 864e5), $lt: end } }).select('total').lean(),
-    Order.aggregate([
-      { $match: { business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } } },
-      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: tz } }, total: { $sum: '$total' } } },
-    ]),
-    Order.aggregate([
-      { $match: { business: b, createdAt: inRange, status: 'pending_payment' } },
-      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: tz } }, total: { $sum: '$total' } } },
-    ]),
-  ]);
+  const [paid, conversations, newCustomers, aiReplies, humanReplies, pending, paidByDay, pendingByDay] =
+    await Promise.all([
+      Order.find({ business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } })
+        .select('total')
+        .lean(),
+      Message.distinct('conversation', { business: b, direction: 'inbound', createdAt: inRange }),
+      Customer.countDocuments({ business: b, createdAt: inRange }),
+      Message.countDocuments({ business: b, sender: 'ai', createdAt: inRange }),
+      Message.countDocuments({ business: b, sender: 'agent', createdAt: inRange }),
+      Order.find({
+        business: b,
+        status: 'pending_payment',
+        createdAt: { $gte: new Date(end.getTime() - 7 * 864e5), $lt: end },
+      })
+        .select('total')
+        .lean(),
+      Order.aggregate([
+        { $match: { business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$paidAt', timezone: tz } },
+            total: { $sum: '$total' },
+          },
+        },
+      ]),
+      Order.aggregate([
+        { $match: { business: b, createdAt: inRange, status: 'pending_payment' } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: tz } },
+            total: { $sum: '$total' },
+          },
+        },
+      ]),
+    ]);
 
   const byDay = new Map();
   for (let i = 0; i < days; i++) {
@@ -102,7 +130,18 @@ export async function computeStats(business, day) {
   const b = business._id;
   const inRange = { $gte: start, $lt: end };
 
-  const [paid, created, newCustomers, inboundMessages, aiMessages, agentMessages, activeConvs, waitingHuman, pendingAll, topProducts] = await Promise.all([
+  const [
+    paid,
+    created,
+    newCustomers,
+    inboundMessages,
+    aiMessages,
+    agentMessages,
+    activeConvs,
+    waitingHuman,
+    pendingAll,
+    topProducts,
+  ] = await Promise.all([
     Order.find({ business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } }),
     Order.countDocuments({ business: b, createdAt: inRange }),
     Customer.countDocuments({ business: b, createdAt: inRange }),
@@ -111,11 +150,21 @@ export async function computeStats(business, day) {
     Message.countDocuments({ business: b, sender: 'agent', createdAt: inRange }),
     Message.distinct('conversation', { business: b, direction: 'inbound', createdAt: inRange }),
     Conversation.countDocuments({ business: b, mode: 'human' }),
-    Order.find({ business: b, status: 'pending_payment', createdAt: { $gte: new Date(end.getTime() - 7 * 864e5), $lt: end } }),
+    Order.find({
+      business: b,
+      status: 'pending_payment',
+      createdAt: { $gte: new Date(end.getTime() - 7 * 864e5), $lt: end },
+    }),
     Order.aggregate([
       { $match: { business: b, paidAt: inRange, status: { $in: ['paid', 'fulfilled'] } } },
       { $unwind: '$items' },
-      { $group: { _id: '$items.name', quantity: { $sum: '$items.quantity' }, revenue: { $sum: { $multiply: ['$items.unitPrice', '$items.quantity'] } } } },
+      {
+        $group: {
+          _id: '$items.name',
+          quantity: { $sum: '$items.quantity' },
+          revenue: { $sum: { $multiply: ['$items.unitPrice', '$items.quantity'] } },
+        },
+      },
       { $sort: { revenue: -1 } },
       { $limit: 5 },
     ]),
@@ -148,7 +197,12 @@ export async function computeStats(business, day) {
 
 function templateSummary(business, s, prev) {
   const delta = prev ? s.revenue - prev.revenue : null;
-  const trend = delta === null ? '' : delta >= 0 ? ` (up ${formatMoney(delta, business.currency)} on the day before)` : ` (down ${formatMoney(-delta, business.currency)} on the day before)`;
+  const trend =
+    delta === null
+      ? ''
+      : delta >= 0
+        ? ` (up ${formatMoney(delta, business.currency)} on the day before)`
+        : ` (down ${formatMoney(-delta, business.currency)} on the day before)`;
   const lines = [
     `Good morning! Yesterday ${business.name} made ${s.revenueText} from ${s.ordersPaid} paid order(s)${trend}.`,
     `${s.conversations} customer conversation(s), ${s.newCustomers} new customer(s). The AI sent ${s.aiReplies} replies; your team sent ${s.humanReplies}.`,
@@ -156,7 +210,10 @@ function templateSummary(business, s, prev) {
   if (s.topProducts.length) lines.push(`Best seller: ${s.topProducts[0].name} (${s.topProducts[0].quantity} sold).`);
   const todo = [];
   if (s.waitingForHuman) todo.push(`Reply to ${s.waitingForHuman} conversation(s) waiting for a human.`);
-  if (s.pendingPayments.count) todo.push(`Follow up ${s.pendingPayments.count} unpaid link(s) worth ${formatMoney(s.pendingPayments.value, business.currency)}.`);
+  if (s.pendingPayments.count)
+    todo.push(
+      `Follow up ${s.pendingPayments.count} unpaid link(s) worth ${formatMoney(s.pendingPayments.value, business.currency)}.`
+    );
   if (todo.length) lines.push(`Today: ${todo.join(' ')}`);
   return lines.join('\n');
 }
@@ -176,7 +233,13 @@ async function aiSummary(business, s, prev) {
       },
     ],
   });
-  return res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() || null;
+  return (
+    res.content
+      .filter((b) => b.type === 'text')
+      .map((b) => b.text)
+      .join('\n')
+      .trim() || null
+  );
 }
 
 /** Generate (or regenerate) the brief for a given day. Defaults to yesterday in the business timezone. */

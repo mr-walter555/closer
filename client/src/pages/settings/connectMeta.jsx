@@ -5,7 +5,21 @@ import { fakeMetaWindow, launchPagesLogin } from '../../lib/meta';
 import { FlowModal } from '../../components/ui';
 import { ChannelLogo } from '../../components/ChannelBadge';
 import { toast } from '../../components/Toast';
-import { Stepper, SectionTitle, Need, Note, ChoiceCard, CheckRow, CheckList, FacebookButton, WaitingForFacebook, useTestMessage, TestStatus, errorText, useMetaSdk } from './connectParts';
+import {
+  Stepper,
+  SectionTitle,
+  Need,
+  Note,
+  ChoiceCard,
+  CheckRow,
+  CheckList,
+  FacebookButton,
+  WaitingForFacebook,
+  useTestMessage,
+  TestStatus,
+  errorText,
+  useMetaSdk,
+} from './connectParts';
 
 /* ── Messenger + Instagram ────────────────────────────────────────── */
 
@@ -66,7 +80,12 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
   const select = async () => {
     setBusy(true);
     try {
-      onChange(await api('/channels/meta/select', { method: 'POST', body: { pageId, messenger: useMessenger, instagram: useInstagram } }));
+      onChange(
+        await api('/channels/meta/select', {
+          method: 'POST',
+          body: { pageId, messenger: useMessenger, instagram: useInstagram },
+        })
+      );
       setStep('done');
     } catch (e) {
       toast.error(errorText(e));
@@ -105,7 +124,8 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
             A personal Instagram account can't be connected. Switch it in the Instagram app first.
           </Need>
           <Need icon={ToggleRight} warn title="Instagram set to share messages with tools">
-            In the Instagram app: Settings › Messages and story replies › Message controls › Connected tools › turn on Allow access to messages.
+            In the Instagram app: Settings › Messages and story replies › Message controls › Connected tools › turn on
+            Allow access to messages.
           </Need>
         </ul>
         <div className="space-y-2.5 pt-1">
@@ -126,7 +146,10 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
             ))}
           </div>
         </div>
-        <Note>Next, Facebook opens its own window. You'll pick the Page and Instagram account Closer can use, then come back here.</Note>
+        <Note>
+          Next, Facebook opens its own window. You'll pick the Page and Instagram account Closer can use, then come back
+          here.
+        </Note>
         {sdk.problem && <Note warn>{sdk.problem}</Note>}
       </>
     );
@@ -145,7 +168,11 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
         <Loader2 size={20} className="animate-spin" aria-hidden="true" /> Getting your Pages from Facebook…
       </div>
     ) : (
-      <WaitingForFacebook steps={FB_META_STEPS} onReopen={openFacebook} note="These screens belong to Meta, so Closer can't change them. Closer never sees your Facebook password." />
+      <WaitingForFacebook
+        steps={FB_META_STEPS}
+        onReopen={openFacebook}
+        note="These screens belong to Meta, so Closer can't change them. Closer never sees your Facebook password."
+      />
     );
     footer = (
       <>
@@ -161,7 +188,9 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
         <div>
           <SectionTitle>Which Page should {agentName} answer for?</SectionTitle>
           <p className="mt-1 text-meta leading-[19px] text-secondary">
-            {pages?.length ? 'These are the Pages you allowed in Facebook. Pick one.' : "Facebook didn't share any Pages. Change what Closer can use and tick your Page."}
+            {pages?.length
+              ? 'These are the Pages you allowed in Facebook. Pick one.'
+              : "Facebook didn't share any Pages. Change what Closer can use and tick your Page."}
           </p>
         </div>
         <div className="space-y-2.5" role="radiogroup" aria-label="Facebook Page">
@@ -178,17 +207,26 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
                 p.picture ? (
                   <img src={p.picture} alt="" className="size-9 shrink-0 rounded-full object-cover" />
                 ) : (
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-border text-meta font-semibold text-secondary">{initials(p.name)}</span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-border text-meta font-semibold text-secondary">
+                    {initials(p.name)}
+                  </span>
                 )
               }
             />
           ))}
         </div>
-        <button type="button" onClick={openFacebook} className="flex items-center gap-2 pt-1 text-meta font-medium text-accent-text hover:underline">
+        <button
+          type="button"
+          onClick={openFacebook}
+          className="flex items-center gap-2 pt-1 text-meta font-medium text-accent-text hover:underline"
+        >
           <RefreshCw size={16} aria-hidden="true" /> Page not here? Change what Closer can use
         </button>
         {page && want.instagram && !page.instagram && (
-          <Note warn>{page.name} has no Instagram professional account linked, so only Messenger will be connected. Link one in Meta Business Suite, then choose this Page again.</Note>
+          <Note warn>
+            {page.name} has no Instagram professional account linked, so only Messenger will be connected. Link one in
+            Meta Business Suite, then choose this Page again.
+          </Note>
         )}
       </>
     );
@@ -231,7 +269,8 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
           <div>
             <SectionTitle>Send yourself a test</SectionTitle>
             <p className="mt-1 text-meta leading-[19px] text-secondary">
-              From your personal Facebook or Instagram account, message {pageName}. {agentName} will reply within seconds.
+              From your personal Facebook or Instagram account, message {pageName}. {agentName} will reply within
+              seconds.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -251,8 +290,9 @@ export function ConnectMeta({ business, agentName, focus = 'messenger', onClose,
           </div>
         </div>
         <Note>
-          <strong className="font-semibold text-primary">Good to know:</strong> {agentName} can reply for 24 hours after a customer's last message. After that, only someone on your team can reply,
-          for up to 7 days. That's Meta's rule for both apps.
+          <strong className="font-semibold text-primary">Good to know:</strong> {agentName} can reply for 24 hours after
+          a customer's last message. After that, only someone on your team can reply, for up to 7 days. That's Meta's
+          rule for both apps.
         </Note>
       </>
     );

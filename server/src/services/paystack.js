@@ -30,7 +30,15 @@ export function customerEmail(customer) {
  * Create a hosted payment page for an order.
  * Without a Paystack key (and only when the simulator is on) returns a local fake link so the flow can be tested.
  */
-export async function initializePayment({ secretKey, email, amount, currency = 'NGN', reference, callbackUrl, metadata }) {
+export async function initializePayment({
+  secretKey,
+  email,
+  amount,
+  currency = 'NGN',
+  reference,
+  callbackUrl,
+  metadata,
+}) {
   if (!secretKey) {
     if (!config.enableSimulator) throw new Error('Paystack is not configured for this business');
     return { url: `${config.publicUrl}/api/dev/pay/${reference}`, reference, simulated: true };

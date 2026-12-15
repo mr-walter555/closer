@@ -71,9 +71,7 @@ export default function TemplateModal({ conversationId, onClose, onDone }) {
         </div>
       )}
 
-      {error && !loading && (
-        <EmptyState size="sm" title="Couldn't load templates" hint={error.message} />
-      )}
+      {error && !loading && <EmptyState size="sm" title="Couldn't load templates" hint={error.message} />}
 
       {!loading && !error && !templates.length && (
         <EmptyState
@@ -124,7 +122,9 @@ export default function TemplateModal({ conversationId, onClose, onDone }) {
 
           <div className="rounded-control border border-border bg-bg p-3">
             <div className="mb-1 text-caption font-semibold text-tertiary">Preview</div>
-            <p className="break-words whitespace-pre-wrap text-meta text-primary">{renderTemplateBody(selected.body, params) || '(no body text)'}</p>
+            <p className="break-words whitespace-pre-wrap text-meta text-primary">
+              {renderTemplateBody(selected.body, params) || '(no body text)'}
+            </p>
           </div>
         </div>
       )}

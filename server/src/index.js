@@ -26,7 +26,9 @@ console.log('MongoDB connected');
 
 if (config.redisUrl) {
   const [queueDriver, eventsDriver] = await Promise.all([initAgentQueue(), initEventsBridge(), initLocks()]);
-  console.log(`Redis connected: reply queue=${queueDriver}, live events=${eventsDriver}, scheduled jobs run once across instances`);
+  console.log(
+    `Redis connected: reply queue=${queueDriver}, live events=${eventsDriver}, scheduled jobs run once across instances`
+  );
 }
 
 const app = createApp();
@@ -74,7 +76,11 @@ const cronTasks = [
   ),
 
   // Webhooks left behind by a crash, deploy or failed handler (every minute).
-  cron.schedule('* * * * *', () => runOncePerSlot('webhook-retry', () => retryPendingWebhooks()).then(logWebhookRetries).catch(console.error)),
+  cron.schedule('* * * * *', () =>
+    runOncePerSlot('webhook-retry', () => retryPendingWebhooks())
+      .then(logWebhookRetries)
+      .catch(console.error)
+  ),
 ];
 
 function logWebhookRetries(s) {
